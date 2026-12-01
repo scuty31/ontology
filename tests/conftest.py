@@ -196,6 +196,7 @@ def _require_neo4j() -> bool:
     return os.environ.get("KGRAPH_REQUIRE_NEO4J", "").strip() not in ("", "0", "false", "False")
 
 
+@pytest.hookimpl(trylast=True)  # -m 선택·해제가 끝난 뒤 실제 실행될 neo4j 테스트만 본다
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     neo4j_items = [it for it in items if it.get_closest_marker("neo4j") is not None]
     if not neo4j_items:

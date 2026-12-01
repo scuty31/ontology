@@ -5,7 +5,7 @@
 #   neo4j-test 테스트용    bolt://localhost:7688  http://localhost:7475   볼륨 kgraph_neo4j_test_data
 #   (포트는 127.0.0.1에만 바인딩. 외부 노출 없음)
 #
-# 버전: neo4j:5.26.34-community (5.26 LTS, Community). 이유는 docs/decisions.md D-45.
+# 버전: neo4j:5.26.34-community (5.26 LTS, Community). 이유는 docs/decisions.md D-54.
 # 메모리(Docker Desktop 8GB 안): 실데이터 heap 2G + pagecache 1G (컨테이너 상한 4G),
 #                               테스트  heap 1G + pagecache 256M (컨테이너 상한 2G).
 #
@@ -21,7 +21,7 @@ name: kgraph
 x-neo4j-common: &neo4j-common
   image: neo4j:5.26.34-community
   restart: unless-stopped
-  # 테스트·실데이터 모두 APOC 없이 동작하도록 플러그인을 넣지 않는다(D-45).
+  # 테스트·실데이터 모두 APOC 없이 동작하도록 플러그인을 넣지 않는다(D-55).
 
 services:
   neo4j:

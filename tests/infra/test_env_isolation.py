@@ -31,3 +31,12 @@ def test_explicit_env_file_still_works(tmp_path):
     f = tmp_path / "t.env"
     f.write_text("NEO4J_URI=bolt://example:1\n", encoding="utf-8")
     assert cfg.Settings(_env_file=f).neo4j_uri == "bolt://example:1"
+
+
+@pytest.mark.live
+def test_live_marker_opts_out_of_isolation():
+    """live 테스트는 격리 제외: 기본 env_file 설정이 살아 있어 get_settings()가 .env를 읽을 수 있다.
+    (DART를 호출하지 않으므로 `-m live tests/infra`로 비용 없이 확인 가능)"""
+    cfg = pytest.importorskip("kgraph.common.config")
+    assert cfg.Settings.model_config.get("env_file") == cfg.DEFAULT_ENV_FILE
+    assert os.environ.get(cfg.ENV_FILE_VAR) != ""

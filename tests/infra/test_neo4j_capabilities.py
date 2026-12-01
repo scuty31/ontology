@@ -1,4 +1,4 @@
-"""Neo4j 환경 기능 확인 (F-32 / T-05). 결과 기록: docs/decisions.md, docs/reports/cq_cypher_feedback.md "환경" 절.
+"""Neo4j 환경 기능 확인 (F-32 / T-05). 결과 기록: docs/decisions.md D-54~D-57, docs/reports/cq_cypher_feedback.md "환경" 절.
 
 이미지 버전을 바꾸면 이 테스트로 가정(cjk·QPP·관계 유니크 제약·Community 제약·APOC 미사용)이 여전히 맞는지 확인한다.
 """
@@ -150,7 +150,7 @@ def test_quantified_path_pattern_supported(neo4j_db):
 
 
 def test_apoc_not_installed(neo4j_driver):
-    """결정: APOC 미사용. 적재 코드는 APOC 없이 동작해야 한다(레이블은 kind별 SET)."""
+    """결정: APOC 미사용(D-55). 적재 코드는 APOC 없이 동작해야 한다(레이블은 kind별 SET)."""
     from neo4j.exceptions import Neo4jError
 
     with pytest.raises(Neo4jError):
