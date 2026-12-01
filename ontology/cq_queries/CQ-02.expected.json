@@ -1,0 +1,32 @@
+{
+  "cq": "CQ-02",
+  "question": "X의 최대주주와 특수관계인, 각 지분율과 합계 지분율(보통주)",
+  "sparql": "CQ-02.rq",
+  "cypher": "CQ-02.cypher",
+  "columns": ["holderId", "holderName", "holderKind", "holderRole", "relateRaw", "shareClass", "shareRatio", "shareCount", "basisDate", "relationId", "totalCommonRatio"],
+  "cases": [
+    {
+      "name": "라온홀딩스 최신: 김가온 보통 35 + 우선 10, 김나래 보통 3 → 보통주 합계 38",
+      "params": {"x": "99990001", "asOf": "2026-12-01"},
+      "expected": [
+        ["PER:a1a1a1a1a1a1", "김가온", "PERSON", "LARGEST_SHAREHOLDER", "본인", "COMMON", 35, 7000000, "2025-12-31", "rel:a101202520000001", 38],
+        ["PER:a2a2a2a2a2a2", "김나래", "PERSON", "RELATED_PARTY", "친인척", "COMMON", 3, 600000, "2025-12-31", "rel:a201202520000001", 38],
+        ["PER:a1a1a1a1a1a1", "김가온", "PERSON", "LARGEST_SHAREHOLDER", "본인", "PREFERRED", 10, 100000, "2025-12-31", "rel:a101202530000001", 38]
+      ]
+    },
+    {
+      "name": "라온홀딩스 2023-12-27: FY2022 김가온 37%",
+      "params": {"x": "99990001", "asOf": "2023-12-27"},
+      "expected": [
+        ["PER:a1a1a1a1a1a1", "김가온", "PERSON", "LARGEST_SHAREHOLDER", "본인", "COMMON", 37, 7400000, "2022-12-31", "rel:a101202220000001", 37]
+      ]
+    },
+    {
+      "name": "가온전자 최신: 최대주주 = 라온홀딩스(법인). 마루소재 5%는 타법인출자현황 출처라 제외",
+      "params": {"x": "99990002", "asOf": "2026-12-01"},
+      "expected": [
+        ["99990001", "라온홀딩스", "ORG", "LARGEST_SHAREHOLDER", "본인", "COMMON", 40, 8000000, "2025-12-31", "rel:0102202520000002", 40]
+      ]
+    }
+  ]
+}

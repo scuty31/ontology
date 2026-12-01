@@ -1,0 +1,51 @@
+PREFIX kg:   <https://w3id.org/kgraph/ontology/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+# CQ-02: X의 최대주주와 특수관계인, 각 지분율과 합계 지분율(보통주 기준)
+# 파라미터(사전 바인딩): ?x = X 엔터티 IRI, ?asOf = xsd:date
+# 대상: holderRole이 있는 지분 관계(= X가 제출한 최대주주현황 행)만. 다른 회사의 타법인출자현황에서 온 X 보유 관계는 제외.
+# 합계: 보이는 스냅샷 중 shareClass = COMMON 인 행의 shareRatio 합. (우선주는 행으로만 표시)
+# 스냅샷 규칙은 CQ-01과 동일(키 = 보유자, X, 주식종류).
+SELECT ?holderId ?holderName ?holderKind ?holderRole ?relateRaw ?shareClass ?shareRatio ?shareCount ?basisDate ?relationId ?totalCommonRatio
+WHERE {
+    {
+        ?r kg:investee ?x ; kg:shareholder ?h ; kg:holderRole ?holderRole ; kg:shareClass ?shareClass ;
+           kg:disclosedAt ?d ; kg:basisDate ?basisDate ; kg:confidence ?conf ; kg:relationId ?relationId .
+        FILTER(?d <= ?asOf)
+        FILTER NOT EXISTS { ?r kg:validTo ?vt . FILTER(?vt <= ?asOf) }
+        FILTER NOT EXISTS {
+            ?r2 kg:investee ?x ; kg:shareholder ?h ; kg:holderRole ?hr2 ; kg:shareClass ?shareClass ;
+                kg:disclosedAt ?d2 ; kg:basisDate ?b2 ; kg:confidence ?c2 ; kg:relationId ?id2 .
+            FILTER(?r2 != ?r && ?d2 <= ?asOf)
+            FILTER NOT EXISTS { ?r2 kg:validTo ?vt2 . FILTER(?vt2 <= ?asOf) }
+            FILTER(?b2 > ?basisDate
+                || (?b2 = ?basisDate && (?d2 > ?d
+                || (?d2 = ?d && (?c2 > ?conf
+                || (?c2 = ?conf && STR(?id2) < STR(?relationId)))))))
+        }
+        ?h kg:entityId ?holderId ; kg:nameKo ?holderName .
+        BIND(IF(EXISTS { ?h a kg:Person }, "PERSON", "ORG") AS ?holderKind)
+        OPTIONAL { ?r kg:holderRelationRaw ?relateRaw }
+        OPTIONAL { ?r kg:shareRatio ?shareRatio }
+        OPTIONAL { ?r kg:shareCount ?shareCount }
+    }
+    {
+        SELECT (SUM(?cr) AS ?totalCommonRatio)
+        WHERE {
+            ?q kg:investee ?x ; kg:shareholder ?qh ; kg:holderRole ?qrole ; kg:shareClass "COMMON" ;
+               kg:disclosedAt ?qd ; kg:basisDate ?qb ; kg:confidence ?qc ; kg:relationId ?qid ; kg:shareRatio ?cr .
+            FILTER(?qd <= ?asOf)
+            FILTER NOT EXISTS { ?q kg:validTo ?qvt . FILTER(?qvt <= ?asOf) }
+            FILTER NOT EXISTS {
+                ?q2 kg:investee ?x ; kg:shareholder ?qh ; kg:holderRole ?qr2 ; kg:shareClass "COMMON" ;
+                    kg:disclosedAt ?qd2 ; kg:basisDate ?qb2 ; kg:confidence ?qc2 ; kg:relationId ?qid2 .
+                FILTER(?q2 != ?q && ?qd2 <= ?asOf)
+                FILTER NOT EXISTS { ?q2 kg:validTo ?qvt2 . FILTER(?qvt2 <= ?asOf) }
+                FILTER(?qb2 > ?qb
+                    || (?qb2 = ?qb && (?qd2 > ?qd
+                    || (?qd2 = ?qd && (?qc2 > ?qc
+                    || (?qc2 = ?qc && STR(?qid2) < STR(?qid)))))))
+            }
+        }
+    }
+}
+ORDER BY ?shareClass DESC(?shareRatio) ?holderId

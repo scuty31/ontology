@@ -1,0 +1,36 @@
+{
+  "cq": "CQ-06",
+  "question": "이 관계(엣지)의 근거 공시",
+  "sparql": "CQ-06.rq",
+  "cypher": "CQ-06.cypher",
+  "columns": ["relType", "srcId", "dstId", "basisDate", "disclosedAt", "validTo", "method", "confidence", "evidenceId", "sourceType", "rceptNo", "reportName", "bsnsYear", "rceptDate", "apiEndpoint", "docLocator", "snippet", "viewerUrl", "filerId"],
+  "cases": [
+    {
+      "name": "라온홀딩스→가온전자 FY2025 출자 관계(정형 API)",
+      "params": {"relationId": "rel:0102202510000001"},
+      "expected": [
+        ["HOLDS_SHARES", "99990001", "99990002", "2025-12-31", "2026-03-18", null, "STRUCTURED_API", 1.0,
+         "ev:f012025100000000", "DART_API", "20260318990101", "사업보고서 (2025.12)", 2025, "2026-03-18",
+         "otrCprInvstmntSttus", null, null, "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318990101", "99990001"]
+      ]
+    },
+    {
+      "name": "종료된 FY2022 스냅샷도 ID로 직접 조회 가능(validTo 표시)",
+      "params": {"relationId": "rel:0406202210000001"},
+      "expected": [
+        ["HOLDS_SHARES", "99990004", "99990006", "2022-12-31", "2023-03-22", "2026-03-20", "STRUCTURED_API", 1.0,
+         "ev:f042022100000000", "DART_API", "20230322990404", "사업보고서 (2022.12)", 2022, "2023-03-22",
+         "otrCprInvstmntSttus", null, null, null, "99990004"]
+      ]
+    },
+    {
+      "name": "M2 골격: 채무보증(LLM 추출) 관계도 같은 질의로 조회(범용 hasSource/hasTarget)",
+      "params": {"relationId": "rel:0508202560000001"},
+      "expected": [
+        ["GUARANTEES", "99990005", "99990008", "2025-12-31", "2026-03-25", null, "LLM", 0.88,
+         "ev:f052025300000001", "DART_DOC", "20260325990505", "사업보고서 (2025.12)", 2025, "2026-03-25",
+         null, "XI.3.우발부채/table=2/row=1", "당사는 사랑개발피에프브이의 PF 대출 30,000백만원에 대하여 채무보증을 제공하고 있습니다.", null, "99990005"]
+      ]
+    }
+  ]
+}

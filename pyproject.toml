@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kgraph"
+version = "0.1.0"
+description = "DART 공시 기반 기업 관계 지식 그래프"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+# 의존성 추가 규칙: docs/tasks.md 1장 6항 (한 줄 추가 + 보고서에 "의존성 추가: 패키지==버전, 이유")
+dependencies = [
+    "pydantic>=2.7,<3",
+    "pydantic-settings>=2.3,<3",
+    "pyyaml>=6.0",
+    # 온톨로지 검증(ontology/tools/validate.py), F-10 RDF 내보내기
+    "rdflib>=7.0",
+    "pyshacl>=0.26",
+    # Neo4j 공식 드라이버 (F-09/F-11/F-12, tests/conftest.py). 서버 5.26 LTS·2025.x+ 지원. T-05
+    "neo4j==6.4.1",
+    # DART OpenAPI HTTP 클라이언트 (F-01, T-07)
+    "httpx>=0.27,<1",
+]
+
+[dependency-groups]
+# 설치: .venv/Scripts/python -m pip install -e . --group dev
+dev = [
+    "pytest>=8.0",
+    # httpx 모킹 (F-01 테스트, T-07)
+    "respx>=0.21",
+]
+
+# src/kgraph(본체)와 루트의 eval/(평가 도구)를 함께 설치한다.
+# eval은 프로젝트 루트에서 `python -m eval.cq_golden.run` 형태로 실행한다.
+[tool.setuptools.packages.find]
+where = ["src", "."]
+include = ["kgraph", "kgraph.*", "eval", "eval.*"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+# 루트를 sys.path에 넣어 editable 설치 없이도 eval 패키지를 import 할 수 있게 한다.
+pythonpath = [".", "src"]
+# importlib 모드: 서로 다른 디렉터리의 같은 이름 테스트 파일(tests/*/test_client.py 등) 충돌 방지.
+# 기본 실행에서 live(실제 DART API 호출) 테스트 제외. live만 실행: -m live
+addopts = ["-ra", "--strict-markers", "--import-mode=importlib", "-m", "not live"]
+markers = [
+    "neo4j: 테스트용 Neo4j 인스턴스 필요(미기동 시 skip)",
+    "live: 실제 DART API 호출(기본 실행 제외, -m live로만 실행)",
+]

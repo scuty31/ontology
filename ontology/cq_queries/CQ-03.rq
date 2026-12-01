@@ -1,0 +1,69 @@
+PREFIX kg:   <https://w3id.org/kgraph/ontology/>
+# CQ-03: X에 직접 또는 간접(최대 3단계) 출자한 상장사와 단계별 경로 (방향: 상장사 -> ... -> X)
+# 파라미터(사전 바인딩): ?x = X 엔터티 IRI, ?asOf = xsd:date
+# 결과: 경로(노드열)당 1행. path = 'y|...|x' (entityId, 보유자 -> 피출자 순). 평행 관계(출처만 다른 같은 노드열)는 DISTINCT로 1행.
+# 규칙: 관계 가시성(0.5절: disclosedAt <= asOf < validTo), 중간 노드 개인 제외, 노드 중복 없음(y != x 포함)
+# 구현 메모(rdflib 성능): 각 UNION 분기는 BIND·UNION·OPTIONAL 없이 하나의 기본 그래프 패턴(BGP)으로 두고
+#   BIND는 분기 끝에 모은다. 중간에 BIND/UNION을 넣으면 rdflib가 조인을 바인딩 없이 평가해 4홉에서 폭발한다.
+#   방향 없는 홉은 'kg:shareholder|kg:investee' 대안 경로 2개로 끝점을 잡고 방향은 EXISTS로 판정한다.
+SELECT DISTINCT ?yId ?yName ?hops ?path
+WHERE {
+    {
+      ?r1 kg:shareholder ?y ; kg:investee ?x .
+      ?r1 kg:disclosedAt ?d_r1 .
+      ?y a kg:ListedCompany .
+      ?x kg:entityId ?id_x .
+      ?y kg:entityId ?id_y .
+      FILTER(?d_r1 <= ?asOf)
+      FILTER NOT EXISTS { ?r1 kg:validTo ?vt_r1 . FILTER(?vt_r1 <= ?asOf) }
+      FILTER(?x != ?y)
+      BIND(1 AS ?hops)
+      BIND(CONCAT(?id_y, "|", ?id_x) AS ?path)
+    }
+    UNION
+    {
+      ?r1 kg:shareholder ?n1 ; kg:investee ?x .
+      ?r1 kg:disclosedAt ?d_r1 .
+      ?r2 kg:shareholder ?y ; kg:investee ?n1 .
+      ?r2 kg:disclosedAt ?d_r2 .
+      ?y a kg:ListedCompany .
+      ?x kg:entityId ?id_x .
+      ?n1 kg:entityId ?id_n1 .
+      ?y kg:entityId ?id_y .
+      FILTER(?d_r1 <= ?asOf)
+      FILTER NOT EXISTS { ?r1 kg:validTo ?vt_r1 . FILTER(?vt_r1 <= ?asOf) }
+      FILTER(?d_r2 <= ?asOf)
+      FILTER NOT EXISTS { ?r2 kg:validTo ?vt_r2 . FILTER(?vt_r2 <= ?asOf) }
+      FILTER NOT EXISTS { ?n1 a kg:Person }
+      FILTER(?x != ?n1 && ?x != ?y && ?n1 != ?y)
+      BIND(2 AS ?hops)
+      BIND(CONCAT(?id_y, "|", ?id_n1, "|", ?id_x) AS ?path)
+    }
+    UNION
+    {
+      ?r1 kg:shareholder ?n1 ; kg:investee ?x .
+      ?r1 kg:disclosedAt ?d_r1 .
+      ?r2 kg:shareholder ?n2 ; kg:investee ?n1 .
+      ?r2 kg:disclosedAt ?d_r2 .
+      ?r3 kg:shareholder ?y ; kg:investee ?n2 .
+      ?r3 kg:disclosedAt ?d_r3 .
+      ?y a kg:ListedCompany .
+      ?x kg:entityId ?id_x .
+      ?n1 kg:entityId ?id_n1 .
+      ?n2 kg:entityId ?id_n2 .
+      ?y kg:entityId ?id_y .
+      FILTER(?d_r1 <= ?asOf)
+      FILTER NOT EXISTS { ?r1 kg:validTo ?vt_r1 . FILTER(?vt_r1 <= ?asOf) }
+      FILTER(?d_r2 <= ?asOf)
+      FILTER NOT EXISTS { ?r2 kg:validTo ?vt_r2 . FILTER(?vt_r2 <= ?asOf) }
+      FILTER(?d_r3 <= ?asOf)
+      FILTER NOT EXISTS { ?r3 kg:validTo ?vt_r3 . FILTER(?vt_r3 <= ?asOf) }
+      FILTER NOT EXISTS { ?n1 a kg:Person }
+      FILTER NOT EXISTS { ?n2 a kg:Person }
+      FILTER(?x != ?n1 && ?x != ?n2 && ?x != ?y && ?n1 != ?n2 && ?n1 != ?y && ?n2 != ?y)
+      BIND(3 AS ?hops)
+      BIND(CONCAT(?id_y, "|", ?id_n2, "|", ?id_n1, "|", ?id_x) AS ?path)
+    }
+    ?y kg:nameKo ?yName ; kg:entityId ?yId .
+}
+ORDER BY ?hops ?yId ?path

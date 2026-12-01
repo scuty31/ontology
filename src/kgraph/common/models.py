@@ -1,0 +1,148 @@
+"""공통 데이터 모델 (docs/02_features.md 0.4절, v0.2). 인터페이스는 문서 그대로."""
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+EntityKind = Literal["ORG", "PERSON", "GROUP", "ANONYMOUS"]
+Market = Literal["KOSPI", "KOSDAQ", "KONEX", "UNLISTED", "UNKNOWN"]
+
+
+class Entity(BaseModel):
+    entity_id: str
+    kind: EntityKind
+    name_ko: str
+    name_en: str | None = None
+    aliases: list[str] = []
+    stock_code: str | None = None
+    market: Market = "UNKNOWN"
+    induty_code: str | None = None
+    corp_reg_no: str | None = None
+    biz_reg_no: str | None = None
+    is_resolved: bool = True
+    evidence_ids: list[str] = []
+
+
+SourceType = Literal["DART_API", "DART_DOC", "FTC_API", "DERIVED", "USER"]
+
+
+class Evidence(BaseModel):
+    evidence_id: str
+    source_type: SourceType
+    rcept_no: str | None
+    report_name: str | None
+    rcept_dt: date | None
+    bsns_year: int | None
+    api_endpoint: str | None
+    doc_locator: str | None
+    snippet: str | None = Field(max_length=500)  # 원문 발췌 최대 500자
+    url: str | None
+    filer_id: str | None = None
+
+
+RelType = Literal[
+    "HOLDS_SHARES",
+    "MEMBER_OF_GROUP",
+    "GUARANTEES",
+    "CREDIT_ENHANCEMENT",
+    "SUPPLIES_TO",
+]
+Method = Literal["STRUCTURED_API", "LLM", "RULE"]
+ShareClass = Literal["COMMON", "PREFERRED", "OTHER"]
+HolderRole = Literal["LARGEST_SHAREHOLDER", "RELATED_PARTY"]
+
+
+class Relation(BaseModel):
+    relation_id: str
+    rel_type: RelType
+    src_id: str
+    dst_id: str
+    props: dict[str, float | int | str | None] = {}
+    basis_date: date
+    disclosed_at: date
+    valid_to: date | None = None
+    method: Method
+    confidence: float = Field(ge=0, le=1)
+    evidence_ids: list[str] = Field(min_length=1)
+
+
+EventType = Literal[
+    "DEFAULT", "BUSINESS_SUSPENSION", "REHABILITATION_FILING", "DISSOLUTION",
+    "CREDITOR_MGMT_START", "CREDITOR_MGMT_END", "LITIGATION",
+    "GUARANTEE_DECISION", "USER_HYPOTHETICAL",
+]
+
+
+class Event(BaseModel):
+    event_id: str
+    event_type: EventType
+    entity_id: str
+    event_date: date
+    disclosed_at: date | None
+    summary: str | None = None
+    evidence_ids: list[str] = []
+
+
+FinAccount = Literal[
+    "REVENUE", "OPERATING_INCOME", "NET_INCOME",
+    "TOTAL_ASSETS", "TOTAL_LIABILITIES", "TOTAL_EQUITY",
+]
+
+
+class FinancialFact(BaseModel):
+    entity_id: str
+    fiscal_year: int
+    account: FinAccount
+    value_krw: float
+    fs_div: Literal["CFS", "OFS"]
+    disclosed_at: date
+    evidence_ids: list[str] = Field(min_length=1)
+
+
+# ---- 질의 결과 모델 (F-11~F-13, F-17, F-22 공용) ----
+class PathEdge(BaseModel):
+    relation_id: str
+    rel_type: RelType
+    src_id: str
+    dst_id: str
+    traversed: Literal["FORWARD", "BACKWARD"]
+    props: dict
+    confidence: float
+    method: Method
+    evidence_ids: list[str]
+
+
+class Path(BaseModel):
+    path_id: str
+    node_ids: list[str]
+    edges: list[PathEdge]
+    hops: int
+    score: float | None = None
+
+
+class ExposureItem(BaseModel):
+    entity: Entity
+    hops: int
+    paths: list[Path]
+    side: Literal["UPSTREAM", "DOWNSTREAM", "MIXED"]
+
+
+class ImpactItem(BaseModel):
+    entity: Entity
+    direction: Literal["NEGATIVE", "POSITIVE_HYPOTHESIS", "UNCERTAIN"]
+    score: float
+    hops: int
+    best_path: Path | None
+    contributions: list[dict]
+    rationale: list[str]
+
+
+class ImpactResult(BaseModel):
+    event: Event
+    as_of: date
+    params: dict
+    items: list[ImpactItem]
+    limitations: list[str]
+    computed_at: datetime

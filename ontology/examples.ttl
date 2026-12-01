@@ -1,0 +1,431 @@
+# =====================================================================
+# kgraph 예시 인스턴스 v0.1.0 — 전부 가상 데이터
+#  - 기업명·개인명·고유번호(9999xxxx)·종목코드(X로 시작)·법인등록번호·접수번호(일련번호 99xxxx)는 모두 가상이다.
+#    접수번호로 DART를 조회하지 말 것.
+#  - F-10 내보내기 규칙(docs/04_ontology_spec.md 5장)을 따른 모양: 타입은 모두 명시(상장사 = kg:Organization + kg:ListedCompany),
+#    IRI = 네임스페이스 + ID(':' -> '-', 관계·근거는 'rel:'/'ev:' 접두 제거).
+#  - CQ 기대 결과(ontology/cq_queries/*.expected.json)는 이 파일 기준이다. 수정 시 기대 결과도 함께 고친다.
+#
+# 지분 구조 (A -> B : A가 B 지분 보유), FY2025 = 2025-12-31 기준 / 2026-03 공시, FY2022 = 2022-12-31 기준 / 2023-03 공시
+#
+#   김가온(개인) -> 라온홀딩스(KOSPI)   보통 35% / 우선 10% (FY2025), 보통 37% (FY2022)
+#   김나래(개인) -> 라온홀딩스           보통 3% (FY2025, 특수관계인)
+#   라온홀딩스 -> 가온전자(KOSPI)       40% (FY2025, 라온 출자현황 + 가온 최대주주현황 2개 출처), 45% (FY2022)
+#   마루소재(KOSDAQ) -> 가온전자         5% (FY2025, FY2022)
+#   가온전자 -> 아라테크(비상장)          60% (FY2025, FY2022)
+#   가온전자 -> Gaon America Inc.(미해소) 100% (FY2025만)
+#   아라테크 -> 사랑개발피에프브이(비상장 PFV) 20% (FY2025, FY2022)
+#   다솜건설(KOSPI) -> 사랑개발피에프브이 30% (FY2025만 = 신규)
+#   나래화학(KOSDAQ) -> 사랑개발피에프브이 10% (FY2025, FY2022, 엔터티 해소 FUZZY → 신뢰도 0.93)
+#   나래화학 -> 바다에너지(KONEX)        15% (FY2022만 = 이후 처분, FY2025 보고서 접수일에 종료)
+# =====================================================================
+
+@prefix kg:       <https://w3id.org/kgraph/ontology/> .
+@prefix kgc-mkt:  <https://w3id.org/kgraph/code/market/> .
+@prefix kgc-mth:  <https://w3id.org/kgraph/code/method/> .
+@prefix kgc-src:  <https://w3id.org/kgraph/code/source-type/> .
+@prefix kgc-ksic: <https://w3id.org/kgraph/code/ksic/> .
+@prefix kgd-e:    <https://w3id.org/kgraph/id/entity/> .
+@prefix kgd-r:    <https://w3id.org/kgraph/id/relation/> .
+@prefix kgd-ev:   <https://w3id.org/kgraph/id/evidence/> .
+@prefix kgd-evt:  <https://w3id.org/kgraph/id/event/> .
+@prefix kgd-ff:   <https://w3id.org/kgraph/id/financial-fact/> .
+@prefix rdf:      <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:     <http://www.w3.org/2004/02/skos/core#> .
+@prefix fibo-fnd-arr-cls: <https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/ClassificationSchemes/> .
+
+# ---------------------------------------------------------------------
+# KSIC 개념 (내보내기 시 데이터에 등장한 코드만 생성, 2자리 중분류로 직접 broader)
+# ---------------------------------------------------------------------
+kgc-ksic:64 a skos:Concept , fibo-fnd-arr-cls:IndustrySectorClassifier ; skos:inScheme kg:KsicScheme ; skos:notation "64" .
+kgc-ksic:26 a skos:Concept , fibo-fnd-arr-cls:IndustrySectorClassifier ; skos:inScheme kg:KsicScheme ; skos:notation "26" .
+kgc-ksic:20 a skos:Concept , fibo-fnd-arr-cls:IndustrySectorClassifier ; skos:inScheme kg:KsicScheme ; skos:notation "20" .
+kgc-ksic:41 a skos:Concept , fibo-fnd-arr-cls:IndustrySectorClassifier ; skos:inScheme kg:KsicScheme ; skos:notation "41" .
+kgc-ksic:35 a skos:Concept , fibo-fnd-arr-cls:IndustrySectorClassifier ; skos:inScheme kg:KsicScheme ; skos:notation "35" .
+kgc-ksic:64992 a skos:Concept , fibo-fnd-arr-cls:IndustrySectorClassifier ; skos:inScheme kg:KsicScheme ; skos:notation "64992" ; skos:broader kgc-ksic:64 .
+kgc-ksic:26429 a skos:Concept , fibo-fnd-arr-cls:IndustrySectorClassifier ; skos:inScheme kg:KsicScheme ; skos:notation "26429" ; skos:broader kgc-ksic:26 .
+kgc-ksic:26291 a skos:Concept , fibo-fnd-arr-cls:IndustrySectorClassifier ; skos:inScheme kg:KsicScheme ; skos:notation "26291" ; skos:broader kgc-ksic:26 .
+kgc-ksic:26299 a skos:Concept , fibo-fnd-arr-cls:IndustrySectorClassifier ; skos:inScheme kg:KsicScheme ; skos:notation "26299" ; skos:broader kgc-ksic:26 .
+kgc-ksic:20119 a skos:Concept , fibo-fnd-arr-cls:IndustrySectorClassifier ; skos:inScheme kg:KsicScheme ; skos:notation "20119" ; skos:broader kgc-ksic:20 .
+kgc-ksic:41221 a skos:Concept , fibo-fnd-arr-cls:IndustrySectorClassifier ; skos:inScheme kg:KsicScheme ; skos:notation "41221" ; skos:broader kgc-ksic:41 .
+kgc-ksic:35113 a skos:Concept , fibo-fnd-arr-cls:IndustrySectorClassifier ; skos:inScheme kg:KsicScheme ; skos:notation "35113" ; skos:broader kgc-ksic:35 .
+
+# ---------------------------------------------------------------------
+# 엔터티
+# ---------------------------------------------------------------------
+kgd-e:99990001 a kg:Organization , kg:ListedCompany ;
+    kg:entityId "99990001" ; kg:nameKo "라온홀딩스" ; kg:nameEn "Raon Holdings" ; kg:alias "라온지주" ;
+    kg:stockCode "X00010" ; kg:market kgc-mkt:KOSPI ; kg:industry kgc-ksic:64992 ;
+    kg:corpRegNo "1101119000001" ; kg:bizRegNo "9990000001" ; kg:isResolved true ;
+    kg:hasEvidence kgd-ev:f012025400000000 .
+
+kgd-e:99990002 a kg:Organization , kg:ListedCompany ;
+    kg:entityId "99990002" ; kg:nameKo "가온전자" ; kg:nameEn "Gaon Electronics" ;
+    kg:stockCode "X00020" ; kg:market kgc-mkt:KOSPI ; kg:industry kgc-ksic:26429 ;
+    kg:corpRegNo "1101119000002" ; kg:isResolved true .
+
+kgd-e:99990003 a kg:Organization , kg:ListedCompany ;
+    kg:entityId "99990003" ; kg:nameKo "마루소재" ;
+    kg:stockCode "X00030" ; kg:market kgc-mkt:KOSDAQ ; kg:industry kgc-ksic:26291 ;
+    kg:corpRegNo "1101119000003" ; kg:isResolved true .
+
+kgd-e:99990004 a kg:Organization , kg:ListedCompany ;
+    kg:entityId "99990004" ; kg:nameKo "나래화학" ;
+    kg:stockCode "X00040" ; kg:market kgc-mkt:KOSDAQ ; kg:industry kgc-ksic:20119 ;
+    kg:corpRegNo "1101119000004" ; kg:isResolved true .
+
+kgd-e:99990005 a kg:Organization , kg:ListedCompany ;
+    kg:entityId "99990005" ; kg:nameKo "다솜건설" ;
+    kg:stockCode "X00050" ; kg:market kgc-mkt:KOSPI ; kg:industry kgc-ksic:41221 ;
+    kg:corpRegNo "1101119000005" ; kg:isResolved true .
+
+kgd-e:99990006 a kg:Organization , kg:ListedCompany ;
+    kg:entityId "99990006" ; kg:nameKo "바다에너지" ;
+    kg:stockCode "X00060" ; kg:market kgc-mkt:KONEX ; kg:industry kgc-ksic:35113 ;
+    kg:isResolved true .
+
+# 비상장이지만 사업보고서를 제출하는 법인(채권 발행 등) — 아라테크 → PFV 출자 근거의 제출인
+kgd-e:99990007 a kg:Organization ;
+    kg:entityId "99990007" ; kg:nameKo "아라테크" ;
+    kg:market kgc-mkt:UNLISTED ; kg:industry kgc-ksic:26299 ; kg:isResolved true .
+
+kgd-e:99990008 a kg:Organization ;
+    kg:entityId "99990008" ; kg:nameKo "사랑개발피에프브이" ; kg:alias "사랑개발PFV" ;
+    kg:market kgc-mkt:UNLISTED ; kg:isResolved true .
+
+# 미해소 해외 법인 (F-08 규칙 5: UNR 엔터티)
+kgd-e:UNR-9a1b2c3d4e5f a kg:Organization ;
+    kg:entityId "UNR:9a1b2c3d4e5f" ; kg:nameKo "Gaon America Inc." ;
+    kg:market kgc-mkt:UNKNOWN ; kg:isResolved false .
+
+kgd-e:PER-a1a1a1a1a1a1 a kg:Person ;
+    kg:entityId "PER:a1a1a1a1a1a1" ; kg:nameKo "김가온" ; kg:isResolved false .
+
+kgd-e:PER-a2a2a2a2a2a2 a kg:Person ;
+    kg:entityId "PER:a2a2a2a2a2a2" ; kg:nameKo "김나래" ; kg:isResolved false .
+
+# M2 골격 예시
+kgd-e:GRP-G9001 a kg:BusinessGroup ;
+    kg:entityId "GRP:G9001" ; kg:nameKo "라온" .
+
+kgd-e:ANO-b1b1b1b1b1b1 a kg:AnonymousCounterparty ;
+    kg:entityId "ANO:b1b1b1b1b1b1" ; kg:nameKo "A사" ;
+    rdfs:comment "마루소재 사업보고서에 'A사'로만 표기된 매출처. 다른 보고 회사의 'A사'와는 별개 엔터티."@ko .
+
+# ---------------------------------------------------------------------
+# 근거 (가상 접수번호)
+# ---------------------------------------------------------------------
+# 기업개황(company.json): 접수번호 없음
+kgd-ev:f012025400000000 a kg:Evidence ;
+    kg:evidenceId "ev:f012025400000000" ; kg:sourceType kgc-src:DART_API ; kg:apiEndpoint "company" .
+
+kgd-ev:f012025200000000 a kg:Evidence ;
+    kg:evidenceId "ev:f012025200000000" ; kg:sourceType kgc-src:DART_API ;
+    kg:rceptNo "20260318990101" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-18"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:apiEndpoint "hyslrSttus" ; kg:filer kgd-e:99990001 ;
+    kg:viewerUrl "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318990101"^^xsd:anyURI .
+
+kgd-ev:f012025100000000 a kg:Evidence ;
+    kg:evidenceId "ev:f012025100000000" ; kg:sourceType kgc-src:DART_API ;
+    kg:rceptNo "20260318990101" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-18"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:apiEndpoint "otrCprInvstmntSttus" ; kg:filer kgd-e:99990001 ;
+    kg:viewerUrl "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318990101"^^xsd:anyURI .
+
+kgd-ev:f012022200000000 a kg:Evidence ;
+    kg:evidenceId "ev:f012022200000000" ; kg:sourceType kgc-src:DART_API ;
+    kg:rceptNo "20230320990101" ; kg:reportName "사업보고서 (2022.12)" ; kg:rceptDate "2023-03-20"^^xsd:date ;
+    kg:bsnsYear 2022 ; kg:apiEndpoint "hyslrSttus" ; kg:filer kgd-e:99990001 .
+
+kgd-ev:f012022100000000 a kg:Evidence ;
+    kg:evidenceId "ev:f012022100000000" ; kg:sourceType kgc-src:DART_API ;
+    kg:rceptNo "20230320990101" ; kg:reportName "사업보고서 (2022.12)" ; kg:rceptDate "2023-03-20"^^xsd:date ;
+    kg:bsnsYear 2022 ; kg:apiEndpoint "otrCprInvstmntSttus" ; kg:filer kgd-e:99990001 .
+
+kgd-ev:f022025200000000 a kg:Evidence ;
+    kg:evidenceId "ev:f022025200000000" ; kg:sourceType kgc-src:DART_API ;
+    kg:rceptNo "20260319990202" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-19"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:apiEndpoint "hyslrSttus" ; kg:filer kgd-e:99990002 .
+
+kgd-ev:f022025100000000 a kg:Evidence ;
+    kg:evidenceId "ev:f022025100000000" ; kg:sourceType kgc-src:DART_API ;
+    kg:rceptNo "20260319990202" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-19"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:apiEndpoint "otrCprInvstmntSttus" ; kg:filer kgd-e:99990002 .
+
+kgd-ev:f022022100000000 a kg:Evidence ;
+    kg:evidenceId "ev:f022022100000000" ; kg:sourceType kgc-src:DART_API ;
+    kg:rceptNo "20230321990202" ; kg:reportName "사업보고서 (2022.12)" ; kg:rceptDate "2023-03-21"^^xsd:date ;
+    kg:bsnsYear 2022 ; kg:apiEndpoint "otrCprInvstmntSttus" ; kg:filer kgd-e:99990002 .
+
+kgd-ev:f032025100000000 a kg:Evidence ;
+    kg:evidenceId "ev:f032025100000000" ; kg:sourceType kgc-src:DART_API ;
+    kg:rceptNo "20260324990303" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-24"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:apiEndpoint "otrCprInvstmntSttus" ; kg:filer kgd-e:99990003 .
+
+kgd-ev:f032022100000000 a kg:Evidence ;
+    kg:evidenceId "ev:f032022100000000" ; kg:sourceType kgc-src:DART_API ;
+    kg:rceptNo "20230324990303" ; kg:reportName "사업보고서 (2022.12)" ; kg:rceptDate "2023-03-24"^^xsd:date ;
+    kg:bsnsYear 2022 ; kg:apiEndpoint "otrCprInvstmntSttus" ; kg:filer kgd-e:99990003 .
+
+kgd-ev:f042025100000000 a kg:Evidence ;
+    kg:evidenceId "ev:f042025100000000" ; kg:sourceType kgc-src:DART_API ;
+    kg:rceptNo "20260320990404" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-20"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:apiEndpoint "otrCprInvstmntSttus" ; kg:filer kgd-e:99990004 .
+
+kgd-ev:f042022100000000 a kg:Evidence ;
+    kg:evidenceId "ev:f042022100000000" ; kg:sourceType kgc-src:DART_API ;
+    kg:rceptNo "20230322990404" ; kg:reportName "사업보고서 (2022.12)" ; kg:rceptDate "2023-03-22"^^xsd:date ;
+    kg:bsnsYear 2022 ; kg:apiEndpoint "otrCprInvstmntSttus" ; kg:filer kgd-e:99990004 .
+
+kgd-ev:f052025100000000 a kg:Evidence ;
+    kg:evidenceId "ev:f052025100000000" ; kg:sourceType kgc-src:DART_API ;
+    kg:rceptNo "20260325990505" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-25"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:apiEndpoint "otrCprInvstmntSttus" ; kg:filer kgd-e:99990005 .
+
+kgd-ev:f072025100000000 a kg:Evidence ;
+    kg:evidenceId "ev:f072025100000000" ; kg:sourceType kgc-src:DART_API ;
+    kg:rceptNo "20260330990707" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-30"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:apiEndpoint "otrCprInvstmntSttus" ; kg:filer kgd-e:99990007 .
+
+kgd-ev:f072022100000000 a kg:Evidence ;
+    kg:evidenceId "ev:f072022100000000" ; kg:sourceType kgc-src:DART_API ;
+    kg:rceptNo "20230330990707" ; kg:reportName "사업보고서 (2022.12)" ; kg:rceptDate "2023-03-30"^^xsd:date ;
+    kg:bsnsYear 2022 ; kg:apiEndpoint "otrCprInvstmntSttus" ; kg:filer kgd-e:99990007 .
+
+# M2 골격용 근거: 원문(LLM 추출), 공정위 API
+kgd-ev:f052025300000001 a kg:Evidence ;
+    kg:evidenceId "ev:f052025300000001" ; kg:sourceType kgc-src:DART_DOC ;
+    kg:rceptNo "20260325990505" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-25"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:filer kgd-e:99990005 ;
+    kg:docLocator "XI.3.우발부채/table=2/row=1" ;
+    kg:snippet "당사는 사랑개발피에프브이의 PF 대출 30,000백만원에 대하여 채무보증을 제공하고 있습니다." .
+
+kgd-ev:f052025300000002 a kg:Evidence ;
+    kg:evidenceId "ev:f052025300000002" ; kg:sourceType kgc-src:DART_DOC ;
+    kg:rceptNo "20260325990505" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-25"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:filer kgd-e:99990005 ;
+    kg:docLocator "XI.3.우발부채/para=4" ;
+    kg:snippet "당사는 사랑개발피에프브이가 시행하는 사업에 대하여 책임준공 약정을 체결하였습니다." .
+
+kgd-ev:f032025300000001 a kg:Evidence ;
+    kg:evidenceId "ev:f032025300000001" ; kg:sourceType kgc-src:DART_DOC ;
+    kg:rceptNo "20260324990303" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-24"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:filer kgd-e:99990003 ;
+    kg:docLocator "II.4.매출/para=12" ;
+    kg:snippet "당사의 주요 매출처는 A사로, 당기 매출액의 32%를 차지합니다." .
+
+kgd-ev:fc12025500000000 a kg:Evidence ;
+    kg:evidenceId "ev:fc12025500000000" ; kg:sourceType kgc-src:FTC_API ;
+    kg:apiEndpoint "affiliateList" ; kg:bsnsYear 2025 .
+
+kgd-ev:f052026600000000 a kg:Evidence ;
+    kg:evidenceId "ev:f052026600000000" ; kg:sourceType kgc-src:DART_API ;
+    kg:rceptNo "20261102990505" ; kg:reportName "주요사항보고서(채권은행 등의 관리절차 개시)" ;
+    kg:rceptDate "2026-11-02"^^xsd:date ; kg:apiEndpoint "bnkMngtPcbg" ; kg:filer kgd-e:99990005 .
+
+kgd-ev:f022025700000000 a kg:Evidence ;
+    kg:evidenceId "ev:f022025700000000" ; kg:sourceType kgc-src:DART_API ;
+    kg:rceptNo "20260319990202" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-19"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:apiEndpoint "fnlttSinglAcnt" ; kg:filer kgd-e:99990002 .
+
+# ---------------------------------------------------------------------
+# 지분 보유 관계 (HOLDS_SHARES)
+# ---------------------------------------------------------------------
+# 최대주주현황(hyslrSttus) - 라온홀딩스 제출
+kgd-r:a101202520000001 a kg:ShareholdingRelation ;
+    kg:relationId "rel:a101202520000001" ;
+    kg:shareholder kgd-e:PER-a1a1a1a1a1a1 ; kg:investee kgd-e:99990001 ;
+    kg:shareRatio 35.00 ; kg:shareCount 7000000 ; kg:shareClass "COMMON" ;
+    kg:holderRole "LARGEST_SHAREHOLDER" ; kg:holderRelationRaw "본인" ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-18"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:f012025200000000 .
+
+kgd-r:a101202530000001 a kg:ShareholdingRelation ;
+    kg:relationId "rel:a101202530000001" ;
+    kg:shareholder kgd-e:PER-a1a1a1a1a1a1 ; kg:investee kgd-e:99990001 ;
+    kg:shareRatio 10.00 ; kg:shareCount 100000 ; kg:shareClass "PREFERRED" ;
+    kg:holderRole "LARGEST_SHAREHOLDER" ; kg:holderRelationRaw "본인" ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-18"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:f012025200000000 .
+
+kgd-r:a201202520000001 a kg:ShareholdingRelation ;
+    kg:relationId "rel:a201202520000001" ;
+    kg:shareholder kgd-e:PER-a2a2a2a2a2a2 ; kg:investee kgd-e:99990001 ;
+    kg:shareRatio 3.00 ; kg:shareCount 600000 ; kg:shareClass "COMMON" ;
+    kg:holderRole "RELATED_PARTY" ; kg:holderRelationRaw "친인척" ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-18"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:f012025200000000 .
+
+kgd-r:a101202220000001 a kg:ShareholdingRelation ;
+    kg:relationId "rel:a101202220000001" ;
+    kg:shareholder kgd-e:PER-a1a1a1a1a1a1 ; kg:investee kgd-e:99990001 ;
+    kg:shareRatio 37.00 ; kg:shareCount 7400000 ; kg:shareClass "COMMON" ;
+    kg:holderRole "LARGEST_SHAREHOLDER" ; kg:holderRelationRaw "본인" ;
+    kg:basisDate "2022-12-31"^^xsd:date ; kg:disclosedAt "2023-03-20"^^xsd:date ; kg:validTo "2026-03-18"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:f012022200000000 .
+
+# 라온홀딩스 -> 가온전자: 라온 타법인출자현황(FY2025, FY2022) + 가온 최대주주현황(FY2025)
+kgd-r:0102202510000001 a kg:ShareholdingRelation ;
+    kg:relationId "rel:0102202510000001" ;
+    kg:shareholder kgd-e:99990001 ; kg:investee kgd-e:99990002 ;
+    kg:shareRatio 40.00 ; kg:shareCount 8000000 ; kg:bookValueKrw 120000000000 ; kg:acquisitionPurpose "경영참여" ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-18"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:f012025100000000 .
+
+kgd-r:0102202210000001 a kg:ShareholdingRelation ;
+    kg:relationId "rel:0102202210000001" ;
+    kg:shareholder kgd-e:99990001 ; kg:investee kgd-e:99990002 ;
+    kg:shareRatio 45.00 ; kg:shareCount 9000000 ; kg:bookValueKrw 110000000000 ; kg:acquisitionPurpose "경영참여" ;
+    kg:basisDate "2022-12-31"^^xsd:date ; kg:disclosedAt "2023-03-20"^^xsd:date ; kg:validTo "2026-03-18"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:f012022100000000 .
+
+kgd-r:0102202520000002 a kg:ShareholdingRelation ;
+    kg:relationId "rel:0102202520000002" ;
+    kg:shareholder kgd-e:99990001 ; kg:investee kgd-e:99990002 ;
+    kg:shareRatio 40.00 ; kg:shareCount 8000000 ; kg:shareClass "COMMON" ;
+    kg:holderRole "LARGEST_SHAREHOLDER" ; kg:holderRelationRaw "본인" ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-19"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:f022025200000000 .
+
+# 마루소재 -> 가온전자
+kgd-r:0302202510000001 a kg:ShareholdingRelation ;
+    kg:relationId "rel:0302202510000001" ;
+    kg:shareholder kgd-e:99990003 ; kg:investee kgd-e:99990002 ;
+    kg:shareRatio 5.00 ; kg:shareCount 1000000 ; kg:bookValueKrw 9000000000 ; kg:acquisitionPurpose "단순투자" ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-24"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:f032025100000000 .
+
+kgd-r:0302202210000001 a kg:ShareholdingRelation ;
+    kg:relationId "rel:0302202210000001" ;
+    kg:shareholder kgd-e:99990003 ; kg:investee kgd-e:99990002 ;
+    kg:shareRatio 5.00 ; kg:shareCount 1000000 ; kg:bookValueKrw 7000000000 ; kg:acquisitionPurpose "단순투자" ;
+    kg:basisDate "2022-12-31"^^xsd:date ; kg:disclosedAt "2023-03-24"^^xsd:date ; kg:validTo "2026-03-24"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:f032022100000000 .
+
+# 가온전자 -> 아라테크, Gaon America
+kgd-r:0207202510000001 a kg:ShareholdingRelation ;
+    kg:relationId "rel:0207202510000001" ;
+    kg:shareholder kgd-e:99990002 ; kg:investee kgd-e:99990007 ;
+    kg:shareRatio 60.00 ; kg:shareCount 1200000 ; kg:bookValueKrw 30000000000 ; kg:acquisitionPurpose "경영참여" ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-19"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:f022025100000000 .
+
+kgd-r:0207202210000001 a kg:ShareholdingRelation ;
+    kg:relationId "rel:0207202210000001" ;
+    kg:shareholder kgd-e:99990002 ; kg:investee kgd-e:99990007 ;
+    kg:shareRatio 60.00 ; kg:shareCount 1200000 ; kg:bookValueKrw 25000000000 ; kg:acquisitionPurpose "경영참여" ;
+    kg:basisDate "2022-12-31"^^xsd:date ; kg:disclosedAt "2023-03-21"^^xsd:date ; kg:validTo "2026-03-19"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:f022022100000000 .
+
+kgd-r:0209202510000001 a kg:ShareholdingRelation ;
+    kg:relationId "rel:0209202510000001" ;
+    kg:shareholder kgd-e:99990002 ; kg:investee kgd-e:UNR-9a1b2c3d4e5f ;
+    kg:shareRatio 100.00 ; kg:shareCount 10000 ; kg:bookValueKrw 5000000000 ; kg:acquisitionPurpose "해외 판매법인" ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-19"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:f022025100000000 .
+
+# 아라테크 -> 사랑개발피에프브이
+kgd-r:0708202510000001 a kg:ShareholdingRelation ;
+    kg:relationId "rel:0708202510000001" ;
+    kg:shareholder kgd-e:99990007 ; kg:investee kgd-e:99990008 ;
+    kg:shareRatio 20.00 ; kg:shareCount 200000 ; kg:bookValueKrw 2000000000 ; kg:acquisitionPurpose "사업참여" ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-30"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:f072025100000000 .
+
+kgd-r:0708202210000001 a kg:ShareholdingRelation ;
+    kg:relationId "rel:0708202210000001" ;
+    kg:shareholder kgd-e:99990007 ; kg:investee kgd-e:99990008 ;
+    kg:shareRatio 20.00 ; kg:shareCount 200000 ; kg:bookValueKrw 2000000000 ; kg:acquisitionPurpose "사업참여" ;
+    kg:basisDate "2022-12-31"^^xsd:date ; kg:disclosedAt "2023-03-30"^^xsd:date ; kg:validTo "2026-03-30"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:f072022100000000 .
+
+# 다솜건설 -> 사랑개발피에프브이 (FY2025 신규)
+kgd-r:0508202510000001 a kg:ShareholdingRelation ;
+    kg:relationId "rel:0508202510000001" ;
+    kg:shareholder kgd-e:99990005 ; kg:investee kgd-e:99990008 ;
+    kg:shareRatio 30.00 ; kg:shareCount 300000 ; kg:bookValueKrw 3000000000 ; kg:acquisitionPurpose "사업참여" ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-25"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:f052025100000000 .
+
+# 나래화학 -> 사랑개발피에프브이 (원문 '사랑개발PFV(주)' FUZZY 해소 → 신뢰도 0.93)
+kgd-r:0408202510000001 a kg:ShareholdingRelation ;
+    kg:relationId "rel:0408202510000001" ;
+    kg:shareholder kgd-e:99990004 ; kg:investee kgd-e:99990008 ;
+    kg:shareRatio 10.00 ; kg:shareCount 100000 ; kg:bookValueKrw 1000000000 ; kg:acquisitionPurpose "사업참여" ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-20"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 0.93 ;
+    kg:hasEvidence kgd-ev:f042025100000000 .
+
+kgd-r:0408202210000001 a kg:ShareholdingRelation ;
+    kg:relationId "rel:0408202210000001" ;
+    kg:shareholder kgd-e:99990004 ; kg:investee kgd-e:99990008 ;
+    kg:shareRatio 10.00 ; kg:shareCount 100000 ; kg:bookValueKrw 1000000000 ; kg:acquisitionPurpose "사업참여" ;
+    kg:basisDate "2022-12-31"^^xsd:date ; kg:disclosedAt "2023-03-22"^^xsd:date ; kg:validTo "2026-03-20"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 0.93 ;
+    kg:hasEvidence kgd-ev:f042022100000000 .
+
+# 나래화학 -> 바다에너지 (FY2022만; 나래화학 FY2025 보고서에 없음 → 그 접수일로 종료)
+kgd-r:0406202210000001 a kg:ShareholdingRelation ;
+    kg:relationId "rel:0406202210000001" ;
+    kg:shareholder kgd-e:99990004 ; kg:investee kgd-e:99990006 ;
+    kg:shareRatio 15.00 ; kg:shareCount 450000 ; kg:bookValueKrw 4500000000 ; kg:acquisitionPurpose "단순투자" ;
+    kg:basisDate "2022-12-31"^^xsd:date ; kg:disclosedAt "2023-03-22"^^xsd:date ; kg:validTo "2026-03-20"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:f042022100000000 .
+
+# ---------------------------------------------------------------------
+# M2+ 골격 예시 (CQ-01~09 결과에 영향 없음)
+# ---------------------------------------------------------------------
+kgd-r:01c1202540000001 a kg:GroupMembership ;
+    kg:relationId "rel:01c1202540000001" ;
+    kg:groupMember kgd-e:99990001 ; kg:group kgd-e:GRP-G9001 ;
+    kg:basisDate "2025-05-01"^^xsd:date ; kg:disclosedAt "2025-05-01"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:fc12025500000000 .
+
+kgd-r:0508202560000001 a kg:GuaranteeRelation ;
+    kg:relationId "rel:0508202560000001" ;
+    kg:guarantor kgd-e:99990005 ; kg:guaranteedParty kgd-e:99990008 ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-25"^^xsd:date ;
+    kg:method kgc-mth:LLM ; kg:confidence 0.88 ;
+    kg:hasEvidence kgd-ev:f052025300000001 .
+
+kgd-r:0508202570000001 a kg:CreditEnhancementRelation ;
+    kg:relationId "rel:0508202570000001" ;
+    kg:enhancementProvider kgd-e:99990005 ; kg:enhancementBeneficiary kgd-e:99990008 ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-25"^^xsd:date ;
+    kg:method kgc-mth:LLM ; kg:confidence 0.80 ;
+    kg:hasEvidence kgd-ev:f052025300000002 .
+
+kgd-r:03b1202580000001 a kg:SupplyRelation ;
+    kg:relationId "rel:03b1202580000001" ;
+    kg:supplier kgd-e:99990003 ; kg:customer kgd-e:ANO-b1b1b1b1b1b1 ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-24"^^xsd:date ;
+    kg:method kgc-mth:LLM ; kg:confidence 0.90 ;
+    kg:hasEvidence kgd-ev:f032025300000001 .
+
+kgd-evt:e05202611020001 a kg:Event ;
+    rdfs:label "다솜건설 채권은행 등의 관리절차 개시(가상)"@ko ;
+    kg:eventSubject kgd-e:99990005 ; kg:disclosedAt "2026-11-02"^^xsd:date ;
+    kg:hasEvidence kgd-ev:f052026600000000 .
+
+kgd-ff:f02fy2025revenuecfs a kg:FinancialFact ;
+    rdfs:label "가온전자 FY2025 연결 매출액(가상)"@ko ;
+    kg:reportingEntity kgd-e:99990002 ; kg:disclosedAt "2026-03-19"^^xsd:date ;
+    kg:hasEvidence kgd-ev:f022025700000000 .

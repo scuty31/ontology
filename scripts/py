@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# 프로젝트 .venv python을 UTF-8 모드로 실행 (Git Bash). 예: scripts/py -m pytest
+# bootstrap.py의 UTF-8 훅을 설치했다면 .venv/Scripts/python을 직접 써도 동일하다.
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export PYTHONUTF8=1 PYTHONIOENCODING=utf-8
+if [ -x "$ROOT/.venv/Scripts/python.exe" ]; then PY="$ROOT/.venv/Scripts/python.exe"; else PY="$ROOT/.venv/bin/python"; fi
+exec "$PY" "$@"

@@ -1,0 +1,19 @@
+{
+  "cq": "CQ-09",
+  "question": "X와 동일 업종(KSIC 중분류) 상장사 목록",
+  "sparql": "CQ-09.rq",
+  "cypher": "CQ-09.cypher",
+  "columns": ["peerId", "peerName", "market", "ksicCode", "ksicDivision"],
+  "cases": [
+    {
+      "name": "가온전자(26): 마루소재. 비상장 아라테크(26)는 제외",
+      "params": {"x": "99990002"},
+      "expected": [["99990003", "마루소재", "KOSDAQ", "26291", "26"]]
+    },
+    {
+      "name": "다솜건설(41): 동일 중분류 상장사 없음",
+      "params": {"x": "99990005"},
+      "expected": []
+    }
+  ]
+}

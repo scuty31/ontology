@@ -1,0 +1,24 @@
+{
+  "cq": "CQ-07",
+  "question": "X의 시장구분, 종목코드, 업종(KSIC), 법인등록번호",
+  "sparql": "CQ-07.rq",
+  "cypher": "CQ-07.cypher",
+  "columns": ["entityId", "nameKo", "market", "isListed", "stockCode", "ksicCode", "ksicDivision", "corpRegNo", "isResolved"],
+  "cases": [
+    {
+      "name": "상장사 마루소재",
+      "params": {"x": "99990003"},
+      "expected": [["99990003", "마루소재", "KOSDAQ", true, "X00030", "26291", "26", "1101119000003", true]]
+    },
+    {
+      "name": "비상장 PFV: 종목코드·업종·법인등록번호 없음",
+      "params": {"x": "99990008"},
+      "expected": [["99990008", "사랑개발피에프브이", "UNLISTED", false, null, null, null, null, true]]
+    },
+    {
+      "name": "미해소 해외 법인",
+      "params": {"x": "UNR:9a1b2c3d4e5f"},
+      "expected": [["UNR:9a1b2c3d4e5f", "Gaon America Inc.", "UNKNOWN", false, null, null, null, null, false]]
+    }
+  ]
+}

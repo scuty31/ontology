@@ -1,0 +1,533 @@
+# =====================================================================
+# kgraph ontology (TBox) v0.1.0
+# 한국 기업 관계 그래프 온톨로지 - 스키마 원본 (single source of truth)
+# 소유자: ontology-architect. 프로그래머는 직접 수정하지 않는다(변경 요청은 docs/04_ontology_spec.md 참조).
+#
+# 설계 요약
+#  - 관계(지분 등)는 n-ary(reified) 클래스로 표현: 관계 1건 = kg:Relation 인스턴스 1개.
+#    시점(basisDate/disclosedAt/validTo), 추출 방식(method), 신뢰도(confidence), 근거(hasEvidence)를 관계에 단다.
+#  - FIBO(master_2026Q3)와 OMG Commons에는 rdfs:subClassOf / rdfs:subPropertyOf(의미가 일치할 때만) 또는
+#    skos:closeMatch / skos:relatedMatch(유사하지만 동일하지 않을 때, 추론 효과 없음)로 정렬한다.
+#  - FIBO는 owl:imports 하지 않는다(참조만). 정렬 검증이 필요하면 FIBO 2026Q3 모듈을 함께 로드한다.
+#  - "M2"/"M3" 표시 요소는 확장 지점 골격이다. 속성은 해당 마일스톤에서 정의한다.
+# =====================================================================
+
+@prefix kg:       <https://w3id.org/kgraph/ontology/> .
+@prefix kgc-mkt:  <https://w3id.org/kgraph/code/market/> .
+@prefix kgc-mth:  <https://w3id.org/kgraph/code/method/> .
+@prefix kgc-src:  <https://w3id.org/kgraph/code/source-type/> .
+@prefix kgc-ksic: <https://w3id.org/kgraph/code/ksic/> .
+
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:      <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:     <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms:  <http://purl.org/dc/terms/> .
+@prefix prov:     <http://www.w3.org/ns/prov#> .
+
+@prefix cmns-org: <https://www.omg.org/spec/Commons/Organizations/> .
+@prefix cmns-pts: <https://www.omg.org/spec/Commons/PartiesAndSituations/> .
+@prefix cmns-doc: <https://www.omg.org/spec/Commons/Documents/> .
+
+@prefix fibo-be-le-cb:    <https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/CorporateBodies/> .
+@prefix fibo-be-le-lp:    <https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/LegalPersons/> .
+@prefix fibo-be-oac-opty: <https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/OwnershipParties/> .
+@prefix fibo-be-oac-cown: <https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/CorporateOwnership/> .
+@prefix fibo-be-oac-cctl: <https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/CorporateControl/> .
+@prefix fibo-fnd-aap-ppl: <https://spec.edmcouncil.org/fibo/ontology/FND/AgentsAndPeople/People/> .
+@prefix fibo-fnd-org-fm:  <https://spec.edmcouncil.org/fibo/ontology/FND/Organizations/FormalOrganizations/> .
+@prefix fibo-fnd-arr-cls: <https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/ClassificationSchemes/> .
+@prefix fibo-fnd-arr-rep: <https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Reporting/> .
+@prefix fibo-fnd-dt-oc:   <https://spec.edmcouncil.org/fibo/ontology/FND/DatesAndTimes/Occurrences/> .
+@prefix fibo-fbc-dae-gty: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Guaranty/> .
+@prefix fibo-fbc-dae-cre: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/CreditEvents/> .
+
+# ---------------------------------------------------------------------
+# Ontology header
+# ---------------------------------------------------------------------
+<https://w3id.org/kgraph/ontology/>
+    a owl:Ontology ;
+    owl:versionIRI <https://w3id.org/kgraph/ontology/0.1.0/> ;
+    owl:versionInfo "0.1.0" ;
+    dcterms:title "kgraph - Korean corporate relationship ontology"@en , "kgraph - 한국 기업 관계 온톨로지"@ko ;
+    dcterms:description "DART 공시 기반 기업 간 지분·계열·보증·거래 관계와 근거(provenance)를 표현하는 온톨로지. FIBO master_2026Q3에 정렬."@ko ;
+    dcterms:created "2026-12-01"^^xsd:date ;
+    dcterms:modified "2026-12-01"^^xsd:date ;
+    rdfs:comment "FIBO alignment target: EDM Council FIBO release master_2026Q3 (published 2026-10-20). FIBO is referenced, not imported."@en ;
+    rdfs:seeAlso <https://github.com/edmcouncil/fibo/releases/tag/master_2026Q3> .
+
+kg:milestone a owl:AnnotationProperty ;
+    rdfs:label "milestone"@en , "도입 마일스톤"@ko ;
+    rdfs:comment "요소가 실제로 사용되기 시작하는 마일스톤(M1~M4). M2 이상은 확장 지점 골격."@ko .
+
+kg:logicalCode a owl:AnnotationProperty ;
+    rdfs:label "logical code"@en , "논리 코드"@ko ;
+    rdfs:comment "docs/02_features.md 0.4절의 기능 간 교환용 코드(EntityKind/RelType 등)와의 대응."@ko .
+
+# =====================================================================
+# 1. 엔터티(관계의 끝점)
+# =====================================================================
+
+kg:Entity a owl:Class ;
+    rdfs:label "entity"@en , "엔터티"@ko ;
+    skos:definition "관계 그래프의 끝점이 되는 주체: 조직, 개인, 기업집단, 익명 거래처. Neo4j :Entity 노드에 대응."@ko ;
+    rdfs:comment "prov:Entity와 이름만 같고 무관하다. 0.4절 Entity 모델과 이름을 맞추기 위해 이 이름을 쓴다."@ko ;
+    kg:milestone "M1" .
+
+kg:Organization a owl:Class ;
+    rdfs:subClassOf kg:Entity , cmns-org:Organization ;
+    rdfs:label "organization"@en , "조직(법인 등)"@ko ;
+    skos:definition "법인 또는 법인명으로 공시에 등장하는 조직. DART 고유번호로 식별된 법인, 미해소 법인(UNR), 해외 법인 포함."@ko ;
+    rdfs:comment "fibo LegalEntity가 아니라 cmns-org:Organization 아래에 둔다: 미해소 이름 중 펀드·조합처럼 법인격이 없는 것이 섞일 수 있기 때문."@ko ;
+    kg:logicalCode "ORG" ;
+    kg:milestone "M1" .
+
+kg:ListedCompany a owl:Class ;
+    rdfs:subClassOf kg:Organization , fibo-be-le-cb:PubliclyHeldCompany ;
+    rdfs:label "listed company"@en , "상장사"@ko ;
+    skos:definition "KOSPI·KOSDAQ·KONEX 중 하나에 상장된 법인(market이 이 셋 중 하나인 kg:Organization)."@ko ;
+    kg:milestone "M1" .
+
+kg:Person a owl:Class ;
+    rdfs:subClassOf kg:Entity , fibo-fnd-aap-ppl:Person ;
+    rdfs:label "person"@en , "개인(자연인)"@ko ;
+    skos:definition "최대주주현황 등에 등장하는 자연인 주주. 이름·지분 관계만 보존하고 개인 간 관계는 표현하지 않는다(PRD 5.2-7)."@ko ;
+    kg:logicalCode "PERSON" ;
+    kg:milestone "M1" .
+
+kg:BusinessGroup a owl:Class ;
+    rdfs:subClassOf kg:Entity , fibo-fnd-org-fm:Group ;
+    rdfs:label "business group"@en , "기업집단"@ko ;
+    skos:definition "공정거래위원회가 지정한 대규모기업집단(공시대상기업집단·상호출자제한기업집단)."@ko ;
+    kg:logicalCode "GROUP" ;
+    kg:milestone "M2" .
+
+kg:AnonymousCounterparty a owl:Class ;
+    rdfs:subClassOf kg:Entity , cmns-pts:Party ;
+    rdfs:label "anonymous counterparty"@en , "익명 거래처"@ko ;
+    skos:definition "공시에서 'A사' 등 익명으로만 표기된 거래 상대방. 보고 회사별로 고유하며 실명 추정하지 않는다(D-14)."@ko ;
+    kg:logicalCode "ANONYMOUS" ;
+    kg:milestone "M2" .
+
+[] a owl:AllDisjointClasses ;
+    owl:members ( kg:Organization kg:Person kg:BusinessGroup kg:AnonymousCounterparty ) .
+
+# ---- 엔터티 데이터 속성 -------------------------------------------------
+
+kg:entityId a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Entity ; rdfs:range xsd:string ;
+    rdfs:label "entity id"@en , "엔터티 ID"@ko ;
+    skos:definition "0.4절 entity_id 원문 그대로(법인=DART corp_code 8자리, UNR:/PER:/GRP:/ANO: 접두 ID)."@ko ;
+    kg:milestone "M1" .
+
+kg:nameKo a owl:DatatypeProperty ;
+    rdfs:domain kg:Entity ; rdfs:range xsd:string ;
+    rdfs:label "Korean name"@en , "국문명"@ko ;
+    skos:definition "공시상 국문 명칭(대표명 1개)."@ko ;
+    kg:milestone "M1" .
+
+kg:nameEn a owl:DatatypeProperty ;
+    rdfs:domain kg:Entity ; rdfs:range xsd:string ;
+    rdfs:label "English name"@en , "영문명"@ko ;
+    kg:milestone "M1" .
+
+kg:alias a owl:DatatypeProperty ;
+    rdfs:domain kg:Entity ; rdfs:range xsd:string ;
+    rdfs:label "alias"@en , "별칭·구상호"@ko ;
+    kg:milestone "M1" .
+
+kg:stockCode a owl:DatatypeProperty ;
+    rdfs:domain kg:Organization ; rdfs:range xsd:string ;
+    rdfs:label "stock code"@en , "종목코드"@ko ;
+    skos:definition "KRX 단축 종목코드 6자리."@ko ;
+    kg:milestone "M1" .
+
+kg:corpRegNo a owl:DatatypeProperty ;
+    rdfs:domain kg:Organization ; rdfs:range xsd:string ;
+    rdfs:label "corporate registration number"@en , "법인등록번호"@ko ;
+    skos:definition "법인등록번호 13자리(하이픈 제거)."@ko ;
+    skos:closeMatch fibo-be-le-cb:RegistrationIdentifier ;
+    kg:milestone "M1" .
+
+kg:bizRegNo a owl:DatatypeProperty ;
+    rdfs:domain kg:Organization ; rdfs:range xsd:string ;
+    rdfs:label "business registration number"@en , "사업자등록번호"@ko ;
+    skos:definition "사업자등록번호 10자리(하이픈 제거)."@ko ;
+    kg:milestone "M1" .
+
+kg:isResolved a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Entity ; rdfs:range xsd:boolean ;
+    rdfs:label "is resolved"@en , "엔터티 해소 여부"@ko ;
+    skos:definition "공시 원문 이름이 DART 고유번호 등 기준 엔터티로 해소되었는지(F-08). false면 UNR: 엔터티."@ko ;
+    kg:milestone "M1" .
+
+# ---- 엔터티 분류(코드) 속성 ---------------------------------------------
+
+kg:market a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Organization ; rdfs:range skos:Concept ;
+    rdfs:label "market"@en , "시장구분"@ko ;
+    skos:definition "kg:MarketScheme의 개념(KOSPI/KOSDAQ/KONEX/UNLISTED/UNKNOWN). M1은 시점 무관 최신값(0.5절)."@ko ;
+    kg:milestone "M1" .
+
+kg:industry a owl:ObjectProperty ;
+    rdfs:domain kg:Organization ; rdfs:range fibo-fnd-arr-cls:IndustrySectorClassifier ;
+    rdfs:label "industry"@en , "업종(KSIC)"@ko ;
+    skos:definition "DART 기업개황 induty_code에 해당하는 KSIC 개념. 개념은 skos:broader로 KSIC 중분류(2자리) 개념에 연결된다."@ko ;
+    kg:milestone "M1" .
+
+# =====================================================================
+# 2. 근거(Provenance)
+# =====================================================================
+
+kg:Evidence a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "evidence"@en , "근거"@ko ;
+    skos:definition "관계·이벤트·재무 사실의 출처 1건: 공시(접수번호)의 특정 API 응답 또는 문서 위치와 원문 발췌."@ko ;
+    skos:relatedMatch fibo-fnd-arr-rep:Report , cmns-doc:Document ;
+    rdfs:comment "근거는 보고서 자체가 아니라 보고서 안의 위치를 가리키는 포인터다. 보고서(공시 문서) 자체를 노드로 두는 kg:Filing은 M4(CQ-23)에서 도입 예정."@ko ;
+    kg:milestone "M1" .
+
+kg:hasEvidence a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:wasDerivedFrom ;
+    rdfs:range kg:Evidence ;
+    rdfs:label "has evidence"@en , "근거"@ko ;
+    skos:definition "관계·이벤트·재무 사실·엔터티가 도출된 근거. 관계·재무 사실은 1개 이상 필수(D-04, shapes.ttl)."@ko ;
+    kg:milestone "M1" .
+
+kg:evidenceId a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Evidence ; rdfs:range xsd:string ;
+    rdfs:label "evidence id"@en ; skos:definition "0.4절 evidence_id 원문(ev:...)."@ko ;
+    kg:milestone "M1" .
+
+kg:sourceType a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Evidence ; rdfs:range skos:Concept ;
+    rdfs:label "source type"@en , "출처 유형"@ko ;
+    skos:definition "kg:SourceTypeScheme 개념(DART_API/DART_DOC/FTC_API/DERIVED/USER)."@ko ;
+    kg:milestone "M1" .
+
+kg:rceptNo a owl:DatatypeProperty ;
+    rdfs:domain kg:Evidence ; rdfs:range xsd:string ;
+    rdfs:label "DART receipt number"@en , "접수번호"@ko ;
+    skos:definition "DART 접수번호 14자리. 앞 8자리는 접수일(YYYYMMDD)."@ko ;
+    kg:milestone "M1" .
+
+kg:reportName a owl:DatatypeProperty ;
+    rdfs:domain kg:Evidence ; rdfs:range xsd:string ;
+    rdfs:label "report name"@en , "보고서명"@ko ;
+    kg:milestone "M1" .
+
+kg:rceptDate a owl:DatatypeProperty ;
+    rdfs:domain kg:Evidence ; rdfs:range xsd:date ;
+    rdfs:label "receipt date"@en , "접수일(제출일)"@ko ;
+    kg:milestone "M1" .
+
+kg:bsnsYear a owl:DatatypeProperty ;
+    rdfs:domain kg:Evidence ; rdfs:range xsd:integer ;
+    rdfs:label "business year"@en , "사업연도"@ko ;
+    kg:milestone "M1" .
+
+kg:apiEndpoint a owl:DatatypeProperty ;
+    rdfs:domain kg:Evidence ; rdfs:range xsd:string ;
+    rdfs:label "API endpoint"@en , "API명"@ko ;
+    skos:definition "DART OpenAPI 엔드포인트명(예: otrCprInvstmntSttus, hyslrSttus, company)."@ko ;
+    kg:milestone "M1" .
+
+kg:docLocator a owl:DatatypeProperty ;
+    rdfs:domain kg:Evidence ; rdfs:range xsd:string ;
+    rdfs:label "document locator"@en , "문서 위치"@ko ;
+    skos:definition "원문 내 위치(예: 'XI.3.우발부채/table=2/row=5')."@ko ;
+    kg:milestone "M1" .
+
+kg:snippet a owl:DatatypeProperty ;
+    rdfs:domain kg:Evidence ; rdfs:range xsd:string ;
+    rdfs:label "snippet"@en , "원문 발췌"@ko ;
+    skos:definition "원문 발췌(최대 500자). LLM 추출 관계의 근거에는 필수."@ko ;
+    kg:milestone "M1" .
+
+kg:viewerUrl a owl:DatatypeProperty ;
+    rdfs:domain kg:Evidence ; rdfs:range xsd:anyURI ;
+    rdfs:label "viewer URL"@en , "공시 뷰어 URL"@ko ;
+    kg:milestone "M1" .
+
+kg:filer a owl:ObjectProperty ;
+    rdfs:domain kg:Evidence ; rdfs:range kg:Organization ;
+    rdfs:label "filer"@en , "공시 제출인"@ko ;
+    skos:definition "근거 공시를 제출한 회사. 관계 유효기간 종료(validTo) 계산의 범위 키로 쓴다. [0.4절 추가 요청: Evidence.filer_id]"@ko ;
+    kg:milestone "M1" .
+
+# =====================================================================
+# 3. 관계(Reified relation)
+# =====================================================================
+
+kg:Relation a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "relation"@en , "관계"@ko ;
+    skos:definition "두 엔터티 사이의, 특정 근거 공시가 특정 기준일에 대해 주장한 관계 1건(스냅샷). 직접 인스턴스화하지 않고 하위 클래스를 쓴다."@ko ;
+    rdfs:comment "n-ary 관계 패턴. 같은 (유형, src, dst)라도 기준일·근거가 다르면 별개 인스턴스다. Neo4j에서는 관계(relationship) 1개 + 속성으로 저장한다."@ko ;
+    kg:milestone "M1" .
+
+kg:hasSource a owl:ObjectProperty ;
+    rdfs:domain kg:Relation ; rdfs:range kg:Entity ;
+    rdfs:label "has source"@en , "관계 출발점(src)"@ko ;
+    skos:definition "0.4절 Relation.src_id. 직접 쓰지 않고 유형별 하위 속성(shareholder, groupMember 등)을 쓴다. 범용 질의는 rdfs:subPropertyOf로 찾는다."@ko ;
+    kg:milestone "M1" .
+
+kg:hasTarget a owl:ObjectProperty ;
+    rdfs:domain kg:Relation ; rdfs:range kg:Entity ;
+    rdfs:label "has target"@en , "관계 도착점(dst)"@ko ;
+    skos:definition "0.4절 Relation.dst_id. 유형별 하위 속성을 쓴다."@ko ;
+    kg:milestone "M1" .
+
+kg:relationId a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Relation ; rdfs:range xsd:string ;
+    rdfs:label "relation id"@en ; skos:definition "0.4절 relation_id 원문(rel:...)."@ko ;
+    kg:milestone "M1" .
+
+kg:basisDate a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Relation ; rdfs:range xsd:date ;
+    rdfs:label "basis date"@en , "보고 기준일"@ko ;
+    skos:definition "근거 공시가 관계를 보고한 기준일(예: 사업보고서 결산기준일 stlm_dt)."@ko ;
+    kg:milestone "M1" .
+
+kg:disclosedAt a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:range xsd:date ;
+    rdfs:label "disclosed at"@en , "공시 접수일"@ko ;
+    skos:definition "관계(또는 이벤트·재무 사실)를 처음 알 수 있게 된 날 = 근거 공시 접수일. as_of 필터의 기준(0.5절)."@ko ;
+    kg:milestone "M1" .
+
+kg:validTo a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Relation ; rdfs:range xsd:date ;
+    rdfs:label "valid to"@en , "효력 종료일(배타)"@ko ;
+    skos:definition "이 스냅샷이 더 이상 '보이지' 않게 되는 날(배타적). 같은 제출인·같은 API의 다음 기준일 보고서 접수일로 적재기가 계산한다(docs/04_ontology_spec.md 6.4). 없으면 열린 구간."@ko ;
+    kg:milestone "M1" .
+
+kg:method a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Relation ; rdfs:range skos:Concept ;
+    rdfs:label "method"@en , "획득 방식"@ko ;
+    skos:definition "kg:MethodScheme 개념(STRUCTURED_API/LLM/RULE)."@ko ;
+    rdfs:comment "M2(CQ-15)에서 prov:wasGeneratedBy kg:ExtractionActivity(모델명·프롬프트 버전)를 추가할 확장 지점."@ko ;
+    kg:milestone "M1" .
+
+kg:confidence a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Relation ; rdfs:range xsd:decimal ;
+    rdfs:label "confidence"@en , "신뢰도"@ko ;
+    skos:definition "0~1. 정형 API는 1.0이 기본이나 엔터티 해소가 FUZZY면 해소 점수가 반영되어 1 미만일 수 있다(F-08)."@ko ;
+    kg:milestone "M1" .
+
+# ---- 3.1 지분 보유 (HOLDS_SHARES) - M1 핵심 -------------------------------
+
+kg:ShareholdingRelation a owl:Class ;
+    rdfs:subClassOf kg:Relation , fibo-be-oac-opty:EntityOwnership ;
+    rdfs:label "shareholding relation"@en , "지분 보유 관계"@ko ;
+    skos:definition "shareholder가 investee의 지분(주식)을 보유한다는, 특정 공시의 특정 기준일 시점 주장. 출처: 타법인출자현황(otrCprInvstmntSttus), 최대주주현황(hyslrSttus)."@ko ;
+    skos:closeMatch fibo-be-oac-cown:Shareholding ;
+    kg:logicalCode "HOLDS_SHARES" ;
+    kg:milestone "M1" .
+
+kg:shareholder a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf kg:hasSource , fibo-be-oac-opty:hasOwningEntity ;
+    rdfs:domain kg:ShareholdingRelation ; rdfs:range kg:Entity ;
+    rdfs:label "shareholder"@en , "보유자(출자자·주주)"@ko ;
+    rdfs:comment "FIBO hasOwningEntity의 range는 cmns-org:LegalPerson이므로 FIBO와 함께 추론하면 주주가 LegalPerson으로 분류된다(자연인도 법적 인격이므로 허용)."@ko ;
+    kg:milestone "M1" .
+
+kg:investee a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf kg:hasTarget , fibo-be-oac-opty:hasOwnedEntity ;
+    rdfs:domain kg:ShareholdingRelation ; rdfs:range kg:Organization ;
+    rdfs:label "investee"@en , "피출자 법인"@ko ;
+    kg:milestone "M1" .
+
+kg:shareRatio a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:ShareholdingRelation ; rdfs:range xsd:decimal ;
+    rdfs:label "share ratio (%)"@en , "지분율(%)"@ko ;
+    skos:definition "기말 지분율, 퍼센트 단위 0~100 (trmend_blce_qota_rt / trmend_posesn_stock_qota_rt)."@ko ;
+    kg:milestone "M1" .
+
+kg:shareCount a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:ShareholdingRelation ; rdfs:range xsd:integer ;
+    rdfs:label "share count"@en , "보유 주식수"@ko ;
+    skos:closeMatch fibo-be-oac-cown:consistsOfNumberOfUnits ;
+    kg:milestone "M1" .
+
+kg:bookValueKrw a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:ShareholdingRelation ; rdfs:range xsd:integer ;
+    rdfs:label "book value (KRW)"@en , "장부가액(원)"@ko ;
+    skos:definition "기말 장부가액, 원 단위로 정규화한 값(trmend_blce_acntbk_amount). 타법인출자현황에서만 존재."@ko ;
+    kg:milestone "M1" .
+
+kg:acquisitionPurpose a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:ShareholdingRelation ; rdfs:range xsd:string ;
+    rdfs:label "acquisition purpose"@en , "출자 목적"@ko ;
+    skos:definition "공시 원문 출자 목적(invstmnt_purps, 예: 경영참여, 단순투자)."@ko ;
+    kg:milestone "M1" .
+
+kg:shareClass a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:ShareholdingRelation ; rdfs:range xsd:string ;
+    rdfs:label "share class"@en , "주식 종류"@ko ;
+    skos:definition "COMMON(보통주) / PREFERRED(우선주) / OTHER. 최대주주현황(stock_knd)에서 채운다. 타법인출자현황은 주식 종류가 없어 비워 둔다. [0.4절 추가 요청]"@ko ;
+    kg:milestone "M1" .
+
+kg:holderRole a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:ShareholdingRelation ; rdfs:range xsd:string ;
+    rdfs:label "holder role"@en , "최대주주현황상 지위"@ko ;
+    skos:definition "최대주주현황 행에서만: LARGEST_SHAREHOLDER(최대주주 본인) / RELATED_PARTY(특수관계인). 타법인출자현황 행에는 없다. [0.4절 is_related_party 대체 요청]"@ko ;
+    kg:milestone "M1" .
+
+kg:holderRelationRaw a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:ShareholdingRelation ; rdfs:range xsd:string ;
+    rdfs:label "holder relation (raw)"@en , "관계(원문)"@ko ;
+    skos:definition "최대주주현황 relate 원문(예: 본인, 친인척, 계열회사, 임원). [0.4절 추가 요청]"@ko ;
+    kg:milestone "M1" .
+
+# ---- 3.2 M2+ 관계 골격 (속성은 해당 마일스톤에서 정의) ----------------------
+
+kg:GroupMembership a owl:Class ;
+    rdfs:subClassOf kg:Relation , cmns-org:Membership ;
+    rdfs:label "business group membership"@en , "기업집단 소속"@ko ;
+    skos:definition "groupMember 법인이 기업집단 group에 소속된다는 주장."@ko ;
+    kg:logicalCode "MEMBER_OF_GROUP" ;
+    kg:milestone "M2" .
+
+kg:groupMember a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf kg:hasSource ;
+    rdfs:domain kg:GroupMembership ; rdfs:range kg:Organization ;
+    rdfs:label "group member"@en , "소속 법인"@ko ;
+    kg:milestone "M2" .
+
+kg:group a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf kg:hasTarget ;
+    rdfs:domain kg:GroupMembership ; rdfs:range kg:BusinessGroup ;
+    rdfs:label "group"@en , "기업집단"@ko ;
+    kg:milestone "M2" .
+
+kg:GuaranteeRelation a owl:Class ;
+    rdfs:subClassOf kg:Relation ;
+    rdfs:label "debt guarantee relation"@en , "채무보증 관계"@ko ;
+    skos:definition "guarantor가 guaranteedParty(피보증인)의 채무를 보증한다는 주장."@ko ;
+    skos:closeMatch fibo-fbc-dae-gty:Guaranty ;
+    rdfs:comment "fibo Guaranty는 약정(Commitment) 자체다. 이 클래스는 공시 스냅샷 기록이므로 M2에서 하위 클래스 여부를 재검토한다."@ko ;
+    kg:logicalCode "GUARANTEES" ;
+    kg:milestone "M2" .
+
+kg:guarantor a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf kg:hasSource ;
+    rdfs:domain kg:GuaranteeRelation ; rdfs:range kg:Entity ;
+    rdfs:label "guarantor"@en , "보증인"@ko ;
+    skos:closeMatch fibo-fbc-dae-gty:hasGuarantor ;
+    kg:milestone "M2" .
+
+kg:guaranteedParty a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf kg:hasTarget ;
+    rdfs:domain kg:GuaranteeRelation ; rdfs:range kg:Entity ;
+    rdfs:label "guaranteed party"@en , "피보증인"@ko ;
+    kg:milestone "M2" .
+
+kg:CreditEnhancementRelation a owl:Class ;
+    rdfs:subClassOf kg:Relation ;
+    rdfs:label "credit enhancement relation"@en , "PF 신용보강 관계"@ko ;
+    skos:definition "provider가 beneficiary(PF 시행사·SPC 등)에 채무인수·자금보충·책임준공 등 신용보강을 제공한다는 주장."@ko ;
+    skos:relatedMatch fibo-fbc-dae-gty:Guaranty ;
+    kg:logicalCode "CREDIT_ENHANCEMENT" ;
+    kg:milestone "M2" .
+
+kg:enhancementProvider a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf kg:hasSource ;
+    rdfs:domain kg:CreditEnhancementRelation ; rdfs:range kg:Entity ;
+    rdfs:label "enhancement provider"@en , "신용보강 제공자"@ko ;
+    kg:milestone "M2" .
+
+kg:enhancementBeneficiary a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf kg:hasTarget ;
+    rdfs:domain kg:CreditEnhancementRelation ; rdfs:range kg:Entity ;
+    rdfs:label "enhancement beneficiary"@en , "신용보강 수혜자"@ko ;
+    kg:milestone "M2" .
+
+kg:SupplyRelation a owl:Class ;
+    rdfs:subClassOf kg:Relation ;
+    rdfs:label "supply relation"@en , "공급(매출처) 관계"@ko ;
+    skos:definition "supplier가 customer에 재화·용역을 공급한다는 주장(customer는 supplier의 매출처)."@ko ;
+    kg:logicalCode "SUPPLIES_TO" ;
+    kg:milestone "M2" .
+
+kg:supplier a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf kg:hasSource ;
+    rdfs:domain kg:SupplyRelation ; rdfs:range kg:Entity ;
+    rdfs:label "supplier"@en , "공급사"@ko ;
+    kg:milestone "M2" .
+
+kg:customer a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf kg:hasTarget ;
+    rdfs:domain kg:SupplyRelation ; rdfs:range kg:Entity ;
+    rdfs:label "customer"@en , "매출처"@ko ;
+    kg:milestone "M2" .
+
+# =====================================================================
+# 4. 이벤트·재무 (골격)
+# =====================================================================
+
+kg:Event a owl:Class ;
+    rdfs:subClassOf fibo-fnd-dt-oc:Occurrence , prov:Entity ;
+    rdfs:label "event"@en , "이벤트"@ko ;
+    skos:definition "주요사항보고서 등으로 공시된 기업 이벤트(부도, 회생절차 개시신청, 채권은행 관리절차 개시 등)."@ko ;
+    rdfs:comment "M3에서 kg:EventTypeScheme(SKOS)과 FIBO 신용 이벤트(fibo-fbc-dae-cre:CreditEvent 하위 클래스)와의 skos:closeMatch를 정의한다."@ko ;
+    skos:relatedMatch fibo-fbc-dae-cre:CreditEvent ;
+    kg:milestone "M3" .
+
+kg:eventSubject a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Event ; rdfs:range kg:Entity ;
+    rdfs:label "event subject"@en , "이벤트 대상"@ko ;
+    kg:milestone "M3" .
+
+kg:FinancialFact a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "financial fact"@en , "재무 사실"@ko ;
+    skos:definition "특정 회사·사업연도·계정·연결/별도 구분의 재무 수치 1건."@ko ;
+    kg:milestone "M2" .
+
+kg:reportingEntity a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:FinancialFact ; rdfs:range kg:Organization ;
+    rdfs:label "reporting entity"@en , "보고 회사"@ko ;
+    kg:milestone "M2" .
+
+# =====================================================================
+# 5. 코드 체계 (SKOS)
+#    원칙: 여러 기능에서 필터 축이 되는 분류는 SKOS 개념, 관계 1종에 국한된 작은 열거값은 문자열 + SHACL sh:in.
+# =====================================================================
+
+kg:MarketScheme a skos:ConceptScheme ;
+    skos:prefLabel "시장구분"@ko , "market segment"@en ;
+    skos:hasTopConcept kgc-mkt:KOSPI , kgc-mkt:KOSDAQ , kgc-mkt:KONEX , kgc-mkt:UNLISTED , kgc-mkt:UNKNOWN .
+
+kgc-mkt:KOSPI    a skos:Concept ; skos:inScheme kg:MarketScheme ; skos:notation "KOSPI" ;    skos:prefLabel "유가증권시장"@ko , "KOSPI"@en ; kg:isListedMarket true .
+kgc-mkt:KOSDAQ   a skos:Concept ; skos:inScheme kg:MarketScheme ; skos:notation "KOSDAQ" ;   skos:prefLabel "코스닥시장"@ko , "KOSDAQ"@en ; kg:isListedMarket true .
+kgc-mkt:KONEX    a skos:Concept ; skos:inScheme kg:MarketScheme ; skos:notation "KONEX" ;    skos:prefLabel "코넥스시장"@ko , "KONEX"@en ; kg:isListedMarket true .
+kgc-mkt:UNLISTED a skos:Concept ; skos:inScheme kg:MarketScheme ; skos:notation "UNLISTED" ; skos:prefLabel "비상장"@ko , "unlisted"@en ; kg:isListedMarket false .
+kgc-mkt:UNKNOWN  a skos:Concept ; skos:inScheme kg:MarketScheme ; skos:notation "UNKNOWN" ;  skos:prefLabel "미상"@ko , "unknown"@en ; kg:isListedMarket false .
+
+kg:isListedMarket a owl:DatatypeProperty ;
+    rdfs:domain skos:Concept ; rdfs:range xsd:boolean ;
+    rdfs:label "is listed market"@en , "상장시장 여부"@ko ;
+    kg:milestone "M1" .
+
+kg:MethodScheme a skos:ConceptScheme ;
+    skos:prefLabel "획득 방식"@ko , "acquisition method"@en ;
+    skos:hasTopConcept kgc-mth:STRUCTURED_API , kgc-mth:LLM , kgc-mth:RULE .
+
+kgc-mth:STRUCTURED_API a skos:Concept ; skos:inScheme kg:MethodScheme ; skos:notation "STRUCTURED_API" ; skos:prefLabel "정형 API"@ko .
+kgc-mth:LLM            a skos:Concept ; skos:inScheme kg:MethodScheme ; skos:notation "LLM" ;            skos:prefLabel "LLM 추출"@ko .
+kgc-mth:RULE           a skos:Concept ; skos:inScheme kg:MethodScheme ; skos:notation "RULE" ;           skos:prefLabel "규칙 기반"@ko .
+
+kg:SourceTypeScheme a skos:ConceptScheme ;
+    skos:prefLabel "출처 유형"@ko , "source type"@en ;
+    skos:hasTopConcept kgc-src:DART_API , kgc-src:DART_DOC , kgc-src:FTC_API , kgc-src:DERIVED , kgc-src:USER .
+
+kgc-src:DART_API a skos:Concept ; skos:inScheme kg:SourceTypeScheme ; skos:notation "DART_API" ; skos:prefLabel "DART OpenAPI 응답"@ko .
+kgc-src:DART_DOC a skos:Concept ; skos:inScheme kg:SourceTypeScheme ; skos:notation "DART_DOC" ; skos:prefLabel "DART 공시 원문"@ko .
+kgc-src:FTC_API  a skos:Concept ; skos:inScheme kg:SourceTypeScheme ; skos:notation "FTC_API" ;  skos:prefLabel "공정위 기업집단포털 API"@ko .
+kgc-src:DERIVED  a skos:Concept ; skos:inScheme kg:SourceTypeScheme ; skos:notation "DERIVED" ;  skos:prefLabel "파생(계산)"@ko .
+kgc-src:USER     a skos:Concept ; skos:inScheme kg:SourceTypeScheme ; skos:notation "USER" ;     skos:prefLabel "사용자 입력"@ko .
+
+kg:KsicScheme a skos:ConceptScheme , fibo-fnd-arr-cls:IndustrySectorClassificationScheme ;
+    skos:prefLabel "한국표준산업분류(KSIC)"@ko , "Korean Standard Industrial Classification"@en ;
+    rdfs:comment "개념은 데이터에서 등장한 코드만 내보내기 시 생성한다: kgc-ksic:{코드} (skos:notation=코드), 2자리 초과 코드는 skos:broader로 2자리 중분류 개념에 직접 연결(중간 단계 생략, M1). KSIC 개정 차수는 미확인."@ko .

@@ -1,0 +1,16 @@
+PREFIX kg:   <https://w3id.org/kgraph/ontology/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+# CQ-09: X와 동일 업종(KSIC 중분류 = 코드 앞 2자리) 상장사 목록 (X 제외)
+# 파라미터(사전 바인딩): ?x = X 엔터티 IRI
+# KSIC 개념은 2자리 중분류 개념에 skos:broader로 직접 연결된다(kgraph.ttl kg:KsicScheme 주석). 2자리 코드 자체도 허용(broader?).
+# as_of: 엔터티 속성은 시점 무관(0.5절).
+SELECT ?peerId ?peerName ?market ?ksicCode ?ksicDivision
+WHERE {
+    ?x kg:industry ?cx . ?cx skos:broader? ?div . ?div skos:notation ?ksicDivision .
+    FILTER(STRLEN(?ksicDivision) = 2)
+    ?peer a kg:ListedCompany ; kg:industry ?cp . ?cp skos:broader? ?div .
+    FILTER(?peer != ?x)
+    ?cp skos:notation ?ksicCode .
+    ?peer kg:entityId ?peerId ; kg:nameKo ?peerName ; kg:market/skos:notation ?market .
+}
+ORDER BY ?peerId

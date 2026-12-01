@@ -1,0 +1,58 @@
+# 결정 기록 (append only)
+
+형식: `- [날짜] [작성자] [상태: 확정/제안] 결정 — 이유`
+기존 줄은 수정·삭제하지 않는다. 결정이 바뀌면 새 줄로 "D-xx 대체"라고 적는다.
+
+- [2026-12-01] [planner] [확정-사용자] D-01 1차 사용자 = 증권사 리서치 애널리스트, 결과물 = API + 웹 UI(그래프 + 채팅, 근거 경로 하이라이트) — `docs/00_brief.md` 사용자 확정 사항.
+- [2026-12-01] [planner] [확정-사용자] D-02 "규모"는 기능 수가 아니라 실데이터 커버리지·정확도·설명가능성·백테스트로 증명 — 브리프 확정 사항, 성공 기준 SC-01~16을 이 네 축으로 구성.
+- [2026-12-01] [planner] [제안] D-03 M1은 LLM·웹 UI·재무·점수화 없이 "상장사 + 지분(타법인출자·최대주주) 그래프 + 경로/노출 API"로 한정 — 가장 작은 단위로 데이터 파이프라인과 엔터티 해소(최대 품질 리스크)를 먼저 검증하기 위함. 브리프 초안의 M1 "재무"는 M2로 이동.
+- [2026-12-01] [planner] [제안] D-04 모든 관계·이벤트·재무 레코드에 evidence(접수번호 등) 1개 이상 필수, 없으면 적재 거부 — 차별점 "근거 없는 답 금지"를 데이터 계층에서부터 강제.
+- [2026-12-01] [planner] [제안] D-05 모든 관계에 basis_date·disclosed_at을 M1부터 저장하고 모든 질의가 as_of를 받음 — M3 백테스트(point-in-time)를 위해 나중에 스키마를 바꾸는 재작업을 피하기 위함.
+- [2026-12-01] [planner] [제안] D-06 수집·추출 기능과 적재 기능 사이의 계약은 정규화 JSONL(F-00 pydantic 모델) — 그래프 저장소 결정(Q1)과 무관하게 수집·추출 기능을 병렬 개발 가능.
+- [2026-12-01] [planner] [제안] D-07 채무보증·매출처·PF 신용보강은 LLM 추출 대상, 지분은 정형 API 사용 — DART OpenAPI 정기보고서 주요정보(DS002)에는 타법인출자현황·최대주주현황은 있으나 채무보증·매출처 정형 API가 없음(2026-12 개발가이드 목록 확인).
+- [2026-12-01] [planner] [제안] D-08 그래프 저장소는 Neo4j(인스턴스·경로 탐색) + OWL/TTL(스키마 원본) + RDF 내보내기 하이브리드 추천 — 관계마다 지분율·출처·신뢰도·시점 속성이 붙어 속성 그래프가 자연스럽고 가변 길이·가중 경로 탐색이 쉬움. FIBO 정렬은 스키마 매핑과 RDF 내보내기 + SHACL로 증명. 사용자 확정 전(PRD Q1).
+- [2026-12-01] [planner] [제안] D-09 백엔드 Python/FastAPI, 프론트 React+TS+Vite+Cytoscape.js — 수집·RDF(rdflib, pyshacl)·Neo4j·Anthropic SDK가 모두 Python 생태계, Cytoscape.js는 경로 하이라이트 구현이 쉬움. 사용자 확정 전(PRD Q2).
+- [2026-12-01] [planner] [제안] D-10 에이전트는 Anthropic SDK tool use 직접 루프 + 코드 기반 근거 검증기(F-19) — 도구가 8개 내외로 적고, 근거 강제·감사 로그를 프레임워크 추상화 없이 직접 통제해야 함. 사용자 확정 전(PRD Q3).
+- [2026-12-01] [planner] [제안] D-11 파급 분석(F-13)은 LLM 없는 결정론적 규칙 모델, 백테스트 1차 대상도 F-13 — LLM은 과거 사건의 사후 지식을 가지고 있어 백테스트 누수 위험이 있고, 규칙 모델은 점수 근거를 설명할 수 있음.
+- [2026-12-01] [planner] [제안] D-12 "수혜"는 공시 근거 없는 가설(POSITIVE_HYPOTHESIS)로만 표시, 점수 상한 0.1 — 수혜 관계는 공시로 확인되지 않으므로 확정 관계와 구분해야 설명가능성 원칙과 충돌하지 않음. 사용자 확정 전(PRD Q8).
+- [2026-12-01] [planner] [제안] D-13 LLM 추출은 M2에서 대상 유니버스(건설·2차전지·대규모기업집단 소속 등 약 300~500개 상장사)로 한정 후 비용·정확도 확인 뒤 확장 — 전 상장사 x 다개년 사업보고서는 토큰 비용이 커서 정확도 검증 전 전수 실행은 낭비. 사용자 확정 전(PRD Q4).
+- [2026-12-01] [planner] [제안] D-14 익명 거래처("A사")는 실명 추정 없이 ANONYMOUS 엔터티로 보존 — 비공시 정보 추정은 근거 원칙 위반이며 컴플라이언스 리스크.
+- [2026-12-01] [planner] [제안] D-15 경로 탐색에서 허브 노드(국민연금 등 초다수 연결 노드)는 기본적으로 중간 경유 제외 — 경로 폭발과 무의미한 연결(같은 기관투자자 보유)을 막기 위함. 목록은 config로 관리.
+- [2026-12-01] [planner] [제안] D-16 인증·멀티테넌시·외부 푸시 알림은 범위 밖, 데모는 로컬 docker-compose — 핵심 가치(관계 추론·근거) 증명에 집중.
+- [2026-12-01] [사용자] [확정-사용자] D-17 그래프 저장소 = Neo4j(인스턴스·경로 탐색) + OWL/TTL(스키마 원본) + RDF 내보내기·SHACL 검증 — D-08 제안 확정 (PRD Q1).
+- [2026-12-01] [사용자] [확정-사용자] D-18 스택 = 백엔드 Python/FastAPI, 프론트엔드 React+TypeScript+Vite+Cytoscape.js — D-09 제안 확정 (PRD Q2). 개발 PC 확인: Python 3.11/3.13, Node 26, Docker Desktop 설치됨(실행 필요).
+- [2026-12-01] [사용자] [확정-사용자] D-19 적재 연도 = M1은 최신 사업연도 + FY2022, M2에서 FY2021~최신 전체 — PRD Q6 추천안 확정.
+- [2026-12-01] [ontology-architect] [확정] D-20 온톨로지 스키마 v0.1.0 발행(`ontology/kgraph.ttl`, `shapes.ttl`, `examples.ttl`, `neo4j_mapping.md`, `cq_queries/`, `docs/04_ontology_spec.md`) — M1 CQ-01~09 대응 + M2~M4 확장 골격. 검증 44/44 통과(SHACL 위반 0, 음성 13/13, CQ SPARQL 26/26), Cypher는 Neo4j 미기동으로 미실행.
+- [2026-12-01] [ontology-architect] [확정] D-21 네임스페이스(PRD Q11) = 온톨로지 `https://w3id.org/kgraph/ontology/`, 코드 `.../code/`, 인스턴스 `.../id/{entity,relation,evidence,...}/` — 소유 도메인이 없어 영구 리다이렉트 가능한 w3id 사용. 2026-12-01 기준 미등록(404)이며 등록(PR)은 사용자 결정 필요. Neo4j에는 IRI가 없어 M2(F-10) 전까지 변경 비용 낮음.
+- [2026-12-01] [ontology-architect] [확정] D-22 FIBO 버전 고정 = `master_2026Q3`(2026-10-20 릴리스), imports 없이 참조만 — 원본 RDF로 IRI 실재 확인. 지분 관계는 `fibo-be-oac-opty:EntityOwnership`/`hasOwningEntity`/`hasOwnedEntity`의 하위 클래스·속성, 상장사는 `fibo-be-le-cb:PubliclyHeldCompany` 하위, 개인 `fibo-fnd-aap-ppl:Person`, 기업집단 `fibo-fnd-org-fm:Group`, 보증은 `fibo-fbc-dae-gty:Guaranty`와 closeMatch만(약정 vs 공시 스냅샷). 전체 import는 수백 모듈이라 SHACL·SPARQL 비용 대비 M1 이득 없음.
+- [2026-12-01] [ontology-architect] [확정] D-23 관계는 reified(n-ary) 클래스, Neo4j에서는 relationship 1개 + 속성, 근거는 `:Evidence` 노드 + 관계 속성 `evidence_ids` 목록 참조 — 관계마다 지분율·시점·신뢰도·근거가 붙고(FIBO도 Situation 패턴), 관계를 중간 노드로 승격하면 경로 홉이 두 배가 되어 SC-05를 위협. (F-09 "저장 방식 최종안" 확정)
+- [2026-12-01] [ontology-architect] [확정] D-24 PROV-O(근거·출처)와 SKOS(시장구분·획득 방식·출처 유형·KSIC) 재사용, schema.org·FOAF 미사용 — FIBO/OMG Commons가 조직·개인을 이미 제공하고 금융기관 데이터 결합이 목적이라 중복 정렬은 유지 비용만 증가.
+- [2026-12-01] [ontology-architect] [제안] D-25 스냅샷 선택 키를 `(rel_type, src, dst, share_class)`로 확장하고 동률 마지막 기준 `relation_id` 오름차순 추가(0.5절 변경, CR-04) — 최대주주현황은 같은 주주의 보통주·우선주를 별도 행으로 주므로 합치거나 하나만 고르면 의미가 틀어짐. 영향: F-11, F-12. planner 반영 필요.
+- [2026-12-01] [ontology-architect] [제안] D-26 `valid_to`는 적재기(F-09)가 같은 (제출인, API, 관계 유형)의 다음 기준일 보고서(데이터 1행 이상) 접수일로 계산(CR-03) — 미정의 상태면 처분된 지분이 최신 as_of에도 계속 보임. 공시일 기준이라 백테스트 누수 없음. 영향: F-09, F-11, F-12, F-30. planner 반영 필요.
+- [2026-12-01] [ontology-architect] [제안] D-27 0.4절 데이터 모델 추가·수정 요청 CR-01(HOLDS_SHARES props에 share_class·holder_role·holder_relation_raw, is_related_party 대체), CR-02(relation_id 해시에 share_class 추가 — 현재 공식은 보통주·우선주 행 충돌), CR-05(Evidence.filer_id), CR-06(ANO: ID 형식), CR-07(shares→share_count 저장명), CR-08(정형 API confidence 주석 정정), CR-09(Event/FinancialFact ID 형식 M2/M3 정의) — 상세 `docs/04_ontology_spec.md` 8장. 영향: F-00, F-03, F-08, F-09, F-11, F-16. F-00 착수 전 반영 권장.
+- [2026-12-01] [planner] [확정] D-28 CR-01~CR-09 전부 수용, `docs/02_features.md` v0.2로 반영(0.4·0.5절, F-00·F-02~F-06·F-08~F-12·F-16·F-30, 변경 이력 표) — CR-02는 데이터 덮어쓰기 버그라 필수, 나머지는 CQ-02·as_of 정확성에 필요하고 M1 범위를 늘리지 않음. D-25·D-26·D-27 제안을 확정으로 전환.
+- [2026-12-01] [planner] [확정] D-29 `relation_id`·`ANO:` ID는 F-00 `ids.make_relation_id()`/`make_anonymous_id()`로만 생성 — 해시 공식을 여러 기능이 각자 조립하면 CR-02 같은 충돌이 재발하므로 단일 함수로 고정.
+- [2026-12-01] [planner] [확정] D-30 `valid_to`는 수집·해소 단계 JSONL에 쓰지 않고 F-09 `compute_valid_to()`가 적재 후 전체 재계산 — 연도 분할 적재와 일괄 적재의 결과를 같게(멱등) 하고, 다음 보고서 존재 여부를 아는 곳이 저장소뿐이기 때문.
+- [2026-12-01] [planner] [제안] D-31 정형 API 관계의 양 끝점 중 FUZZY 해소가 둘이면 confidence = 두 점수 중 작은 값(곱이 아님) — 정형 API 값 자체는 정확하고 불확실성은 해소에서만 오므로 가장 약한 연결을 따름. F-08 구현 중 이견 있으면 변경.
+- [2026-12-01] [planner] [확정] D-32 F-11/F-12는 Cypher로 경로 단위 행만 받고 기업 단위 집계(최소 홉·대표 경로·side)는 Python에서 — Cypher와 SPARQL 결과 모양을 같게 해 F-10 대조를 가능하게 함(`04_ontology_spec.md` 7장).
+- [2026-12-01] [planner] [확정] D-33 F-00 픽스처의 지분 부분은 `ontology/examples.ttl` 구조(시점 다른 스냅샷·평행 출처·처분 지분·FUZZY·보통/우선주)를 JSONL로 옮김 — architect의 CQ 기대 결과(`cq_queries/*.expected.json`)를 F-11/F-12/F-28 테스트 기대값으로 재사용해 이중 작성 방지.
+- [2026-12-01] [planner] [제안] D-34 해외 법인 표시 필드(`is_foreign`)는 M1에 추가하지 않고 M2 검토(02_features 3장 U-05) — M1 CQ에 불필요, M1 최소화 원칙. M1은 해소 리포트의 `foreign_like` 열로만 기록.
+- [2026-12-01] [planner] [제안] D-35 CQ-02 합계 지분율은 보통주(COMMON) 기준, 주식 종류별 행은 따로 표시(PRD 7장 CQ-02 문구 보완) — 보통주·우선주 지분율을 더하면 의미가 섞임(architect CR-01/CR-04 근거).
+- [2026-12-01] [pm] [확정] D-36 M1 작업 분해 = `docs/tasks.md` 41개 작업(T-01~T-41), 웨이브 W0~W8 — 기능마다 구현과 qa-tester 검증을 분리, architect 검토(U-01/02/06/07, Cypher 피드백 2회, U-04)와 사용자 작업(git 승인, .env Neo4j 값, SC-03 검수, 골든 확인)을 행으로 포함.
+- [2026-12-01] [pm] [확정] D-37 F-32를 3단계로 분할: T-01 부트스트랩(pyproject·pytest·UTF-8, F-00보다 먼저) / T-05 Neo4j(F-00과 병렬) / T-28 마무리(F-22 후) — F-00 테스트 실행에 pyproject·pytest·UTF-8 환경이 먼저 필요하고, 동시 작성 시 pyproject 충돌. Neo4j 부분은 소유 파일이 겹치지 않아 병렬 가능.
+- [2026-12-01] [pm] [확정] D-38 F-03을 코드(T-13) / 실데이터 표본·빈도표(T-16) / architect 결정(T-17) / 전체 수집(T-18)으로 분할 — U-06 결과가 relation_id 공식(F-00)을 바꿀 수 있으므로 전체 수집·F-08 실데이터 실행 전에 확정해 재작업 범위를 줄임.
+- [2026-12-01] [pm] [확정] D-39 Neo4j는 실데이터용·테스트용 인스턴스를 분리하고, `neo4j` 마커 테스트는 동시에 한 에이전트만 실행 — 테스트가 DB를 비우고 픽스처를 적재하므로 실데이터 손실과 병렬 테스트 간 간섭을 막기 위함(Community 에디션은 다중 DB 미지원 가정, T-05에서 확인).
+- [2026-12-01] [pm] [확정] D-40 SC-03 검수 시트는 F-08 실데이터 실행(T-30)과 QA PASS(T-31) 후에만 생성하고 해소기 버전·생성일을 시트에 기록. 검수 후 해소기가 바뀌면 변경 행만 재검수, 실데이터 DB는 초기화 후 전체 재적재 — relation_id가 바뀌면 MERGE로 옛 관계가 지워지지 않기 때문.
+- [2026-12-01] [pm] [확정] D-41 모델 배정: F-08 구현·실데이터 실행·정확도 보정(T-20/T-30/T-33)과 F-08 QA(T-31)는 opus, 그 밖의 programmer·qa-tester는 sonnet — F-08이 M1 최대 품질 리스크(SC-03)이고 02_features 난이도 상.
+- [2026-12-01] [pm] [확정] D-42 팀 내 증거 전달 경로: QA 판정 `docs/qa/{작업ID}.md`, Cypher 실행 피드백 `docs/reports/cq_cypher_feedback.md`(CQ별 append), F-03 표본 결과 `docs/reports/f03_sample_findings.md` — CLAUDE.md "에이전트 간 정보는 docs/ 파일로" 규칙을 작업 단위로 구체화, pm done 판정 근거로 사용.
+- [2026-12-01] [pm] [제안-사용자 확인 필요] D-43 git: T-01에서 `git init`, API 키 grep 검사 후 문서·온톨로지 초기 커밋, 이후 pm done 판정마다 작업 단위 커밋 — 현재 git 저장소가 아니며 코드 작성 전 기준선이 필요. 사용자 승인 전에는 실행하지 않음(T-02).
+- [2026-12-01] [pm] [제안-사용자 확인 필요] D-44 F-28 실데이터 골든 질의 확인(T-37)은 기획대로 사용자가 수행, 에이전트(T-36)는 근거 접수번호·DART 링크를 붙인 확인 목록을 준비 — 02_features F-28이 "사람이 DART에서 확인"으로 규정했으나 담당이 없음. 에이전트 확인으로 바꾸려면 planner 개정 필요.
+- [2026-12-01] [planner] [확정] D-45 `Settings`의 `dart_api_key`·`neo4j_uri/user/password`는 Optional(기본 None), 누락 검사는 사용하는 기능의 생성 시점 `Settings.require()`(F-01=DART, F-09/F-11/F-12=Neo4j, F-15/F-18=Anthropic) — 필수 필드면 Neo4j 값 없이 DART만 쓰는 F-01 live 실행(T-07)까지 막힘. DART 키도 같은 방식으로 일관화(이미 Optional인 anthropic_api_key와 동일 패턴).
+- [2026-12-01] [planner] [확정] D-46 `ids.py`의 `make_evidence_id`/`make_unresolved_id`/`make_person_id`/`make_path_id` 수용, 0.4절 모든 해시 ID는 ids.py 함수로만 생성 — D-29(단일 함수 원칙)를 relation_id·ANO 외 전 ID로 확장한 것과 같음.
+- [2026-12-01] [planner] [확정] D-47 `normalize_corp_name`의 casefold 수용, (유)/유한회사/(재) 미제거 수용 — 영문 대소문자 차이는 같은 회사, 다른 법인 형태는 다른 법인일 수 있음. 추가 매칭 정규화는 F-08 자체 함수로 하고 ids 함수는 고정(바꾸면 UNR: ID가 바뀌어 전체 재적재 필요).
+- [2026-12-01] [planner] [확정] D-48 `Evidence`의 rcept_no~url 필수 키(None 허용, 기본값 없음)·filer_id만 기본 None·snippet max_length=500은 0.4절 의도와 일치 — 생성 측이 근거 필드를 빠뜨리지 않고 명시하게 함. 500자 초과는 생성 기능이 잘라 넣음.
+- [2026-12-01] [planner] [확정] D-49 F-00 픽스처의 relation_id·evidence_id는 examples.ttl 값을 그대로 사용(해시 규칙 예외) — CQ 기대 결과(`cq_queries/*.expected.json`) 재사용(D-33). 중복 0건·참조 무결성은 유지, 코드는 ID가 해시 형식이라고 가정하지 않음.
+- [2026-12-01] [사용자] [확정-사용자] D-50 git 정책 = D-43 제안 승인: git init, API 키 grep 검사 후 초기 커밋, 이후 pm done 판정마다 작업 단위 커밋 (T-02 완료).
+- [2026-12-01] [사용자] [확정-사용자] D-51 F-28 실데이터 골든 질의 확인(T-37)은 사용자가 수행 = D-44 제안 승인. 에이전트(T-36)는 근거 접수번호·DART 링크를 붙인 확인 목록 준비.
+- [2026-12-01] [사용자] [확정-사용자] D-52 Neo4j 접속 값(T-06): 로컬 전용 DB이므로 integrator가 비밀번호를 생성해 `.env` 끝에 덧붙인다(읽지 않고 append만). 값은 어떤 파일·로그·보고에도 출력하지 않는다.
+- [2026-12-01] [사용자] [확정-사용자] D-53 D-35(CQ-02 합계 지분율 보통주 기준) 수용.

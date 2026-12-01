@@ -1,0 +1,298 @@
+# =====================================================================
+# kgraph SHACL shapes v0.1.0
+# 대상: F-10 RDF 내보내기 결과, ontology/examples.ttl
+# 검증 시 데이터 그래프에 ontology/kgraph.ttl을 직접 합친 뒤 검증한다(코드 개념 kg:isListedMarket, rdfs:subClassOf* 사용).
+# pyshacl의 ont_graph 옵션은 inference="none"일 때 섞이지 않으므로 쓰지 말 것.
+# 심각도: 데이터 계약 위반 = sh:Violation, 품질 경고 = sh:Warning
+# =====================================================================
+
+@prefix sh:      <http://www.w3.org/ns/shacl#> .
+@prefix kg:      <https://w3id.org/kgraph/ontology/> .
+@prefix kgs:     <https://w3id.org/kgraph/shapes/> .
+@prefix kgc-mkt: <https://w3id.org/kgraph/code/market/> .
+@prefix kgc-mth: <https://w3id.org/kgraph/code/method/> .
+@prefix kgc-src: <https://w3id.org/kgraph/code/source-type/> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+
+kgs: sh:declare [
+    sh:prefix "kg" ;
+    sh:namespace "https://w3id.org/kgraph/ontology/"^^xsd:anyURI ] ,
+  [ sh:prefix "kgc-mkt" ;
+    sh:namespace "https://w3id.org/kgraph/code/market/"^^xsd:anyURI ] ,
+  [ sh:prefix "kgc-mth" ;
+    sh:namespace "https://w3id.org/kgraph/code/method/"^^xsd:anyURI ] ,
+  [ sh:prefix "kgc-src" ;
+    sh:namespace "https://w3id.org/kgraph/code/source-type/"^^xsd:anyURI ] ,
+  [ sh:prefix "skos" ;
+    sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ] ,
+  [ sh:prefix "rdfs" ;
+    sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ] .
+
+# ---------------------------------------------------------------------
+# 1. 엔터티 공통
+# ---------------------------------------------------------------------
+kgs:EntityCommonShape a sh:NodeShape ;
+    rdfs:comment "모든 엔터티 하위 클래스가 sh:node로 참조하는 공통 제약."@ko ;
+    sh:property [
+        sh:path kg:entityId ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ;
+        sh:message "엔터티는 entityId가 정확히 1개 필요" ] ;
+    sh:property [
+        sh:path kg:nameKo ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ;
+        sh:message "엔터티는 국문명(nameKo)이 정확히 1개 필요" ] ;
+    sh:property [ sh:path kg:nameEn ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path kg:alias ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path kg:isResolved ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+    sh:property [ sh:path kg:hasEvidence ; sh:class kg:Evidence ] .
+
+# ---------------------------------------------------------------------
+# 2. 조직 / 상장사
+# ---------------------------------------------------------------------
+kgs:OrganizationShape a sh:NodeShape ;
+    sh:targetClass kg:Organization , kg:ListedCompany ;
+    sh:node kgs:EntityCommonShape ;
+    sh:property [
+        sh:path kg:entityId ;
+        sh:pattern "^([0-9]{8}|UNR:[0-9a-f]{12,16})$" ;
+        sh:message "조직 entityId는 DART 고유번호 8자리 또는 UNR:+hex" ] ;
+    sh:property [
+        sh:path kg:market ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( kgc-mkt:KOSPI kgc-mkt:KOSDAQ kgc-mkt:KONEX kgc-mkt:UNLISTED kgc-mkt:UNKNOWN ) ;
+        sh:message "조직은 시장구분(market)이 정확히 1개 필요(UNKNOWN 허용)" ] ;
+    sh:property [ sh:path kg:stockCode ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[0-9A-Z]{6}$" ] ;
+    sh:property [ sh:path kg:corpRegNo ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[0-9]{13}$" ] ;
+    sh:property [ sh:path kg:bizRegNo ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[0-9]{10}$" ] ;
+    sh:property [ sh:path kg:industry ; sh:maxCount 1 ; sh:class skos:Concept ] ;
+    # 상장시장이면 반드시 kg:ListedCompany로 타입되어야 한다(양방향 일관성)
+    sh:sparql [
+        sh:message "market이 KOSPI/KOSDAQ/KONEX인데 kg:ListedCompany 타입이 없음" ;
+        sh:prefixes kgs: ;
+        sh:select """
+            SELECT $this WHERE {
+                $this kg:market ?m . ?m kg:isListedMarket true .
+                FILTER NOT EXISTS { $this a kg:ListedCompany }
+            }""" ] .
+
+kgs:ListedCompanyShape a sh:NodeShape ;
+    sh:targetClass kg:ListedCompany ;
+    sh:property [
+        sh:path kg:market ; sh:in ( kgc-mkt:KOSPI kgc-mkt:KOSDAQ kgc-mkt:KONEX ) ;
+        sh:message "상장사의 market은 KOSPI/KOSDAQ/KONEX 중 하나" ] ;
+    sh:property [
+        sh:path kg:stockCode ; sh:minCount 1 ;
+        sh:message "상장사는 종목코드 필수" ] ;
+    sh:property [
+        sh:path kg:entityId ; sh:pattern "^[0-9]{8}$" ;
+        sh:message "상장사 entityId는 DART 고유번호 8자리" ] .
+
+# ---------------------------------------------------------------------
+# 3. 개인 / 기업집단 / 익명 거래처
+# ---------------------------------------------------------------------
+kgs:PersonShape a sh:NodeShape ;
+    sh:targetClass kg:Person ;
+    sh:node kgs:EntityCommonShape ;
+    sh:property [ sh:path kg:entityId ; sh:pattern "^PER:[0-9a-f]{12,16}$" ] ;
+    sh:property [ sh:path kg:stockCode ; sh:maxCount 0 ; sh:message "개인에는 종목코드 없음" ] ;
+    sh:property [ sh:path kg:corpRegNo ; sh:maxCount 0 ; sh:message "개인에는 법인등록번호를 저장하지 않음" ] .
+
+kgs:BusinessGroupShape a sh:NodeShape ;
+    sh:targetClass kg:BusinessGroup ;
+    sh:node kgs:EntityCommonShape ;
+    sh:property [ sh:path kg:entityId ; sh:pattern "^GRP:.+$" ] .
+
+kgs:AnonymousCounterpartyShape a sh:NodeShape ;
+    sh:targetClass kg:AnonymousCounterparty ;
+    sh:node kgs:EntityCommonShape ;
+    sh:property [ sh:path kg:entityId ; sh:pattern "^ANO:[0-9a-f]{12,16}$" ] .
+
+# ---------------------------------------------------------------------
+# 4. 근거
+# ---------------------------------------------------------------------
+kgs:EvidenceShape a sh:NodeShape ;
+    sh:targetClass kg:Evidence ;
+    sh:property [ sh:path kg:evidenceId ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^ev:[0-9a-f]{16}$" ] ;
+    sh:property [
+        sh:path kg:sourceType ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( kgc-src:DART_API kgc-src:DART_DOC kgc-src:FTC_API kgc-src:DERIVED kgc-src:USER ) ] ;
+    sh:property [ sh:path kg:rceptNo ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[0-9]{14}$" ] ;
+    sh:property [ sh:path kg:reportName ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path kg:rceptDate ; sh:maxCount 1 ; sh:datatype xsd:date ] ;
+    sh:property [ sh:path kg:bsnsYear ; sh:maxCount 1 ; sh:datatype xsd:integer ;
+                  sh:minInclusive 1990 ; sh:maxInclusive 2100 ] ;
+    sh:property [ sh:path kg:apiEndpoint ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path kg:docLocator ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path kg:snippet ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:maxLength 500 ] ;
+    sh:property [ sh:path kg:viewerUrl ; sh:maxCount 1 ; sh:datatype xsd:anyURI ] ;
+    sh:property [ sh:path kg:filer ; sh:maxCount 1 ; sh:class kg:Organization ] ;
+    # 관계가 인용하는 DART 출처 근거는 접수번호·접수일·제출인 필수 (SC-06: 접수번호 실재 검사의 전제)
+    # (기업개황 company.json 근거는 접수번호가 없으므로 관계에서 인용될 때만 강제)
+    sh:sparql [
+        sh:message "관계가 인용하는 DART_API/DART_DOC 근거는 rceptNo, rceptDate, filer가 필수" ;
+        sh:prefixes kgs: ;
+        sh:select """
+            SELECT DISTINCT $this WHERE {
+                ?rel kg:hasEvidence $this ; a ?c . ?c rdfs:subClassOf* kg:Relation .
+                $this kg:sourceType ?st .
+                FILTER (?st IN (kgc-src:DART_API, kgc-src:DART_DOC))
+                FILTER ( NOT EXISTS { $this kg:rceptNo ?n }
+                      || NOT EXISTS { $this kg:rceptDate ?d }
+                      || NOT EXISTS { $this kg:filer ?f } )
+            }""" ] ;
+    # 접수일 = 접수번호 앞 8자리 (0.4절, F-03)
+    sh:sparql [
+        sh:message "rceptDate가 rceptNo 앞 8자리(YYYYMMDD)와 다름" ;
+        sh:prefixes kgs: ;
+        sh:select """
+            SELECT $this WHERE {
+                $this kg:rceptNo ?n ; kg:rceptDate ?d .
+                FILTER ( SUBSTR(?n, 1, 8) != REPLACE(STR(?d), "-", "") )
+            }""" ] ;
+    # DART_API 근거는 API명 필수, DART_DOC 근거는 문서 위치·발췌 필수
+    sh:sparql [
+        sh:message "DART_API 근거는 apiEndpoint 필수" ;
+        sh:prefixes kgs: ;
+        sh:select """
+            SELECT $this WHERE {
+                $this kg:sourceType kgc-src:DART_API .
+                FILTER NOT EXISTS { $this kg:apiEndpoint ?e }
+            }""" ] ;
+    sh:sparql [
+        sh:message "DART_DOC 근거는 docLocator와 snippet 필수" ;
+        sh:prefixes kgs: ;
+        sh:select """
+            SELECT $this WHERE {
+                $this kg:sourceType kgc-src:DART_DOC .
+                FILTER ( NOT EXISTS { $this kg:docLocator ?l } || NOT EXISTS { $this kg:snippet ?s } )
+            }""" ] .
+
+# ---------------------------------------------------------------------
+# 5. 관계 공통 (근거 최소 1개, 날짜 필수, 신뢰도 0~1)
+# ---------------------------------------------------------------------
+kgs:RelationCommonShape a sh:NodeShape ;
+    rdfs:comment "모든 관계 하위 클래스가 sh:node로 참조하는 공통 제약."@ko ;
+    sh:property [ sh:path kg:relationId ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^rel:[0-9a-f]{16}$" ] ;
+    sh:property [
+        sh:path kg:basisDate ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:date ;
+        sh:lessThanOrEquals kg:disclosedAt ;
+        sh:message "관계는 basisDate(xsd:date) 1개 필요, basisDate <= disclosedAt" ] ;
+    sh:property [
+        sh:path kg:disclosedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:date ;
+        sh:lessThan kg:validTo ;
+        sh:message "관계는 disclosedAt(xsd:date) 1개 필요, disclosedAt < validTo" ] ;
+    sh:property [ sh:path kg:validTo ; sh:maxCount 1 ; sh:datatype xsd:date ] ;
+    sh:property [
+        sh:path kg:method ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( kgc-mth:STRUCTURED_API kgc-mth:LLM kgc-mth:RULE ) ] ;
+    sh:property [
+        sh:path kg:confidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ;
+        sh:minInclusive 0 ; sh:maxInclusive 1 ;
+        sh:message "confidence는 0~1 decimal 1개" ] ;
+    sh:property [
+        sh:path kg:hasEvidence ; sh:minCount 1 ; sh:class kg:Evidence ;
+        sh:message "관계는 근거(Evidence)가 1개 이상 필요 (D-04)" ] ;
+    sh:property [ sh:path kg:hasSource ; sh:maxCount 0 ; sh:message "범용 hasSource 대신 유형별 하위 속성을 쓴다" ] ;
+    sh:property [ sh:path kg:hasTarget ; sh:maxCount 0 ; sh:message "범용 hasTarget 대신 유형별 하위 속성을 쓴다" ] ;
+    # LLM 추출 관계의 근거는 모두 원문 발췌가 있어야 한다 (SC-09 전제)
+    sh:sparql [
+        sh:message "method=LLM 관계의 근거에 snippet 없음" ;
+        sh:prefixes kgs: ;
+        sh:select """
+            SELECT $this WHERE {
+                $this kg:method kgc-mth:LLM ; kg:hasEvidence ?ev .
+                FILTER NOT EXISTS { ?ev kg:snippet ?s }
+            }""" ] ;
+    # 정형 API 관계의 근거는 DART_API 또는 FTC_API여야 한다
+    sh:sparql [
+        sh:severity sh:Warning ;
+        sh:message "method=STRUCTURED_API 관계인데 API 출처 근거가 하나도 없음" ;
+        sh:prefixes kgs: ;
+        sh:select """
+            SELECT $this WHERE {
+                $this kg:method kgc-mth:STRUCTURED_API .
+                FILTER NOT EXISTS { $this kg:hasEvidence/kg:sourceType ?st . FILTER(?st IN (kgc-src:DART_API, kgc-src:FTC_API)) }
+            }""" ] .
+
+# ---------------------------------------------------------------------
+# 6. 지분 보유 관계 (M1)
+# ---------------------------------------------------------------------
+kgs:ShareholdingRelationShape a sh:NodeShape ;
+    sh:targetClass kg:ShareholdingRelation ;
+    sh:node kgs:RelationCommonShape ;
+    sh:property [
+        sh:path kg:shareholder ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:or ( [ sh:class kg:Organization ] [ sh:class kg:Person ] ) ;
+        sh:disjoint kg:investee ;
+        sh:message "지분 보유자는 조직 또는 개인 1개, 피출자 법인과 달라야 함" ] ;
+    sh:property [
+        sh:path kg:investee ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kg:Organization ;
+        sh:message "피출자 법인은 조직 1개" ] ;
+    sh:property [
+        sh:path kg:shareRatio ; sh:maxCount 1 ; sh:datatype xsd:decimal ;
+        sh:minInclusive 0 ; sh:maxInclusive 100 ;
+        sh:message "지분율은 0~100(%) decimal" ] ;
+    sh:property [ sh:path kg:shareCount ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path kg:bookValueKrw ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path kg:acquisitionPurpose ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path kg:shareClass ; sh:maxCount 1 ; sh:in ( "COMMON" "PREFERRED" "OTHER" ) ] ;
+    sh:property [ sh:path kg:holderRole ; sh:maxCount 1 ; sh:in ( "LARGEST_SHAREHOLDER" "RELATED_PARTY" ) ] ;
+    sh:property [ sh:path kg:holderRelationRaw ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    # 최대주주현황 행이면 주식 종류 필수 (합계 지분율 계산이 주식 종류별이어야 함)
+    sh:sparql [
+        sh:message "holderRole이 있는(최대주주현황) 지분 관계는 shareClass 필수" ;
+        sh:prefixes kgs: ;
+        sh:select """
+            SELECT $this WHERE {
+                $this kg:holderRole ?r .
+                FILTER NOT EXISTS { $this kg:shareClass ?c }
+            }""" ] ;
+    sh:property [
+        sh:path kg:shareRatio ; sh:minCount 1 ; sh:severity sh:Warning ;
+        sh:message "지분율 결측(공시값 '-' 등). 질의 결과에서 null로 표시됨" ] .
+
+# ---------------------------------------------------------------------
+# 7. M2+ 골격 관계: 끝점과 공통 제약만
+# ---------------------------------------------------------------------
+kgs:GroupMembershipShape a sh:NodeShape ;
+    sh:targetClass kg:GroupMembership ;
+    sh:node kgs:RelationCommonShape ;
+    sh:property [ sh:path kg:groupMember ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kg:Organization ] ;
+    sh:property [ sh:path kg:group ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kg:BusinessGroup ] .
+
+kgs:GuaranteeRelationShape a sh:NodeShape ;
+    sh:targetClass kg:GuaranteeRelation ;
+    sh:node kgs:RelationCommonShape ;
+    sh:property [ sh:path kg:guarantor ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kg:Entity ] ;
+    sh:property [ sh:path kg:guaranteedParty ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kg:Entity ] .
+
+kgs:CreditEnhancementRelationShape a sh:NodeShape ;
+    sh:targetClass kg:CreditEnhancementRelation ;
+    sh:node kgs:RelationCommonShape ;
+    sh:property [ sh:path kg:enhancementProvider ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kg:Entity ] ;
+    sh:property [ sh:path kg:enhancementBeneficiary ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kg:Entity ] .
+
+kgs:SupplyRelationShape a sh:NodeShape ;
+    sh:targetClass kg:SupplyRelation ;
+    sh:node kgs:RelationCommonShape ;
+    sh:property [ sh:path kg:supplier ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kg:Entity ] ;
+    sh:property [ sh:path kg:customer ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kg:Entity ] .
+
+# ---------------------------------------------------------------------
+# 8. 이벤트·재무 골격
+# ---------------------------------------------------------------------
+kgs:EventShape a sh:NodeShape ;
+    sh:targetClass kg:Event ;
+    sh:property [ sh:path kg:eventSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kg:Entity ] ;
+    sh:property [ sh:path kg:disclosedAt ; sh:maxCount 1 ; sh:datatype xsd:date ] ;
+    sh:property [ sh:path kg:hasEvidence ; sh:class kg:Evidence ] ;
+    rdfs:comment "근거 1개 이상 규칙(USER_HYPOTHETICAL 예외)은 M3에서 eventType 정의와 함께 추가한다."@ko .
+
+kgs:FinancialFactShape a sh:NodeShape ;
+    sh:targetClass kg:FinancialFact ;
+    sh:property [ sh:path kg:reportingEntity ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kg:Organization ] ;
+    sh:property [ sh:path kg:disclosedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:date ] ;
+    sh:property [
+        sh:path kg:hasEvidence ; sh:minCount 1 ; sh:class kg:Evidence ;
+        sh:message "재무 사실은 근거가 1개 이상 필요 (D-04)" ] .

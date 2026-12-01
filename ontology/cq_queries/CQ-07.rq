@@ -1,0 +1,18 @@
+PREFIX kg:   <https://w3id.org/kgraph/ontology/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+# CQ-07: X의 시장구분, 종목코드, 업종(KSIC, 중분류 포함), 법인등록번호
+# 파라미터(사전 바인딩): ?x = X 엔터티 IRI
+# as_of: 엔터티 속성은 M1에서 시점 무관 최신값(0.5절)이므로 받지 않는다.
+SELECT ?entityId ?nameKo ?market ?isListed ?stockCode ?ksicCode ?ksicDivision ?corpRegNo ?isResolved
+WHERE {
+    ?x kg:entityId ?entityId ; kg:nameKo ?nameKo ; kg:market ?m .
+    ?m skos:notation ?market ; kg:isListedMarket ?isListed .
+    OPTIONAL { ?x kg:stockCode ?stockCode }
+    OPTIONAL {
+        ?x kg:industry ?c . ?c skos:notation ?ksicCode .
+        OPTIONAL { ?c skos:broader ?div . ?div skos:notation ?divCode }
+        BIND(COALESCE(?divCode, ?ksicCode) AS ?ksicDivision)
+    }
+    OPTIONAL { ?x kg:corpRegNo ?corpRegNo }
+    OPTIONAL { ?x kg:isResolved ?isResolved }
+}

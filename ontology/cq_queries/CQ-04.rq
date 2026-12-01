@@ -1,0 +1,148 @@
+PREFIX kg:   <https://w3id.org/kgraph/ontology/>
+# CQ-04: X와 Y 사이 최대 4홉 지분 경로(방향 무시)와 각 엣지의 근거 공시
+# 파라미터(사전 바인딩): ?x, ?y = 엔터티 IRI, ?asOf = xsd:date
+# 결과: 엣지 수준 경로당 1행(평행 관계가 있으면 노드열이 같은 행이 여러 개).
+#   path='x|...|y', relationIds/rceptNos = 홉 순서대로 '|' 구분, traversed = 홉별 F(관계 방향과 같음)/B(역방향)
+# 관계에 근거가 여러 개면 근거 조합마다 행이 늘어난다(예시 데이터는 관계당 근거 1개).
+# 구현 메모(rdflib 성능): 각 UNION 분기는 BIND·UNION·OPTIONAL 없이 하나의 기본 그래프 패턴(BGP)으로 두고
+#   BIND는 분기 끝에 모은다. 중간에 BIND/UNION을 넣으면 rdflib가 조인을 바인딩 없이 평가해 4홉에서 폭발한다.
+#   방향 없는 홉은 'kg:shareholder|kg:investee' 대안 경로 2개로 끝점을 잡고 방향은 EXISTS로 판정한다.
+SELECT DISTINCT ?hops ?path ?traversed ?relationIds ?rceptNos
+WHERE {
+    {
+      ?r1 kg:shareholder|kg:investee ?x .
+      ?r1 kg:shareholder|kg:investee ?y .
+      ?r1 kg:disclosedAt ?d_r1 .
+      ?x kg:entityId ?id_x .
+      ?y kg:entityId ?id_y .
+      ?r1 kg:relationId ?rid1 ; kg:hasEvidence/kg:rceptNo ?rc1 .
+      FILTER(?x != ?y)
+      FILTER(?d_r1 <= ?asOf)
+      FILTER NOT EXISTS { ?r1 kg:validTo ?vt_r1 . FILTER(?vt_r1 <= ?asOf) }
+      FILTER(?x != ?y)
+      BIND(IF(EXISTS { ?r1 kg:shareholder ?x }, "F", "B") AS ?t1)
+      BIND(1 AS ?hops)
+      BIND(CONCAT(?id_x, "|", ?id_y) AS ?path)
+      BIND(?rid1 AS ?relationIds)
+      BIND(?rc1 AS ?rceptNos)
+      BIND(?t1 AS ?traversed)
+    }
+    UNION
+    {
+      ?r1 kg:shareholder|kg:investee ?x .
+      ?r1 kg:shareholder|kg:investee ?n1 .
+      ?r1 kg:disclosedAt ?d_r1 .
+      ?r2 kg:shareholder|kg:investee ?n1 .
+      ?r2 kg:shareholder|kg:investee ?y .
+      ?r2 kg:disclosedAt ?d_r2 .
+      ?x kg:entityId ?id_x .
+      ?n1 kg:entityId ?id_n1 .
+      ?y kg:entityId ?id_y .
+      ?r1 kg:relationId ?rid1 ; kg:hasEvidence/kg:rceptNo ?rc1 .
+      ?r2 kg:relationId ?rid2 ; kg:hasEvidence/kg:rceptNo ?rc2 .
+      FILTER(?x != ?n1)
+      FILTER(?d_r1 <= ?asOf)
+      FILTER NOT EXISTS { ?r1 kg:validTo ?vt_r1 . FILTER(?vt_r1 <= ?asOf) }
+      FILTER(?n1 != ?y)
+      FILTER(?d_r2 <= ?asOf)
+      FILTER NOT EXISTS { ?r2 kg:validTo ?vt_r2 . FILTER(?vt_r2 <= ?asOf) }
+      FILTER NOT EXISTS { ?n1 a kg:Person }
+      FILTER(?x != ?n1 && ?x != ?y && ?n1 != ?y)
+      BIND(IF(EXISTS { ?r1 kg:shareholder ?x }, "F", "B") AS ?t1)
+      BIND(IF(EXISTS { ?r2 kg:shareholder ?n1 }, "F", "B") AS ?t2)
+      BIND(2 AS ?hops)
+      BIND(CONCAT(?id_x, "|", ?id_n1, "|", ?id_y) AS ?path)
+      BIND(CONCAT(?rid1, "|", ?rid2) AS ?relationIds)
+      BIND(CONCAT(?rc1, "|", ?rc2) AS ?rceptNos)
+      BIND(CONCAT(?t1, ?t2) AS ?traversed)
+    }
+    UNION
+    {
+      ?r1 kg:shareholder|kg:investee ?x .
+      ?r1 kg:shareholder|kg:investee ?n1 .
+      ?r1 kg:disclosedAt ?d_r1 .
+      ?r2 kg:shareholder|kg:investee ?n1 .
+      ?r2 kg:shareholder|kg:investee ?n2 .
+      ?r2 kg:disclosedAt ?d_r2 .
+      ?r3 kg:shareholder|kg:investee ?n2 .
+      ?r3 kg:shareholder|kg:investee ?y .
+      ?r3 kg:disclosedAt ?d_r3 .
+      ?x kg:entityId ?id_x .
+      ?n1 kg:entityId ?id_n1 .
+      ?n2 kg:entityId ?id_n2 .
+      ?y kg:entityId ?id_y .
+      ?r1 kg:relationId ?rid1 ; kg:hasEvidence/kg:rceptNo ?rc1 .
+      ?r2 kg:relationId ?rid2 ; kg:hasEvidence/kg:rceptNo ?rc2 .
+      ?r3 kg:relationId ?rid3 ; kg:hasEvidence/kg:rceptNo ?rc3 .
+      FILTER(?x != ?n1)
+      FILTER(?d_r1 <= ?asOf)
+      FILTER NOT EXISTS { ?r1 kg:validTo ?vt_r1 . FILTER(?vt_r1 <= ?asOf) }
+      FILTER(?n1 != ?n2)
+      FILTER(?d_r2 <= ?asOf)
+      FILTER NOT EXISTS { ?r2 kg:validTo ?vt_r2 . FILTER(?vt_r2 <= ?asOf) }
+      FILTER(?n2 != ?y)
+      FILTER(?d_r3 <= ?asOf)
+      FILTER NOT EXISTS { ?r3 kg:validTo ?vt_r3 . FILTER(?vt_r3 <= ?asOf) }
+      FILTER NOT EXISTS { ?n1 a kg:Person }
+      FILTER NOT EXISTS { ?n2 a kg:Person }
+      FILTER(?x != ?n1 && ?x != ?n2 && ?x != ?y && ?n1 != ?n2 && ?n1 != ?y && ?n2 != ?y)
+      BIND(IF(EXISTS { ?r1 kg:shareholder ?x }, "F", "B") AS ?t1)
+      BIND(IF(EXISTS { ?r2 kg:shareholder ?n1 }, "F", "B") AS ?t2)
+      BIND(IF(EXISTS { ?r3 kg:shareholder ?n2 }, "F", "B") AS ?t3)
+      BIND(3 AS ?hops)
+      BIND(CONCAT(?id_x, "|", ?id_n1, "|", ?id_n2, "|", ?id_y) AS ?path)
+      BIND(CONCAT(?rid1, "|", ?rid2, "|", ?rid3) AS ?relationIds)
+      BIND(CONCAT(?rc1, "|", ?rc2, "|", ?rc3) AS ?rceptNos)
+      BIND(CONCAT(?t1, ?t2, ?t3) AS ?traversed)
+    }
+    UNION
+    {
+      ?r1 kg:shareholder|kg:investee ?x .
+      ?r1 kg:shareholder|kg:investee ?n1 .
+      ?r1 kg:disclosedAt ?d_r1 .
+      ?r2 kg:shareholder|kg:investee ?n1 .
+      ?r2 kg:shareholder|kg:investee ?n2 .
+      ?r2 kg:disclosedAt ?d_r2 .
+      ?r3 kg:shareholder|kg:investee ?n2 .
+      ?r3 kg:shareholder|kg:investee ?n3 .
+      ?r3 kg:disclosedAt ?d_r3 .
+      ?r4 kg:shareholder|kg:investee ?n3 .
+      ?r4 kg:shareholder|kg:investee ?y .
+      ?r4 kg:disclosedAt ?d_r4 .
+      ?x kg:entityId ?id_x .
+      ?n1 kg:entityId ?id_n1 .
+      ?n2 kg:entityId ?id_n2 .
+      ?n3 kg:entityId ?id_n3 .
+      ?y kg:entityId ?id_y .
+      ?r1 kg:relationId ?rid1 ; kg:hasEvidence/kg:rceptNo ?rc1 .
+      ?r2 kg:relationId ?rid2 ; kg:hasEvidence/kg:rceptNo ?rc2 .
+      ?r3 kg:relationId ?rid3 ; kg:hasEvidence/kg:rceptNo ?rc3 .
+      ?r4 kg:relationId ?rid4 ; kg:hasEvidence/kg:rceptNo ?rc4 .
+      FILTER(?x != ?n1)
+      FILTER(?d_r1 <= ?asOf)
+      FILTER NOT EXISTS { ?r1 kg:validTo ?vt_r1 . FILTER(?vt_r1 <= ?asOf) }
+      FILTER(?n1 != ?n2)
+      FILTER(?d_r2 <= ?asOf)
+      FILTER NOT EXISTS { ?r2 kg:validTo ?vt_r2 . FILTER(?vt_r2 <= ?asOf) }
+      FILTER(?n2 != ?n3)
+      FILTER(?d_r3 <= ?asOf)
+      FILTER NOT EXISTS { ?r3 kg:validTo ?vt_r3 . FILTER(?vt_r3 <= ?asOf) }
+      FILTER(?n3 != ?y)
+      FILTER(?d_r4 <= ?asOf)
+      FILTER NOT EXISTS { ?r4 kg:validTo ?vt_r4 . FILTER(?vt_r4 <= ?asOf) }
+      FILTER NOT EXISTS { ?n1 a kg:Person }
+      FILTER NOT EXISTS { ?n2 a kg:Person }
+      FILTER NOT EXISTS { ?n3 a kg:Person }
+      FILTER(?x != ?n1 && ?x != ?n2 && ?x != ?n3 && ?x != ?y && ?n1 != ?n2 && ?n1 != ?n3 && ?n1 != ?y && ?n2 != ?n3 && ?n2 != ?y && ?n3 != ?y)
+      BIND(IF(EXISTS { ?r1 kg:shareholder ?x }, "F", "B") AS ?t1)
+      BIND(IF(EXISTS { ?r2 kg:shareholder ?n1 }, "F", "B") AS ?t2)
+      BIND(IF(EXISTS { ?r3 kg:shareholder ?n2 }, "F", "B") AS ?t3)
+      BIND(IF(EXISTS { ?r4 kg:shareholder ?n3 }, "F", "B") AS ?t4)
+      BIND(4 AS ?hops)
+      BIND(CONCAT(?id_x, "|", ?id_n1, "|", ?id_n2, "|", ?id_n3, "|", ?id_y) AS ?path)
+      BIND(CONCAT(?rid1, "|", ?rid2, "|", ?rid3, "|", ?rid4) AS ?relationIds)
+      BIND(CONCAT(?rc1, "|", ?rc2, "|", ?rc3, "|", ?rc4) AS ?rceptNos)
+      BIND(CONCAT(?t1, ?t2, ?t3, ?t4) AS ?traversed)
+    }
+}
+ORDER BY ?hops ?path ?relationIds

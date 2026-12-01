@@ -1,0 +1,78 @@
+# kgraph Neo4j 실행 환경 (F-32 / T-05, integrator 소유)
+#
+# 인스턴스 2개 (docs/tasks.md 1장 4항, decisions D-39):
+#   neo4j      실데이터용  bolt://localhost:7687  http://localhost:7474   볼륨 kgraph_neo4j_data
+#   neo4j-test 테스트용    bolt://localhost:7688  http://localhost:7475   볼륨 kgraph_neo4j_test_data
+#   (포트는 127.0.0.1에만 바인딩. 외부 노출 없음)
+#
+# 버전: neo4j:5.26.34-community (5.26 LTS, Community). 이유는 docs/decisions.md D-45.
+# 메모리(Docker Desktop 8GB 안): 실데이터 heap 2G + pagecache 1G (컨테이너 상한 4G),
+#                               테스트  heap 1G + pagecache 256M (컨테이너 상한 2G).
+#
+# 비밀번호:
+#   - 실데이터: NEO4J_PASSWORD (필수, 8자 이상). docker compose가 프로젝트 루트 .env 또는 셸 환경변수에서 읽는다.
+#   - 테스트:   NEO4J_TEST_PASSWORD (선택, 기본값 kgraph-test-pw — 로컬 전용 테스트 DB라 비밀이 아님).
+#   NEO4J_AUTH는 데이터 볼륨이 비어 있을 때(최초 기동)만 적용된다. 이후 비밀번호를 바꾸려면
+#   ALTER CURRENT USER SET PASSWORD 또는 볼륨 삭제(scripts/neo4j.py reset-test / down --volumes) 후 재기동.
+#
+# 실행은 scripts/neo4j.py 를 쓴다(README 참고). 직접 실행 예: docker compose up -d neo4j-test
+name: kgraph
+
+x-neo4j-common: &neo4j-common
+  image: neo4j:5.26.34-community
+  restart: unless-stopped
+  # 테스트·실데이터 모두 APOC 없이 동작하도록 플러그인을 넣지 않는다(D-45).
+
+services:
+  neo4j:
+    <<: *neo4j-common
+    container_name: kgraph-neo4j
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    environment:
+      # ":?"(필수)로 두면 테스트 인스턴스만 띄울 때도 compose가 중단되므로 빈 기본값을 둔다.
+      # 비어 있거나 8자 미만이면 scripts/neo4j.py가 기동 전에 막고, Neo4j도 짧은 비밀번호로는 기동하지 않는다.
+      NEO4J_AUTH: "neo4j/${NEO4J_PASSWORD:-}"
+      NEO4J_server_memory_heap_initial__size: "1G"
+      NEO4J_server_memory_heap_max__size: "2G"
+      NEO4J_server_memory_pagecache_size: "1G"
+      NEO4J_dbms_usage__report_enabled: "false"
+    mem_limit: 4g
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    healthcheck:
+      # $$ = 컨테이너 안 셸 변수. NEO4J_AUTH("neo4j/<pw>")에서 비밀번호만 꺼내 cypher-shell로 확인.
+      test: ["CMD-SHELL", "cypher-shell -a bolt://localhost:7687 -u neo4j -p \"$${NEO4J_AUTH#neo4j/}\" 'RETURN 1' >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 15s
+      retries: 12
+      start_period: 40s
+
+  neo4j-test:
+    <<: *neo4j-common
+    container_name: kgraph-neo4j-test
+    ports:
+      - "127.0.0.1:7475:7474"
+      - "127.0.0.1:7688:7687"
+    environment:
+      NEO4J_AUTH: "neo4j/${NEO4J_TEST_PASSWORD:-kgraph-test-pw}"
+      NEO4J_server_memory_heap_initial__size: "512M"
+      NEO4J_server_memory_heap_max__size: "1G"
+      NEO4J_server_memory_pagecache_size: "256M"
+      NEO4J_dbms_usage__report_enabled: "false"
+    mem_limit: 2g
+    volumes:
+      - neo4j_test_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -a bolt://localhost:7687 -u neo4j -p \"$${NEO4J_AUTH#neo4j/}\" 'RETURN 1' >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 15s
+      retries: 12
+      start_period: 40s
+
+volumes:
+  neo4j_data:
+  neo4j_logs:
+  neo4j_test_data:

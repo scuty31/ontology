@@ -1,0 +1,32 @@
+PREFIX kg:   <https://w3id.org/kgraph/ontology/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+# CQ-08: 비상장 법인 Z에 공동 출자한 상장사 전체와 각 지분율
+# 파라미터(사전 바인딩): ?z = Z 엔터티 IRI, ?asOf = xsd:date
+# Z가 상장사이면 결과 없음(질문 정의상 비상장 대상). 스냅샷 규칙은 CQ-01과 동일(키 = 출자자, Z, 주식종류).
+SELECT ?holderId ?holderName ?market ?shareClass ?shareRatio ?bookValueKrw ?basisDate ?confidence ?relationId
+WHERE {
+    FILTER NOT EXISTS { ?z a kg:ListedCompany }
+    ?r kg:investee ?z ; kg:shareholder ?y ;
+       kg:disclosedAt ?d ; kg:basisDate ?basisDate ; kg:confidence ?confidence ; kg:relationId ?relationId .
+    ?y a kg:ListedCompany .
+    FILTER(?d <= ?asOf)
+    FILTER NOT EXISTS { ?r kg:validTo ?vt . FILTER(?vt <= ?asOf) }
+    OPTIONAL { ?r kg:shareClass ?sc0 }
+    BIND(COALESCE(?sc0, "UNSPECIFIED") AS ?shareClass)
+    FILTER NOT EXISTS {
+        ?r2 kg:investee ?z ; kg:shareholder ?y ;
+            kg:disclosedAt ?d2 ; kg:basisDate ?b2 ; kg:confidence ?c2 ; kg:relationId ?id2 .
+        FILTER(?r2 != ?r && ?d2 <= ?asOf)
+        FILTER NOT EXISTS { ?r2 kg:validTo ?vt2 . FILTER(?vt2 <= ?asOf) }
+        OPTIONAL { ?r2 kg:shareClass ?sc2 }
+        FILTER(COALESCE(?sc2, "UNSPECIFIED") = ?shareClass)
+        FILTER(?b2 > ?basisDate
+            || (?b2 = ?basisDate && (?d2 > ?d
+            || (?d2 = ?d && (?c2 > ?confidence
+            || (?c2 = ?confidence && STR(?id2) < STR(?relationId)))))))
+    }
+    ?y kg:entityId ?holderId ; kg:nameKo ?holderName ; kg:market/skos:notation ?market .
+    OPTIONAL { ?r kg:shareRatio ?shareRatio }
+    OPTIONAL { ?r kg:bookValueKrw ?bookValueKrw }
+}
+ORDER BY DESC(?shareRatio) ?holderId

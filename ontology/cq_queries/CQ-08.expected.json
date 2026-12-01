@@ -1,0 +1,29 @@
+{
+  "cq": "CQ-08",
+  "question": "비상장 법인 Z에 공동 출자한 상장사 전체와 각 지분율",
+  "sparql": "CQ-08.rq",
+  "cypher": "CQ-08.cypher",
+  "columns": ["holderId", "holderName", "market", "shareClass", "shareRatio", "bookValueKrw", "basisDate", "confidence", "relationId"],
+  "cases": [
+    {
+      "name": "사랑개발피에프브이 최신: 다솜건설 30, 나래화학 10(신뢰도 0.93). 비상장 아라테크 제외",
+      "params": {"z": "99990008", "asOf": "2026-12-01"},
+      "expected": [
+        ["99990005", "다솜건설", "KOSPI", "UNSPECIFIED", 30, 3000000000, "2025-12-31", 1.0, "rel:0508202510000001"],
+        ["99990004", "나래화학", "KOSDAQ", "UNSPECIFIED", 10, 1000000000, "2025-12-31", 0.93, "rel:0408202510000001"]
+      ]
+    },
+    {
+      "name": "사랑개발피에프브이 2023-12-27: 나래화학만",
+      "params": {"z": "99990008", "asOf": "2023-12-27"},
+      "expected": [
+        ["99990004", "나래화학", "KOSDAQ", "UNSPECIFIED", 10, 1000000000, "2022-12-31", 0.93, "rel:0408202210000001"]
+      ]
+    },
+    {
+      "name": "Z가 상장사(가온전자)면 결과 없음",
+      "params": {"z": "99990002", "asOf": "2026-12-01"},
+      "expected": []
+    }
+  ]
+}

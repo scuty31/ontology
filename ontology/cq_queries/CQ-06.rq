@@ -1,0 +1,30 @@
+PREFIX kg:   <https://w3id.org/kgraph/ontology/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+# CQ-06: 이 관계(엣지)의 근거 공시는? (접수번호, 보고서명, 사업연도, 보고기준일, 제출일, API명 + 문서 위치·발췌)
+# 파라미터(사전 바인딩): ?relationId = 관계 ID 문자열(예: "rel:0102202510000001")
+# 관계 유형 무관(범용): 유형은 클래스의 kg:logicalCode, 끝점은 kg:hasSource/kg:hasTarget의 하위 속성으로 찾는다.
+#   → 데이터 그래프와 함께 ontology/kgraph.ttl을 로드해야 한다.
+# as_of는 받지 않는다: 관계 ID로 특정 스냅샷 1건을 직접 지정하므로 시점 필터가 필요 없음.
+SELECT ?relType ?srcId ?dstId ?basisDate ?disclosedAt ?validTo ?method ?confidence
+       ?evidenceId ?sourceType ?rceptNo ?reportName ?bsnsYear ?rceptDate ?apiEndpoint ?docLocator ?snippet ?viewerUrl ?filerId
+WHERE {
+    ?r kg:relationId ?relationId ; a ?cls ;
+       kg:basisDate ?basisDate ; kg:disclosedAt ?disclosedAt ;
+       kg:method/skos:notation ?method ; kg:confidence ?confidence ; kg:hasEvidence ?ev .
+    ?cls kg:logicalCode ?relType .
+    ?ps rdfs:subPropertyOf kg:hasSource . ?r ?ps ?src . ?src kg:entityId ?srcId .
+    ?pt rdfs:subPropertyOf kg:hasTarget . ?r ?pt ?dst . ?dst kg:entityId ?dstId .
+    OPTIONAL { ?r kg:validTo ?validTo }
+    ?ev kg:evidenceId ?evidenceId ; kg:sourceType/skos:notation ?sourceType .
+    OPTIONAL { ?ev kg:rceptNo ?rceptNo }
+    OPTIONAL { ?ev kg:reportName ?reportName }
+    OPTIONAL { ?ev kg:bsnsYear ?bsnsYear }
+    OPTIONAL { ?ev kg:rceptDate ?rceptDate }
+    OPTIONAL { ?ev kg:apiEndpoint ?apiEndpoint }
+    OPTIONAL { ?ev kg:docLocator ?docLocator }
+    OPTIONAL { ?ev kg:snippet ?snippet }
+    OPTIONAL { ?ev kg:viewerUrl ?viewerUrl }
+    OPTIONAL { ?ev kg:filer/kg:entityId ?filerId }
+}
+ORDER BY ?evidenceId
