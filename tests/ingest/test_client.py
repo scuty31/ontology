@@ -296,3 +296,61 @@ def test_live_company_json(tmp_path_factory):
     assert data["status"] == "000"
     assert data["corp_code"] == "00126380" and data["stock_code"]
     print(f"\nLIVE OK corp_name={data['corp_name']} stock_code={data['stock_code']} usage {before}->{after}")
+
+
+# ---- Windows 파일 잠금 재시도 (T-07b) -----------------------------------------------
+def _locked_replace(real, fail_times, calls):
+    def fake(src, dst):
+        calls.append(1)
+        if len(calls) <= fail_times:
+            err = PermissionError(13, "locked")
+            err.winerror = 5
+            raise err
+        return real(src, dst)
+
+    return fake
+
+
+def test_atomic_write_retries_then_succeeds(tmp_path, monkeypatch):
+    import os
+
+    calls: list[int] = []
+    naps: list[float] = []
+    monkeypatch.setattr("kgraph.ingest.dart.client.os.replace", _locked_replace(os.replace, 3, calls))
+    monkeypatch.setattr("kgraph.ingest.dart.client.time.sleep", naps.append)
+    target = tmp_path / "f.json"
+    DartClient._atomic_write(target, b"hello")
+    assert target.read_bytes() == b"hello"
+    assert len(calls) == 4
+    assert naps == [0.05, 0.1, 0.2]
+    assert not (tmp_path / "f.json.tmp").exists()
+
+
+def test_atomic_write_exhausted_raises_and_cleans_tmp(tmp_path, monkeypatch):
+    import os
+
+    calls: list[int] = []
+    monkeypatch.setattr("kgraph.ingest.dart.client.os.replace", _locked_replace(os.replace, 99, calls))
+    monkeypatch.setattr("kgraph.ingest.dart.client.time.sleep", lambda s: None)
+    with pytest.raises(PermissionError):
+        DartClient._atomic_write(tmp_path / "f.json", b"x")
+    assert len(calls) == 5
+    assert not (tmp_path / "f.json.tmp").exists()
+    assert not (tmp_path / "f.json").exists()
+
+
+@respx.mock
+def test_usage_write_failure_keeps_memory_counter(settings, tmp_path, sleeps, monkeypatch, caplog):
+    import os
+
+    respx.get(URL).mock(return_value=httpx.Response(200, text=_read("company_000.json")))
+    monkeypatch.setattr("kgraph.ingest.dart.client.os.replace", _locked_replace(os.replace, 10**6, []))
+    monkeypatch.setattr("kgraph.ingest.dart.client.time.sleep", lambda s: None)
+    with DartClient(settings, tmp_path / "raw", daily_limit=2, min_interval_s=0, sleep=sleeps.append) as c:
+        with caplog.at_level(logging.WARNING):
+            # 캐시 쓰기도 잠겨 있으므로 사용량 경고만 검증: _bump_usage를 직접 호출
+            c._bump_usage()
+            c._bump_usage()
+        assert c.usage_today() == 2  # 파일 유실에도 메모리 카운트 유지
+        assert "in-memory counter" in caplog.text
+        assert not list((settings.data_dir / "cache").glob("*.tmp"))

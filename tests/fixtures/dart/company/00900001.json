@@ -1,0 +1,13 @@
+{
+ "status": "000",
+ "message": "정상",
+ "corp_code": "00900001",
+ "corp_name": "가상코스피",
+ "corp_name_eng": "V00900001",
+ "stock_name": "가상코스피",
+ "stock_code": "900001",
+ "corp_cls": "Y",
+ "jurir_no": "11011100000010",
+ "bizr_no": "1234567001",
+ "induty_code": "264"
+}

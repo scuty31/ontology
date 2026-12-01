@@ -1,0 +1,10 @@
+# 허브 노드 목록 (F-09 :Hub 레이블, F-12 경로 중간 노드 제외).
+# 형식: hubs 아래에 entity_id 문자열 또는 {entity_id, name, note} 항목. 기본은 빈 목록.
+# 적재 후 `python -m kgraph.store.load --all` 의 마지막 단계에서 목록의 엔터티에만 :Hub 가 붙고, 목록에 없으면 제거된다.
+# 예:
+#   hubs:
+#     - entity_id: "00000000"      # corp_code 8자리
+#       name: 예시 허브 기업
+#       note: 관계 수 상위
+version: 1
+hubs: []

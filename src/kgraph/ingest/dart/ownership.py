@@ -1,0 +1,574 @@
+"""F-03 지분 데이터 수집: 타법인 출자현황(otrCprInvstmntSttus)·최대주주현황(hyslrSttus) -> RawRelation.
+
+- RawRelation/EntityRef 는 F-08(엔터티 해소)의 입력 포맷이다. 상대방 식별은 하지 않고 원문 이름을 보존한다.
+- ID 는 직접 해시하지 않는다(D-29/D-46): evidence_id 는 ids.make_evidence_id 로만 만든다.
+  (relation_id 는 F-08 이 끝점 해소 후 ids.make_relation_id 로 만든다. 여기서는 만들지 않는다.)
+- 실데이터에서 확인되지 않은 필드·값은 "[미확인]" 주석으로 표시했다(T-16에서 확인).
+- 진행 상태: {out_dir}/ownership_{year}.parts/{corp_code}.meta.json (회사별 원자 기록) -> 한도 오류 후 재개.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import re
+import sys
+from collections.abc import Iterable, Iterator
+from datetime import date
+from pathlib import Path
+from typing import Any, Literal
+
+import yaml
+from pydantic import BaseModel
+
+from kgraph.common.ids import make_evidence_id
+from kgraph.common.models import EntityKind, Evidence, RelType
+from kgraph.ingest.dart.errors import DartAuthError, DartError, DartRateLimitError
+
+logger = logging.getLogger(__name__)
+
+EP_INVESTMENT = "otrCprInvstmntSttus"
+EP_MAJOR = "hyslrSttus"
+Kind = Literal["investment", "major_shareholder"]
+
+CONFIG_DIR_ENV = "KGRAPH_CONFIG_DIR"
+_DEFAULT_CONFIG_DIR = Path(__file__).resolve().parents[4] / "config"
+
+_REPORT_NAMES = {"11011": "사업보고서", "11012": "반기보고서", "11013": "1분기보고서", "11014": "3분기보고서"}
+_TOTAL_NAMES = {"합계", "계", "소계", "총계", "합산"}
+
+
+# --------------------------------------------------------------------------- 모델 (F-08 입력 포맷)
+class EntityRef(BaseModel):
+    corp_code: str | None        # 이미 알면
+    name_raw: str
+    kind_hint: EntityKind | None  # 최대주주의 개인/법인 구분 등
+
+
+class RawRelation(BaseModel):
+    rel_type: RelType
+    src_ref: EntityRef
+    dst_ref: EntityRef
+    props: dict
+    basis_date: date
+    disclosed_at: date
+    evidence: Evidence
+
+
+# --------------------------------------------------------------------------- 숫자·날짜 정규화
+_NUM_RE = re.compile(r"^\(?-?\d+(\.\d+)?\)?$")
+
+
+def parse_number(value: Any) -> float | None:
+    """"1,234" -> 1234.0, "-"/""/None -> None, "(1,234)" 와 "-1,234" -> 음수. 해석 불가면 None."""
+    if value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    s = str(value).strip().replace(",", "").replace(" ", "")
+    if s in ("", "-", "--", "N/A", "해당없음"):
+        return None
+    if not _NUM_RE.match(s):
+        return None
+    neg = s.startswith("(") and s.endswith(")")
+    s = s.strip("()")
+    n = float(s)
+    return -n if neg else n
+
+
+def parse_int(value: Any) -> int | None:
+    n = parse_number(value)
+    return None if n is None else int(round(n))
+
+
+def _norm_space(s: Any) -> str:
+    return re.sub(r"\s+", "", str(s)) if s is not None else ""
+
+
+def _clean(s: Any) -> str | None:
+    if s is None:
+        return None
+    t = str(s).strip()
+    return t or None
+
+
+def _none_if_dash(s: str | None) -> str | None:
+    """실데이터 결측 표기 "-"(T-16 확인)는 None."""
+    return None if s in (None, "-") else s
+
+
+def parse_date(value: Any) -> date | None:
+    """"2025-12-31", "2025.12.31", "20251231" 형식. 해석 불가면 None."""
+    if not value:
+        return None
+    m = re.match(r"^\s*(\d{4})[-./]?(\d{2})[-./]?(\d{2})", str(value))
+    if not m:
+        return None
+    try:
+        return date(int(m[1]), int(m[2]), int(m[3]))
+    except ValueError:
+        return None
+
+
+def disclosed_at_from_rcept_no(rcept_no: str | None) -> date | None:
+    """rcept_no 앞 8자리(YYYYMMDD) = 접수일."""
+    if not rcept_no or len(rcept_no) < 8 or not rcept_no[:8].isdigit():
+        return None
+    return parse_date(rcept_no[:8])
+
+
+# --------------------------------------------------------------------------- 매핑 설정
+def config_dir() -> Path:
+    return Path(os.environ[CONFIG_DIR_ENV]) if os.environ.get(CONFIG_DIR_ENV) else _DEFAULT_CONFIG_DIR
+
+
+class ShareClassMap:
+    """stock_knd -> COMMON/PREFERRED/OTHER. classify() 는 (분류, 명시 매핑 여부)를 돌려준다."""
+
+    def __init__(self, exact: dict[str, str] | None = None, contains: list[tuple[str, str]] | None = None,
+                 default: str = "OTHER", provisional: bool = True):
+        self.exact = {_norm_space(k): v for k, v in (exact or {}).items()}
+        self.contains = [(_norm_space(k), v) for k, v in (contains or [])]
+        self.default = default
+        self.provisional = provisional
+
+    @classmethod
+    def load(cls, path: Path | None = None) -> "ShareClassMap":
+        data = yaml.safe_load(Path(path or config_dir() / "share_class_map.yaml").read_text(encoding="utf-8")) or {}
+        return cls(data.get("exact"), [tuple(x) for x in data.get("contains", [])],
+                   data.get("default", "OTHER"), bool(data.get("provisional", False)))
+
+    def classify(self, raw: Any) -> tuple[str, bool]:
+        key = _norm_space(raw)
+        if key in self.exact:
+            return self.exact[key], True
+        for sub, cls_ in self.contains:
+            if sub and sub in key:
+                return cls_, True
+        return self.default, False
+
+
+class HolderRoleMap:
+    """relate -> LARGEST_SHAREHOLDER/RELATED_PARTY. classify() 는 (역할, 명시 목록 포함 여부)."""
+
+    def __init__(self, largest: Iterable[str] = (), related: Iterable[str] = (),
+                 default: str = "RELATED_PARTY", provisional: bool = True):
+        self.largest = {_norm_space(x) for x in largest}
+        self.related = {_norm_space(x) for x in related}
+        self.default = default
+        self.provisional = provisional
+
+    @classmethod
+    def load(cls, path: Path | None = None) -> "HolderRoleMap":
+        data = yaml.safe_load(Path(path or config_dir() / "holder_role_map.yaml").read_text(encoding="utf-8")) or {}
+        return cls(data.get("largest_shareholder", []), data.get("related_party", []),
+                   data.get("default", "RELATED_PARTY"), bool(data.get("provisional", False)))
+
+    def classify(self, raw: Any) -> tuple[str, bool]:
+        key = _norm_space(raw)
+        if key in self.largest:
+            return "LARGEST_SHAREHOLDER", True
+        return self.default, key in self.related
+
+
+# --------------------------------------------------------------------------- 집계(빈도표·U-06)
+class OwnershipTally:
+    """stock_knd·relate 빈도표, 건너뛴 행, U-06(같은 보고서 내 같은 피출자 다중 행) 집계. JSON 직렬화 가능."""
+
+    def __init__(self, data: dict | None = None):
+        d = data or {}
+        self.stock_knd: dict[str, dict] = d.get("stock_knd", {})
+        self.relate: dict[str, dict] = d.get("relate", {})
+        self.skipped: dict[str, int] = d.get("skipped", {})
+        self.dup_investee: dict = d.get("dup_investee", {"reports": 0, "extra_rows": 0, "examples": []})
+        self.anomalies: dict[str, int] = d.get("anomalies", {})
+
+    def to_dict(self) -> dict:
+        return {"stock_knd": self.stock_knd, "relate": self.relate, "skipped": self.skipped,
+                "dup_investee": self.dup_investee, "anomalies": self.anomalies}
+
+    def count_value(self, table: str, raw: Any, mapped: str, matched: bool) -> None:
+        t = getattr(self, table)
+        e = t.setdefault("" if raw is None else str(raw), {"count": 0, "mapped": mapped, "matched": matched})
+        e["count"] += 1
+
+    def skip(self, reason: str) -> None:
+        self.skipped[reason] = self.skipped.get(reason, 0) + 1
+
+    def anomaly(self, reason: str) -> None:
+        self.anomalies[reason] = self.anomalies.get(reason, 0) + 1
+
+    def merge(self, other: "OwnershipTally") -> None:
+        for table in ("stock_knd", "relate"):
+            mine = getattr(self, table)
+            for k, v in getattr(other, table).items():
+                e = mine.setdefault(k, {"count": 0, "mapped": v["mapped"], "matched": v["matched"]})
+                e["count"] += v["count"]
+        for k, v in other.skipped.items():
+            self.skipped[k] = self.skipped.get(k, 0) + v
+        for k, v in other.anomalies.items():
+            self.anomalies[k] = self.anomalies.get(k, 0) + v
+        self.dup_investee["reports"] += other.dup_investee["reports"]
+        self.dup_investee["extra_rows"] += other.dup_investee["extra_rows"]
+        room = 30 - len(self.dup_investee["examples"])
+        self.dup_investee["examples"].extend(other.dup_investee["examples"][:max(room, 0)])
+
+    def unmapped(self, table: str) -> list[str]:
+        return sorted(k for k, v in getattr(self, table).items() if not v["matched"])
+
+
+# --------------------------------------------------------------------------- 파싱
+_CORP_MARKERS = ("(주)", "㈜", "주식회사", "유한회사", "유한책임", "합자회사", "합명회사", "재단", "조합", "은행",
+                 "공사", "공단", "펀드", "투자", "홀딩스", "파트너스", "Co.", "Inc", "Ltd", "Corp", "LLC", "L.P",
+                 "회사", "협회", "보험", "증권", "캐피탈", "자산운용", "연합회", "(유)", "(재)", "(사)", "(합)")
+
+
+def guess_kind_hint(name: str) -> EntityKind | None:
+    """최대주주 이름으로 개인/법인 힌트. 확신 없으면 None(F-08이 판단). [미확인] 실데이터로 정확도 확인 필요."""
+    if any(m.lower() in name.lower() for m in _CORP_MARKERS):
+        return "ORG"
+    if re.fullmatch(r"[가-힣]{2,4}", name.replace(" ", "")):
+        return "PERSON"
+    return None
+
+
+def _report_name(reprt_code: str, basis: date) -> str:
+    return f"{_REPORT_NAMES.get(reprt_code, '정기보고서')} ({basis.year}.{basis.month:02d})"
+
+
+def _make_evidence(rcept_no: str, endpoint: str, corp_code: str, bsns_year: int, reprt_code: str,
+                   basis: date) -> Evidence:
+    """(보고서, API) 단위 Evidence 1개. doc_locator·snippet 은 비워 같은 보고서 행들이 공유한다(CR-05)."""
+    return Evidence(
+        evidence_id=make_evidence_id("DART_API", rcept_no, endpoint, None, None),
+        source_type="DART_API",
+        rcept_no=rcept_no,
+        report_name=_report_name(reprt_code, basis),
+        rcept_dt=disclosed_at_from_rcept_no(rcept_no),
+        bsns_year=bsns_year,
+        api_endpoint=endpoint,
+        doc_locator=None,
+        snippet=None,
+        url=f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={rcept_no}",
+        filer_id=corp_code,
+    )
+
+
+def _ratio(tally: OwnershipTally, value: Any) -> float | None:
+    r = parse_number(value)
+    if value not in (None, "", "-") and r is None:
+        tally.anomaly("unparsable_number")
+    if r is not None and not (0 <= r <= 100):
+        tally.anomaly("ratio_out_of_range")
+    return r
+
+
+def to_raw_relations(rows: list[dict], kind: Kind, corp_code: str, bsns_year: int, *,
+                     reprt_code: str = "11011",
+                     share_class_map: ShareClassMap | None = None,
+                     holder_role_map: HolderRoleMap | None = None,
+                     tally: OwnershipTally | None = None,
+                     book_value_multiplier: int = 1) -> Iterator[RawRelation]:
+    """API 응답 행 -> RawRelation.
+
+    investment        : src=corp_code(출자자, 제출 회사), dst=inv_prm(피출자 원문명). props 에 share_class 등 3키 없음.
+    major_shareholder : src=nm(주주 원문명), dst=corp_code(제출 회사). share_class/holder_role/holder_relation_raw 필수.
+    book_value_multiplier: 장부가액 -> 원 환산 배수(U-07 미결정, 기본 1 = 응답 값이 원 단위라고 가정 [미확인]).
+    """
+    if kind not in ("investment", "major_shareholder"):
+        raise ValueError(f"unknown kind: {kind}")
+    tally = tally if tally is not None else OwnershipTally()
+    sc_map = share_class_map or ShareClassMap.load()
+    hr_map = holder_role_map or HolderRoleMap.load()
+    endpoint = EP_INVESTMENT if kind == "investment" else EP_MAJOR
+    evidences: dict[str, Evidence] = {}
+    seen_dst: dict[str, dict[str, int]] = {}   # rcept_no -> {정규화 피출자명: 행 수} (U-06)
+
+    for row in rows:
+        rcept_no = _clean(row.get("rcept_no"))
+        disclosed = disclosed_at_from_rcept_no(rcept_no)
+        if disclosed is None:
+            tally.skip("no_valid_rcept_no")
+            continue
+        # 기준일: stlm_dt 사용 [미확인: 두 API 모두 stlm_dt 제공 여부]. 없으면 사업연도말(사업보고서 가정).
+        basis = parse_date(row.get("stlm_dt")) or date(bsns_year, 12, 31)
+        if rcept_no not in evidences:
+            evidences[rcept_no] = _make_evidence(rcept_no, endpoint, corp_code, bsns_year, reprt_code, basis)
+        ev = evidences[rcept_no]
+
+        if kind == "investment":
+            name = _clean(row.get("inv_prm"))
+            if name is None or name == "-":
+                tally.skip("empty_name")
+                continue
+            if _norm_space(name) in _TOTAL_NAMES:
+                tally.skip("total_row")
+                continue
+            counts = seen_dst.setdefault(rcept_no, {})
+            key = _norm_space(name)
+            counts[key] = counts.get(key, 0) + 1
+            if counts[key] == 2:
+                tally.dup_investee["reports"] += 1
+                if len(tally.dup_investee["examples"]) < 30:
+                    tally.dup_investee["examples"].append({"filer": corp_code, "rcept_no": rcept_no, "name": name})
+            if counts[key] >= 2:
+                tally.dup_investee["extra_rows"] += 1
+            bv = parse_int(row.get("trmend_blce_acntbk_amount"))
+            props = {
+                "share_ratio": _ratio(tally, row.get("trmend_blce_qota_rt")),
+                "shares": parse_int(row.get("trmend_blce_qy")),
+                "book_value_krw": None if bv is None else bv * book_value_multiplier,
+                "acquisition_purpose": _none_if_dash(_clean(row.get("invstmnt_purps"))),
+            }
+            yield RawRelation(
+                rel_type="HOLDS_SHARES",
+                src_ref=EntityRef(corp_code=corp_code, name_raw=_clean(row.get("corp_name")) or corp_code,
+                                  kind_hint="ORG"),
+                dst_ref=EntityRef(corp_code=None, name_raw=name, kind_hint="ORG"),
+                props=props, basis_date=basis, disclosed_at=disclosed, evidence=ev)
+        else:
+            name = _clean(row.get("nm"))
+            if name is None or name == "-":
+                tally.skip("empty_name")
+                continue
+            if _norm_space(name) in _TOTAL_NAMES:
+                tally.skip("total_row")
+                continue
+            raw_knd = _clean(row.get("stock_knd"))
+            raw_rel = _clean(row.get("relate"))
+            share_class, sc_ok = sc_map.classify(raw_knd)
+            role, hr_ok = hr_map.classify(raw_rel)
+            tally.count_value("stock_knd", raw_knd, share_class, sc_ok)
+            tally.count_value("relate", raw_rel, role, hr_ok)
+            props = {
+                "share_ratio": _ratio(tally, row.get("trmend_posesn_stock_qota_rt")),
+                "shares": parse_int(row.get("trmend_posesn_stock_co")),
+                "share_class": share_class,
+                "holder_role": role,
+                "holder_relation_raw": raw_rel,
+            }
+            yield RawRelation(
+                rel_type="HOLDS_SHARES",
+                src_ref=EntityRef(corp_code=None, name_raw=name, kind_hint=guess_kind_hint(name)),
+                dst_ref=EntityRef(corp_code=corp_code, name_raw=_clean(row.get("corp_name")) or corp_code,
+                                  kind_hint="ORG"),
+                props=props, basis_date=basis, disclosed_at=disclosed, evidence=ev)
+
+
+# --------------------------------------------------------------------------- 수집
+def _fetch(client: Any, endpoint: str, corp_code: str, bsns_year: int, reprt_code: str) -> list[dict]:
+    data = client.get_json(endpoint, {"corp_code": corp_code, "bsns_year": bsns_year, "reprt_code": reprt_code})
+    return list(data.get("list") or [])   # 013(데이터 없음)은 클라이언트가 빈 list 로 돌려준다
+
+
+def fetch_investments(client: Any, corp_code: str, bsns_year: int, reprt_code: str = "11011") -> list[dict]:
+    return _fetch(client, EP_INVESTMENT, corp_code, bsns_year, reprt_code)
+
+
+def fetch_major_shareholders(client: Any, corp_code: str, bsns_year: int, reprt_code: str = "11011") -> list[dict]:
+    return _fetch(client, EP_MAJOR, corp_code, bsns_year, reprt_code)
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8", newline="\n")
+    os.replace(tmp, path)
+
+
+def _stem(year: int, reprt_code: str) -> str:
+    return f"ownership_{year}" + ("" if reprt_code == "11011" else f"_{reprt_code}")
+
+
+def collect_ownership(client: Any, corp_codes: list[str], bsns_year: int, out_dir: Path, *,
+                      reprt_code: str = "11011", restart: bool = False,
+                      share_class_map: ShareClassMap | None = None,
+                      holder_role_map: HolderRoleMap | None = None,
+                      book_value_multiplier: int = 1) -> dict:
+    """대상 회사를 정렬 순서로 수집한다. 회사마다 `{stem}.parts/{corp}.jsonl` + `.meta.json` 을 원자적으로 남기고,
+    재실행 시 meta 가 data/013 인 회사는 건너뛴다(error 는 재시도). 한도(DartRateLimitError)에서 중단하면
+    interrupted=True 로 리포트하고, 전부 처리됐을 때만 최종 `{stem}.jsonl` 을 쓴다. 리포트 dict 반환.
+    """
+    out_dir = Path(out_dir)
+    stem = _stem(bsns_year, reprt_code)
+    parts = out_dir / f"{stem}.parts"
+    if restart and parts.exists():
+        for f in parts.glob("*"):
+            f.unlink()
+    parts.mkdir(parents=True, exist_ok=True)
+    sc_map = share_class_map or ShareClassMap.load()
+    hr_map = holder_role_map or HolderRoleMap.load()
+    targets = sorted(set(corp_codes))
+    interrupted = False
+    fatal: Exception | None = None
+
+    try:
+        for cc in targets:
+            meta_path = parts / f"{cc}.meta.json"
+            if meta_path.exists():
+                try:
+                    if json.loads(meta_path.read_text(encoding="utf-8")).get("status") in ("data", "013"):
+                        continue
+                except ValueError:
+                    pass   # 깨진 meta 는 재수집
+            try:
+                # 최대주주현황을 먼저 받고, 013(없음)이면 타법인출자 호출을 생략한다(T-16 표본 194쌍에서
+                # 두 API의 013 여부가 100% 일치 -> 호출 약 절반 절감, 상장폐지·미제출 회사에서 특히 큼).
+                sh = fetch_major_shareholders(client, cc, bsns_year, reprt_code)
+                inv = fetch_investments(client, cc, bsns_year, reprt_code) if sh else []
+            except DartRateLimitError as e:
+                logger.warning("rate limit at %s: %s", cc, e)
+                interrupted = True
+                break
+            except DartAuthError as e:
+                fatal = e
+                break
+            except DartError as e:
+                _atomic_write_text(meta_path, json.dumps(
+                    {"corp_code": cc, "status": "error", "error": f"{type(e).__name__}: {e}"[:300]},
+                    ensure_ascii=False))
+                continue
+            tally = OwnershipTally()
+            rels = [*to_raw_relations(inv, "investment", cc, bsns_year, reprt_code=reprt_code,
+                                      share_class_map=sc_map, holder_role_map=hr_map, tally=tally,
+                                      book_value_multiplier=book_value_multiplier),
+                    *to_raw_relations(sh, "major_shareholder", cc, bsns_year, reprt_code=reprt_code,
+                                      share_class_map=sc_map, holder_role_map=hr_map, tally=tally)]
+            _atomic_write_text(parts / f"{cc}.jsonl", "".join(r.model_dump_json() + "\n" for r in rels))
+            status = "data" if (inv or sh) else "013"
+            # shard 를 먼저, meta 를 나중에 쓴다(meta 가 있으면 shard 는 완결).
+            _atomic_write_text(meta_path, json.dumps(
+                {"corp_code": cc, "status": status, "inv_rows": len(inv), "sh_rows": len(sh),
+                 "relations": len(rels), "tally": tally.to_dict()}, ensure_ascii=False))
+    finally:
+        report = build_report(parts, targets, bsns_year, reprt_code, sc_map, hr_map, interrupted)
+        if fatal is not None:
+            report["fatal_error"] = f"{type(fatal).__name__}: {fatal}"[:300]
+        if not interrupted and fatal is None and report["pending"] == 0:
+            lines = []
+            for cc in targets:
+                shard = parts / f"{cc}.jsonl"
+                if shard.exists():
+                    lines.append(shard.read_text(encoding="utf-8"))
+            _atomic_write_text(out_dir / f"{stem}.jsonl", "".join(lines))
+            report["output"] = str(out_dir / f"{stem}.jsonl")
+        _atomic_write_text(out_dir / f"{stem}.report.json", json.dumps(report, ensure_ascii=False, indent=2))
+        _atomic_write_text(out_dir / f"{stem}.report.md", render_report_md(report))
+    if fatal is not None:
+        raise fatal
+    return report
+
+
+def build_report(parts: Path, targets: list[str], bsns_year: int, reprt_code: str, sc_map: ShareClassMap,
+                 hr_map: HolderRoleMap, interrupted: bool) -> dict:
+    """실행 리포트(SC-02 근거): 대상·데이터 반환·013·오류 회사 수 + 빈도표·매핑 미적용 값."""
+    counts = {"data": 0, "013": 0, "error": 0}
+    errors: list[dict] = []
+    tally = OwnershipTally()
+    relations = inv_corps = sh_corps = 0
+    for cc in targets:
+        p = parts / f"{cc}.meta.json"
+        if not p.exists():
+            continue
+        try:
+            m = json.loads(p.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        st = m.get("status")
+        if st in counts:
+            counts[st] += 1
+        if st == "error":
+            errors.append({"corp_code": cc, "error": m.get("error")})
+            continue
+        relations += m.get("relations", 0)
+        inv_corps += 1 if m.get("inv_rows") else 0
+        sh_corps += 1 if m.get("sh_rows") else 0
+        tally.merge(OwnershipTally(m.get("tally")))
+    done = sum(counts.values())
+    return {
+        "bsns_year": bsns_year, "reprt_code": reprt_code,
+        "targets": len(targets), "data_returned": counts["data"], "no_data_013": counts["013"],
+        "errors": counts["error"], "pending": len(targets) - counts["data"] - counts["013"] - counts["error"],
+        "processed": done, "interrupted": interrupted,
+        "relations": relations, "corps_with_investment_rows": inv_corps, "corps_with_major_shareholder_rows": sh_corps,
+        "error_samples": errors[:20],
+        "mapping_provisional": {"share_class_map": sc_map.provisional, "holder_role_map": hr_map.provisional},
+        "stock_knd": tally.stock_knd, "relate": tally.relate,
+        "unmapped_stock_knd": tally.unmapped("stock_knd"), "unmapped_relate": tally.unmapped("relate"),
+        "skipped_rows": tally.skipped, "anomalies": tally.anomalies,
+        "u06_dup_investee": tally.dup_investee,
+    }
+
+
+def _freq_table(title: str, table: dict[str, dict]) -> list[str]:
+    out = [f"### {title}", "", "| 원문 | 건수 | 적용 값 | 명시 매핑 |", "|---|---:|---|---|"]
+    for k, v in sorted(table.items(), key=lambda kv: (-kv[1]["count"], kv[0])):
+        out.append(f"| {k or '(빈 값)'} | {v['count']} | {v['mapped']} | {'Y' if v['matched'] else '**N (미적용)**'} |")
+    return out + [""]
+
+
+def render_report_md(r: dict) -> str:
+    L = [f"# F-03 지분 수집 실행 리포트 (FY{r['bsns_year']}, reprt {r['reprt_code']})", "",
+         f"- 대상 회사 수: {r['targets']}",
+         f"- 데이터 반환 회사 수: {r['data_returned']}",
+         f"- 013(데이터 없음) 회사 수: {r['no_data_013']}",
+         f"- 오류 회사 수: {r['errors']}",
+         f"- 미처리(대기) 회사 수: {r['pending']}" + ("  (한도 등으로 중단됨 - 재실행하면 이어서 수집)" if r["interrupted"] else ""),
+         f"- 생성 RawRelation 수: {r['relations']}",
+         f"- 매핑 임시값 여부: share_class_map={r['mapping_provisional']['share_class_map']}, "
+         f"holder_role_map={r['mapping_provisional']['holder_role_map']}", ""]
+    L += _freq_table("stock_knd 빈도표 (최대주주현황)", r["stock_knd"])
+    L += _freq_table("relate 빈도표 (최대주주현황)", r["relate"])
+    L += ["### 매핑 미적용 값", "",
+          f"- stock_knd: {r['unmapped_stock_knd']}", f"- relate: {r['unmapped_relate']}", "",
+          "### 건너뛴 행·이상치", "", f"- skipped: {r['skipped_rows']}", f"- anomalies: {r['anomalies']}", "",
+          "### U-06 같은 보고서 내 같은 피출자 다중 행", "",
+          f"- 해당 보고서 수: {r['u06_dup_investee']['reports']}, 추가 행 수: {r['u06_dup_investee']['extra_rows']}",
+          f"- 예시: {r['u06_dup_investee']['examples'][:10]}", ""]
+    if r["error_samples"]:
+        L += ["### 오류 회사 (최대 20)", ""] + [f"- {e['corp_code']}: {e['error']}" for e in r["error_samples"]] + [""]
+    return "\n".join(L)
+
+
+# --------------------------------------------------------------------------- CLI
+def _listed_corp_codes(master_path: Path) -> list[str]:
+    """F-02 산출물(entities/dart_master.jsonl)에서 종목코드 보유 corp_code 추출."""
+    out = []
+    with open(master_path, encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                d = json.loads(line)
+                if d.get("stock_code"):
+                    out.append(d["entity_id"])
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="F-03 지분 데이터 수집 (otrCprInvstmntSttus, hyslrSttus)")
+    ap.add_argument("--year", type=int, required=True)
+    ap.add_argument("--corp", action="append", help="단일 회사 corp_code(반복 가능). 없으면 상장사 전체")
+    ap.add_argument("--reprt-code", default="11011")
+    ap.add_argument("--master", type=Path, help="상장사 목록 JSONL(기본 {data_dir}/normalized/entities/dart_master.jsonl)")
+    ap.add_argument("--out-dir", type=Path, help="기본 {data_dir}/normalized/raw_relations")
+    ap.add_argument("--restart", action="store_true", help="진행 상태를 버리고 처음부터")
+    ap.add_argument("--book-value-multiplier", type=int, default=1)
+    args = ap.parse_args(argv)
+
+    from kgraph.common.config import get_settings
+    from kgraph.ingest.dart.client import DartClient
+
+    settings = get_settings()
+    data_dir = Path(settings.data_dir)
+    corps = args.corp or _listed_corp_codes(args.master or data_dir / "normalized" / "entities" / "dart_master.jsonl")
+    out_dir = args.out_dir or data_dir / "normalized" / "raw_relations"
+    with DartClient(settings, data_dir / "raw" / "dart") as client:
+        report = collect_ownership(client, corps, args.year, out_dir, reprt_code=args.reprt_code,
+                                   restart=args.restart, book_value_multiplier=args.book_value_multiplier)
+    print(f"targets={report['targets']} data={report['data_returned']} 013={report['no_data_013']} "
+          f"errors={report['errors']} pending={report['pending']} interrupted={report['interrupted']}")
+    return 2 if report["interrupted"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

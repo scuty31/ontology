@@ -126,7 +126,6 @@ def test_corrupt_usage_file_treated_as_zero(settings, tmp_path, content):
         assert c.usage_today() == 0
 
 
-@pytest.mark.xfail(reason="QA 이슈(경미): 사용량 파일 타입 손상 시 예외", strict=True)
 def test_usage_file_wrong_types_do_not_crash(settings, tmp_path):
     """수동 편집/손상으로 count가 문자열이거나 JSON이 리스트인 경우."""
     p = settings.data_dir / "cache" / "dart_usage.json"
@@ -245,7 +244,6 @@ def test_httpx_info_url_log_is_masked(settings, tmp_path, caplog):
     assert all(KEY not in r.getMessage() for r in caplog.records)
 
 
-@pytest.mark.xfail(reason="QA 이슈(경미): URL 인코딩된 키는 마스킹 안 됨(실제 DART 키는 40자 hex라 영향 낮음)", strict=True)
 @respx.mock
 def test_key_with_url_encoding_special_chars_masked(tmp_path, caplog):
     """키에 URL 인코딩이 필요한 문자가 있으면 로그 URL은 인코딩된 형태라 평문 치환이 빗나갈 수 있다."""
@@ -290,27 +288,110 @@ def test_exception_chain_and_all_files_free_of_key(settings, tmp_path):
 
 
 # ---- 로그 필터 누적 -----------------------------------------------------------------
-def test_filter_accumulation_with_many_clients(settings, tmp_path, caplog):
-    n_before = len(logging.getLogger("httpx").filters)
+def _redact_filters(name):
+    return [f for f in logging.getLogger(name).filters if isinstance(f, client_mod._RedactFilter)]
+
+
+def test_filter_not_accumulated_for_same_key_and_one_per_distinct_key(settings, tmp_path, caplog):
+    DartClient(settings, tmp_path / "raw").close()  # 최소 1개 등록된 상태에서 측정
+    before = {n: len(_redact_filters(n)) for n in ("httpx", "httpcore")}
     for _ in range(1000):
         DartClient(settings, tmp_path / "raw").close()
-    n_after = len(logging.getLogger("httpx").filters)
-    assert n_after - n_before == 1000  # 한계 문서화: 누적됨
-    # 누적돼도 로그 호출이 실사용 가능한 시간 안에 끝나고 마스킹은 유지되는지
-    lg = logging.getLogger("httpx")
+    assert {n: len(_redact_filters(n)) for n in before} == before  # 같은 키: 누적 0
+    k2 = Settings(_env_file=None, dart_api_key="OTHERKEY-123", data_dir=tmp_path / "d2")
+    for _ in range(5):
+        DartClient(k2, tmp_path / "raw").close()
+    for n in before:
+        assert len(_redact_filters(n)) == before[n] + 1  # 다른 키: 키별 1개
     caplog.set_level(logging.INFO)
-    t = time.perf_counter()
-    for _ in range(200):
-        lg.info('HTTP Request: GET https://x/api?crtfc_key=%s "200"', KEY)
-    elapsed = time.perf_counter() - t
-    assert KEY not in caplog.text
-    assert elapsed < 2.0, f"200 log calls took {elapsed:.2f}s with 1000 filters"
-    for f in list(lg.filters)[n_before:]:
-        lg.removeFilter(f)
-        logging.getLogger("httpcore").removeFilter(f)
-    for f in list(logging.getLogger("httpcore").filters):
-        if isinstance(f, client_mod._RedactFilter):
-            logging.getLogger("httpcore").removeFilter(f)
+    logging.getLogger("httpx").info('GET https://x/api?crtfc_key=%s "200" %s', KEY, "OTHERKEY-123")
+    assert KEY not in caplog.text and "OTHERKEY-123" not in caplog.text
+    for n in before:  # 정리
+        for f in _redact_filters(n):
+            if f._key == "OTHERKEY-123":
+                logging.getLogger(n).removeFilter(f)
+
+
+def test_mask_variants():
+    key = "ab+cd/ef=gh&ij k"
+    from urllib.parse import quote, quote_plus
+
+    for variant in (key, quote(key, safe=""), quote_plus(key)):
+        out = client_mod._mask(f"x {variant} y", key)
+        assert variant not in out
+    assert client_mod._mask("u?crtfc_key=anything&a=1", "") == "u?crtfc_key=***&a=1"
+    assert client_mod._mask("plain", "") == "plain"
+
+
+@respx.mock
+def test_encoded_key_masked_in_exception_repr_meta_and_files(tmp_path):
+    from urllib.parse import quote
+
+    key = "ab+cd/ef=gh&ij"
+    s = Settings(_env_file=None, dart_api_key=key, data_dir=tmp_path / "data")
+    respx.get(URL).mock(
+        side_effect=[
+            httpx.Response(200, json={"status": "010", "message": f"bad {key} / {quote(key, safe='')} crtfc_key={key}"}),
+            httpx.Response(200, json=OK),
+        ]
+    )
+    with DartClient(s, tmp_path / "raw", min_interval_s=0, sleep=lambda x: None) as c:
+        with pytest.raises(DartAuthError) as ei:
+            c.get_json("company", {"corp_code": "1"})
+        c.get_json("company", {"corp_code": "2"})
+        assert key not in repr(c)
+    for bad in (key, quote(key, safe="")):
+        assert bad not in str(ei.value) and bad not in repr(ei.value)
+        blob = "\n".join(p.read_text(encoding="utf-8", errors="ignore") for p in tmp_path.rglob("*") if p.is_file())
+        assert bad not in blob
+
+
+# ---- 사용량 파일 손상 복구 (T-07a) --------------------------------------------------
+@respx.mock
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "[1,2]",
+        '"str"',
+        "null",
+        '{"date": "TODAY", "count": "abc"}',
+        '{"date": "TODAY", "count": true}',
+        '{"date": "TODAY", "count": -5}',
+        '{"date": "TODAY", "count": 1.5}',
+        '{"date": "TODAY", "count": null}',
+        '{"date": "TODAY"}',
+        '{"date": 123, "count": 5}',
+    ],
+)
+def test_malformed_usage_recovers_and_rewrites(settings, tmp_path, bad, caplog):
+    respx.get(URL).mock(return_value=httpx.Response(200, json=OK))
+    p = settings.data_dir / "cache" / "dart_usage.json"
+    p.parent.mkdir(parents=True)
+    p.write_text(bad.replace("TODAY", real_date.today().isoformat()), encoding="utf-8")
+    with _mk(settings, tmp_path, []) as c:
+        assert c.usage_today() == 0
+        c.get_json("company", {"corp_code": "1"})
+        assert c.usage_today() == 1
+    assert json.loads(p.read_text(encoding="utf-8")) == {"date": real_date.today().isoformat(), "count": 1}
+
+
+def test_valid_count_zero_and_large_int_ok(settings, tmp_path):
+    p = settings.data_dir / "cache" / "dart_usage.json"
+    p.parent.mkdir(parents=True)
+    with _mk(settings, tmp_path, []) as c:
+        for n in (0, 18999, 19000, 10**9):
+            p.write_text(json.dumps({"date": real_date.today().isoformat(), "count": n}), encoding="utf-8")
+            assert c.usage_today() == n
+
+
+def test_malformed_usage_logs_warning(settings, tmp_path, caplog):
+    p = settings.data_dir / "cache" / "dart_usage.json"
+    p.parent.mkdir(parents=True)
+    p.write_text("[1]", encoding="utf-8")
+    caplog.set_level(logging.WARNING)
+    with _mk(settings, tmp_path, []) as c:
+        c.usage_today()
+    assert any("usage" in r.getMessage().lower() for r in caplog.records)
 
 
 # ---- 캐시 키 ------------------------------------------------------------------------

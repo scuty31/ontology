@@ -10,15 +10,22 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import re
 import time
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import quote, quote_plus
 
 import httpx
 
 from kgraph.common.config import Settings
+
+# Windows 일시 파일 잠금(5=ACCESS_DENIED, 32=SHARING_VIOLATION) 재시도
+_LOCK_WINERRORS = (5, 32)
+_REPLACE_ATTEMPTS = 5
+_REPLACE_BACKOFF_S = 0.05
 from kgraph.ingest.dart.errors import (
     DartApiError,
     DartAuthError,
@@ -40,20 +47,29 @@ class _RedactFilter(logging.Filter):
         super().__init__()
         self._key = key
 
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, _RedactFilter) and other._key == self._key
+
+    def __hash__(self) -> int:
+        return hash(("_RedactFilter", self._key))
+
     def filter(self, record: logging.LogRecord) -> bool:
         try:
             msg = record.getMessage()
         except Exception:
             return True
-        if self._key and self._key in msg:
-            record.msg = msg.replace(self._key, "***")
+        masked = _mask(msg, self._key)
+        if masked != msg:
+            record.msg = masked
             record.args = None
         return True
 
 
 def _mask(text: str, key: str) -> str:
     text = re.sub(r"(crtfc_key=)[^&\s'\"]*", r"\1***", text)
-    return text.replace(key, "***") if key else text
+    if key:
+        text = text.replace(key, "***").replace(quote(key, safe=""), "***").replace(quote_plus(key), "***")
+    return text
 
 
 def _strip_ext(endpoint: str) -> str:
@@ -89,8 +105,11 @@ class DartClient:
         )
         self._last_request_at: float | None = None
         self._http = httpx.Client(timeout=timeout_s, transport=transport)
+        redact = _RedactFilter(self._key)
         for name in ("httpx", "httpcore"):
-            logging.getLogger(name).addFilter(_RedactFilter(self._key))
+            lg = logging.getLogger(name)
+            if redact not in lg.filters:  # __eq__ 기반 중복 방지
+                lg.addFilter(redact)
 
     def __repr__(self) -> str:
         return f"DartClient(cache_dir={str(self.cache_dir)!r}, daily_limit={self.daily_limit})"
@@ -131,8 +150,11 @@ class DartClient:
         return content
 
     def usage_today(self) -> int:
-        usage = self._read_usage()
-        return int(usage["count"]) if usage.get("date") == date.today().isoformat() else 0
+        file_count = self._count_today(self._read_usage())
+        mem_date, mem_count = getattr(self, "_mem_usage", (None, 0))
+        if mem_date == date.today().isoformat():
+            return max(file_count, mem_count)
+        return file_count
 
     # ---- 내부: 파라미터·캐시 ----------------------------------------------
     @staticmethod
@@ -162,23 +184,56 @@ class DartClient:
 
     @staticmethod
     def _atomic_write(path: Path, data: bytes) -> None:
+        """tmp 기록 후 os.replace. Windows 일시 파일 잠금(winerror 5/32)은 짧게 재시도한다.
+
+        소진 시 .tmp를 정리하고 마지막 OSError를 그대로 올린다. 잠금이 아닌 OSError는 즉시 올린다.
+        """
         tmp = path.with_name(path.name + ".tmp")
-        tmp.write_bytes(data)
-        tmp.replace(path)
+        for attempt in range(_REPLACE_ATTEMPTS):
+            try:
+                tmp.write_bytes(data)
+                os.replace(tmp, path)
+                return
+            except OSError as exc:
+                transient = isinstance(exc, PermissionError) or getattr(exc, "winerror", None) in _LOCK_WINERRORS
+                if not transient or attempt == _REPLACE_ATTEMPTS - 1:
+                    try:
+                        tmp.unlink()
+                    except OSError:
+                        pass
+                    raise
+                time.sleep(_REPLACE_BACKOFF_S * 2**attempt)
 
     # ---- 내부: 사용량 -----------------------------------------------------
     def _read_usage(self) -> dict[str, Any]:
         try:
-            return json.loads(self._usage_path.read_text(encoding="utf-8"))
+            data = json.loads(self._usage_path.read_text(encoding="utf-8"))
         except (FileNotFoundError, ValueError):
             return {}
+        if not isinstance(data, dict):
+            logger.warning("DART usage file is malformed (not an object); treating as 0")
+            return {}
+        return data
+
+    def _count_today(self, usage: dict[str, Any]) -> int:
+        if usage.get("date") != date.today().isoformat():
+            return 0
+        count = usage.get("count", 0)
+        if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+            logger.warning("DART usage file has invalid count; treating as 0")
+            return 0
+        return count
 
     def _bump_usage(self) -> None:
         today = date.today().isoformat()
-        usage = self._read_usage()
-        count = int(usage.get("count", 0)) if usage.get("date") == today else 0
-        self._usage_path.parent.mkdir(parents=True, exist_ok=True)
-        self._atomic_write(self._usage_path, json.dumps({"date": today, "count": count + 1}).encode("utf-8"))
+        count = self.usage_today() + 1
+        self._mem_usage = (today, count)
+        try:
+            self._usage_path.parent.mkdir(parents=True, exist_ok=True)
+            self._atomic_write(self._usage_path, json.dumps({"date": today, "count": count}).encode("utf-8"))
+        except OSError as exc:
+            # 호출은 계속하되 카운트는 메모리에 보존(usage_today가 max를 취하므로 한도 초과 방지 유지)
+            logger.warning("DART usage file write failed (%s); using in-memory counter=%d", exc, count)
 
     # ---- 내부: HTTP -------------------------------------------------------
     def _request(self, path: str, clean: dict[str, str]) -> tuple[bytes, int]:

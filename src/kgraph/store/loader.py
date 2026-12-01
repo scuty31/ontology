@@ -1,0 +1,536 @@
+"""그래프 적재기 GraphLoader (F-09). 저장 스키마는 `ontology/neo4j_mapping.md`를 따른다.
+
+- APOC 미사용(D-55): 레이블은 kind별 `SET n:Label` 질의로 붙인다.
+- Enterprise 전용 제약 미사용: 필수 속성·타입 검사는 Python에서 한다(거부 사유는 LoadStats.reject_reasons).
+- 모든 적재는 멱등(MERGE). 관계는 relation_id 기준.
+- valid_to는 수집 단계에서 받지 않고 `compute_valid_to()`가 적재 후 전체 재계산한다(D-30, CR-03).
+"""
+from __future__ import annotations
+
+import logging
+from collections import Counter, defaultdict
+from collections.abc import Iterable, Iterator
+from datetime import date
+from pathlib import Path
+from typing import Any, TypeVar
+
+from neo4j import Driver, GraphDatabase
+from pydantic import BaseModel
+
+from kgraph.common.config import Settings
+from kgraph.common.models import Entity, Event, Evidence, FinancialFact, Relation
+
+from . import schema
+
+log = logging.getLogger(__name__)
+
+BATCH_SIZE = 2000
+LISTED_MARKETS = frozenset({"KOSPI", "KOSDAQ", "KONEX"})
+# kind -> kind 전용 레이블 (neo4j_mapping.md 1.1). 허용 목록 밖 문자열은 Cypher에 넣지 않는다.
+KIND_LABEL = {
+    "ORG": "Organization",
+    "PERSON": "Person",
+    "GROUP": "BusinessGroup",
+    "ANONYMOUS": "AnonymousCounterparty",
+}
+REL_TYPES = ("HOLDS_SHARES", "MEMBER_OF_GROUP", "GUARANTEES", "CREDIT_ENHANCEMENT", "SUPPLIES_TO")
+SHARE_CLASSES = frozenset({"COMMON", "PREFERRED", "OTHER"})
+HOLDER_ROLES = frozenset({"LARGEST_SHAREHOLDER", "RELATED_PARTY"})
+MAX_REJECT_EXAMPLES = 5
+
+T = TypeVar("T")
+
+
+class LoadStats(BaseModel):
+    inserted: int = 0
+    updated: int = 0
+    rejected: int = 0
+    reject_reasons: dict[str, int] = {}
+    reject_examples: dict[str, list[str]] = {}   # 사유별 앞 5건의 id (진단용, 인터페이스 추가 필드)
+
+
+class ValidToStats(BaseModel):
+    closed: int = 0       # 새로 값이 정해졌거나 값이 바뀐 수
+    opened: int = 0       # 이전 값이 지워진 수
+    unchanged: int = 0
+
+
+class _Rejects:
+    def __init__(self) -> None:
+        self.reasons: Counter[str] = Counter()
+        self.examples: dict[str, list[str]] = defaultdict(list)
+
+    def add(self, reason: str, ident: str) -> None:
+        self.reasons[reason] += 1
+        if len(self.examples[reason]) < MAX_REJECT_EXAMPLES:
+            self.examples[reason].append(ident)
+
+    @property
+    def total(self) -> int:
+        return sum(self.reasons.values())
+
+    def stats(self, inserted: int, updated: int) -> LoadStats:
+        return LoadStats(inserted=inserted, updated=updated, rejected=self.total,
+                         reject_reasons=dict(self.reasons), reject_examples=dict(self.examples))
+
+
+def _batches(items: Iterable[T], size: int = BATCH_SIZE) -> Iterator[list[T]]:
+    buf: list[T] = []
+    for it in items:
+        buf.append(it)
+        if len(buf) >= size:
+            yield buf
+            buf = []
+    if buf:
+        yield buf
+
+
+def _native_date(v: Any) -> date | None:
+    if v is None:
+        return None
+    return v.to_native() if hasattr(v, "to_native") else v
+
+
+def _to_int(v: Any) -> int:
+    """정수로 변환. 불가능하면 ValueError."""
+    if isinstance(v, bool):
+        raise ValueError("bool")
+    if isinstance(v, int):
+        return v
+    if isinstance(v, float):
+        if v.is_integer():
+            return int(v)
+        raise ValueError("non-integral float")
+    if isinstance(v, str):
+        return int(v.replace(",", "").strip())
+    raise ValueError(type(v).__name__)
+
+
+class GraphLoader:
+    def __init__(self, settings: Settings, driver: Driver | None = None, database: str | None = None):
+        settings.require("neo4j_uri", "neo4j_user", "neo4j_password")
+        self._owns_driver = driver is None
+        if driver is None:
+            driver = GraphDatabase.driver(
+                settings.neo4j_uri,
+                auth=(settings.neo4j_user, settings.neo4j_password.get_secret_value()),  # type: ignore[union-attr]
+            )
+        self._driver = driver
+        self._database = database
+
+    # ------------------------------------------------------------------ 공통
+    def close(self) -> None:
+        if self._owns_driver:
+            self._driver.close()
+
+    def __enter__(self) -> "GraphLoader":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+    def _session(self):  # noqa: ANN202
+        return self._driver.session(database=self._database) if self._database else self._driver.session()
+
+    def _run(self, query: str, **params: Any) -> list[dict[str, Any]]:
+        with self._session() as s:
+            return [r.data() for r in s.run(query, **params)]
+
+    def _existing(self, query: str, ids: list[str]) -> set[str]:
+        if not ids:
+            return set()
+        return {r["id"] for r in self._run(query, ids=ids)}
+
+    # ------------------------------------------------------------------ 스키마
+    def _fulltext_analyzer(self) -> str:
+        names = {r["name"] for r in self._run("CALL db.index.fulltext.listAvailableAnalyzers() YIELD analyzer RETURN analyzer AS name")}
+        if schema.FULLTEXT_ANALYZER in names:
+            return schema.FULLTEXT_ANALYZER
+        log.warning("fulltext 분석기 %s 미지원 -> %s 대체(부분일치는 CONTAINS 사용)",
+                    schema.FULLTEXT_ANALYZER, schema.FULLTEXT_FALLBACK_ANALYZER)
+        return schema.FULLTEXT_FALLBACK_ANALYZER
+
+    def ensure_schema(self, include_m2: bool = False) -> None:
+        """neo4j_mapping.md 4장 DDL 실행(IF NOT EXISTS, 재실행 안전). 전문검색은 cjk 불가 시 대체 분석기."""
+        stmts = [*schema.NODE_CONSTRAINT_DDL, *schema.NODE_INDEX_DDL, schema.fulltext_ddl(self._fulltext_analyzer()),
+                 *schema.RELATION_DDL, *schema.RELATION_UNIQUE_DDL]
+        if include_m2:
+            stmts += schema.RELATION_M2_DDL
+        with self._session() as s:
+            for stmt in stmts:
+                s.run(stmt).consume()
+            s.run("CALL db.awaitIndexes(300)").consume()
+
+    def resample_indexes(self) -> None:
+        """대량 적재 후 인덱스 통계 갱신(D-56 대안). 실패해도 적재 결과에는 영향 없음."""
+        try:
+            self._run("CALL db.resampleOutdatedIndexes()")
+        except Exception as e:  # noqa: BLE001
+            log.warning("resampleOutdatedIndexes 실패: %s", type(e).__name__)
+
+    # ------------------------------------------------------------------ 엔터티
+    @staticmethod
+    def entity_props(e: Entity) -> dict[str, Any]:
+        search_text = " ".join(p for p in [e.name_ko, e.name_en, *e.aliases] if p)
+        return {
+            "kind": e.kind,
+            "name_ko": e.name_ko,
+            "name_en": e.name_en,
+            "aliases": list(e.aliases),
+            "search_text": search_text,
+            "stock_code": e.stock_code,
+            "market": e.market,
+            "induty_code": e.induty_code,
+            "ksic_div2": e.induty_code[:2] if e.induty_code else None,
+            "corp_reg_no": e.corp_reg_no,
+            "biz_reg_no": e.biz_reg_no,
+            "is_resolved": e.is_resolved,
+            "evidence_ids": list(e.evidence_ids),
+        }
+
+    def load_entities(self, items: Iterable[Entity]) -> LoadStats:
+        rej = _Rejects()
+        inserted = updated = 0
+        for batch in _batches(items):
+            rows: dict[str, Entity] = {}
+            for e in batch:
+                if not e.entity_id or not e.entity_id.strip():
+                    rej.add("empty_entity_id", repr(e.name_ko))
+                    continue
+                if e.kind not in KIND_LABEL:
+                    rej.add("unknown_kind", e.entity_id)
+                    continue
+                if not e.name_ko or not e.name_ko.strip():
+                    rej.add("empty_name", e.entity_id)
+                    continue
+                rows[e.entity_id] = e  # 같은 배치 중복은 뒤의 것이 이김
+            existing = self._existing(
+                "MATCH (n:Entity) WHERE n.entity_id IN $ids RETURN n.entity_id AS id", list(rows))
+            inserted += len(rows) - len(existing)
+            updated += len(existing)
+            # (kind, listed)별로 레이블 질의를 나눈다. 레이블 문자열은 허용 목록에서만 온다.
+            groups: dict[tuple[str, bool], list[dict[str, Any]]] = defaultdict(list)
+            for e in rows.values():
+                groups[(e.kind, e.kind == "ORG" and e.market in LISTED_MARKETS)].append(
+                    {"entity_id": e.entity_id, "props": self.entity_props(e)})
+            for (kind, listed), grp in groups.items():
+                label = KIND_LABEL[kind]
+                other = ", ".join(f"n:{lb}" for k, lb in KIND_LABEL.items() if k != kind)
+                listed_clause = "SET n:Listed" if listed else "REMOVE n:Listed"
+                self._run(
+                    "UNWIND $rows AS row "
+                    "MERGE (n:Entity {entity_id: row.entity_id}) "
+                    "SET n += row.props "
+                    f"SET n:{label} "
+                    f"REMOVE {other} "
+                    f"{listed_clause}",
+                    rows=grp,
+                )
+        return rej.stats(inserted, updated)
+
+    # ------------------------------------------------------------------ 근거
+    def load_evidence(self, items: Iterable[Evidence]) -> LoadStats:
+        rej = _Rejects()
+        inserted = updated = 0
+        for batch in _batches(items):
+            rows: dict[str, dict[str, Any]] = {}
+            for ev in batch:
+                if not ev.evidence_id or not ev.evidence_id.strip():
+                    rej.add("empty_evidence_id", repr(ev.rcept_no))
+                    continue
+                props = ev.model_dump()  # rcept_dt 는 date -> Neo4j DATE, None 은 속성 제거
+                props.pop("evidence_id")
+                rows[ev.evidence_id] = {"evidence_id": ev.evidence_id, "props": props}
+            existing = self._existing(
+                "MATCH (n:Evidence) WHERE n.evidence_id IN $ids RETURN n.evidence_id AS id", list(rows))
+            inserted += len(rows) - len(existing)
+            updated += len(existing)
+            self._run(
+                "UNWIND $rows AS row MERGE (n:Evidence {evidence_id: row.evidence_id}) SET n += row.props",
+                rows=list(rows.values()),
+            )
+        return rej.stats(inserted, updated)
+
+    # ------------------------------------------------------------------ 관계
+    @staticmethod
+    def relation_props(r: Relation) -> dict[str, Any]:
+        """Relation.props -> Neo4j 속성(이름·타입 변환). 부적합하면 ValueError(메시지 = 거부 사유 코드)."""
+        src = dict(r.props or {})
+        src.pop("is_related_party", None)  # v0.2에서 삭제됨(holder_role로 대체)
+        out: dict[str, Any] = {}
+        if r.rel_type == "HOLDS_SHARES":
+            out = {k: None for k in ("share_ratio", "share_count", "book_value_krw", "acquisition_purpose",
+                                     "share_class", "holder_role", "holder_relation_raw")}
+            if "shares" in src:   # CR-07
+                if "share_count" in src and src["share_count"] != src["shares"] and src["share_count"] is not None:
+                    raise ValueError("invalid_props")
+                src["share_count"] = src.pop("shares")
+            try:
+                if src.get("share_ratio") is not None:
+                    ratio = float(src.pop("share_ratio"))
+                    if not 0 <= ratio <= 100:
+                        raise ValueError("invalid_share_ratio")
+                    out["share_ratio"] = ratio
+                for k in ("share_count", "book_value_krw"):
+                    if src.get(k) is not None:
+                        out[k] = _to_int(src.pop(k))
+            except (TypeError, ValueError) as e:
+                raise ValueError(str(e) if str(e) == "invalid_share_ratio" else "invalid_props") from e
+            if src.get("share_class") is not None and src["share_class"] not in SHARE_CLASSES:
+                raise ValueError("invalid_props")
+            if src.get("holder_role") is not None and src["holder_role"] not in HOLDER_ROLES:
+                raise ValueError("invalid_props")
+        for k, v in src.items():
+            if k in ("share_ratio", "share_count", "book_value_krw") and r.rel_type == "HOLDS_SHARES" and v is None:
+                continue
+            if isinstance(v, str) and k.endswith("_date"):  # M2: start_date/end_date -> DATE
+                try:
+                    v = date.fromisoformat(v)
+                except ValueError as e:
+                    raise ValueError("invalid_props") from e
+            out[k] = v
+        return out
+
+    def load_relations(self, items: Iterable[Relation]) -> LoadStats:
+        """evidence_ids가 비었거나 Evidence 노드·끝점 엔터티가 없으면 rejected. valid_to는 받지 않는다."""
+        rej = _Rejects()
+        inserted = updated = 0
+        for batch in _batches(items):
+            ev_ids = sorted({e for r in batch for e in r.evidence_ids})
+            ent_ids = sorted({x for r in batch for x in (r.src_id, r.dst_id)})
+            have_ev = self._existing(
+                "MATCH (n:Evidence) WHERE n.evidence_id IN $ids RETURN n.evidence_id AS id", ev_ids)
+            have_ent = self._existing(
+                "MATCH (n:Entity) WHERE n.entity_id IN $ids RETURN n.entity_id AS id", ent_ids)
+            by_type: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
+            for r in batch:
+                if not r.relation_id:
+                    rej.add("empty_relation_id", f"{r.src_id}->{r.dst_id}")
+                elif r.rel_type not in REL_TYPES:
+                    rej.add("unknown_rel_type", r.relation_id)
+                elif not r.evidence_ids:
+                    rej.add("no_evidence", r.relation_id)
+                elif any(e not in have_ev for e in r.evidence_ids):
+                    rej.add("evidence_not_found", r.relation_id)
+                elif r.src_id not in have_ent:
+                    rej.add("src_not_found", r.relation_id)
+                elif r.dst_id not in have_ent:
+                    rej.add("dst_not_found", r.relation_id)
+                else:
+                    try:
+                        props = self.relation_props(r)
+                    except ValueError as e:
+                        rej.add(str(e), r.relation_id)
+                        continue
+                    props.update(
+                        basis_date=r.basis_date, disclosed_at=r.disclosed_at, method=r.method,
+                        confidence=float(r.confidence), evidence_ids=list(r.evidence_ids),
+                    )
+                    by_type[r.rel_type][r.relation_id] = {
+                        "relation_id": r.relation_id, "src_id": r.src_id, "dst_id": r.dst_id, "props": props}
+            for rel_type, rows in by_type.items():
+                existing = self._existing(
+                    f"MATCH ()-[r:{rel_type}]->() WHERE r.relation_id IN $ids RETURN r.relation_id AS id", list(rows))
+                inserted += len(rows) - len(existing)
+                updated += len(existing)
+                self._run(
+                    "UNWIND $rows AS row "
+                    "MATCH (s:Entity {entity_id: row.src_id}), (t:Entity {entity_id: row.dst_id}) "
+                    f"MERGE (s)-[r:{rel_type} {{relation_id: row.relation_id}}]->(t) "
+                    "SET r += row.props",
+                    rows=list(rows.values()),
+                )
+        return rej.stats(inserted, updated)
+
+    # ------------------------------------------------------------------ valid_to (CR-03, neo4j_mapping 6장)
+    def compute_valid_to(self) -> ValidToStats:
+        """전체 관계의 valid_to 재계산(멱등).
+
+        범위 키 (filer_id, api_endpoint, rel_type)는 관계의 primary evidence(evidence_ids[0])에서 얻는다.
+        같은 범위 키에서 basis_date가 더 늦고 관계가 1개 이상 적재된 보고서(= 013 제외)가 있으면,
+        그중 basis_date가 가장 이른 보고서의 접수일(evidence.rcept_dt)이 valid_to. 없으면 valid_to 없음.
+        M1은 STRUCTURED_API 관계만 대상(그 외는 valid_to를 건드리지 않는다).
+        """
+        rows = self._run(
+            "MATCH (:Entity)-[r]->(:Entity) WHERE type(r) IN $types "
+            "OPTIONAL MATCH (e:Evidence {evidence_id: r.evidence_ids[0]}) "
+            "RETURN type(r) AS rel_type, r.relation_id AS rid, r.method AS method, r.basis_date AS basis_date, "
+            "r.valid_to AS valid_to, e.filer_id AS filer_id, e.api_endpoint AS api_endpoint, "
+            "e.rcept_dt AS rcept_dt, e.rcept_no AS rcept_no",
+            types=list(REL_TYPES),
+        )
+        # 범위 키별 {basis_date: 가장 이른 접수일}
+        reports: dict[tuple, dict[date, date]] = defaultdict(dict)
+        targets: list[tuple[str, str, tuple, date, date | None]] = []
+        for r in rows:
+            if r["method"] != "STRUCTURED_API":
+                continue
+            basis, rcept = _native_date(r["basis_date"]), _native_date(r["rcept_dt"])
+            if not (r["filer_id"] and r["api_endpoint"] and basis and rcept):
+                continue
+            key = (r["filer_id"], r["api_endpoint"], r["rel_type"])
+            cur = reports[key].get(basis)
+            reports[key][basis] = rcept if cur is None else min(cur, rcept)
+            targets.append((r["rel_type"], r["rid"], key, basis, _native_date(r["valid_to"])))
+
+        sorted_basis = {k: sorted(v) for k, v in reports.items()}
+        stats = ValidToStats()
+        set_rows: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        clear_rows: dict[str, list[str]] = defaultdict(list)
+        for rel_type, rid, key, basis, old in targets:
+            new = next((reports[key][b] for b in sorted_basis[key] if b > basis), None)
+            if new == old:
+                stats.unchanged += 1
+            elif new is None:
+                stats.opened += 1
+                clear_rows[rel_type].append(rid)
+            else:
+                stats.closed += 1
+                set_rows[rel_type].append({"rid": rid, "vt": new})
+        for rel_type, batch_rows in set_rows.items():
+            for b in _batches(batch_rows):
+                self._run(
+                    f"UNWIND $rows AS row MATCH ()-[r:{rel_type} {{relation_id: row.rid}}]->() SET r.valid_to = row.vt",
+                    rows=b)
+        for rel_type, rids in clear_rows.items():
+            for b in _batches(rids):
+                self._run(
+                    f"UNWIND $rids AS rid MATCH ()-[r:{rel_type} {{relation_id: rid}}]->() REMOVE r.valid_to",
+                    rids=b)
+        return stats
+
+    # ------------------------------------------------------------------ 이벤트·재무 (M2/M3 잠정 스키마)
+    def load_events(self, items: Iterable[Event]) -> LoadStats:
+        rej = _Rejects()
+        inserted = updated = 0
+        for batch in _batches(items):
+            have_ev = self._existing(
+                "MATCH (n:Evidence) WHERE n.evidence_id IN $ids RETURN n.evidence_id AS id",
+                sorted({e for ev in batch for e in ev.evidence_ids}))
+            have_ent = self._existing(
+                "MATCH (n:Entity) WHERE n.entity_id IN $ids RETURN n.entity_id AS id",
+                sorted({ev.entity_id for ev in batch}))
+            rows: dict[str, dict[str, Any]] = {}
+            for ev in batch:
+                if not ev.evidence_ids and ev.event_type != "USER_HYPOTHETICAL":
+                    rej.add("no_evidence", ev.event_id)
+                elif any(e not in have_ev for e in ev.evidence_ids):
+                    rej.add("evidence_not_found", ev.event_id)
+                elif ev.entity_id not in have_ent:
+                    rej.add("entity_not_found", ev.event_id)
+                else:
+                    props = ev.model_dump()
+                    props.pop("event_id")
+                    props.pop("entity_id")
+                    rows[ev.event_id] = {"event_id": ev.event_id, "entity_id": ev.entity_id, "props": props}
+            existing = self._existing(
+                "MATCH (n:Event) WHERE n.event_id IN $ids RETURN n.event_id AS id", list(rows))
+            inserted += len(rows) - len(existing)
+            updated += len(existing)
+            self._run(
+                "UNWIND $rows AS row MATCH (e:Entity {entity_id: row.entity_id}) "
+                "MERGE (n:Event {event_id: row.event_id}) SET n += row.props "
+                "MERGE (n)-[:EVENT_OF]->(e)",
+                rows=list(rows.values()),
+            )
+        return rej.stats(inserted, updated)
+
+    def load_financials(self, items: Iterable[FinancialFact]) -> LoadStats:
+        rej = _Rejects()
+        inserted = updated = 0
+        for batch in _batches(items):
+            have_ev = self._existing(
+                "MATCH (n:Evidence) WHERE n.evidence_id IN $ids RETURN n.evidence_id AS id",
+                sorted({e for f in batch for e in f.evidence_ids}))
+            have_ent = self._existing(
+                "MATCH (n:Entity) WHERE n.entity_id IN $ids RETURN n.entity_id AS id",
+                sorted({f.entity_id for f in batch}))
+            rows: dict[tuple, dict[str, Any]] = {}
+            for f in batch:
+                ident = f"{f.entity_id}/{f.fiscal_year}/{f.account}/{f.fs_div}"
+                if not f.evidence_ids:
+                    rej.add("no_evidence", ident)
+                elif any(e not in have_ev for e in f.evidence_ids):
+                    rej.add("evidence_not_found", ident)
+                elif f.entity_id not in have_ent:
+                    rej.add("entity_not_found", ident)
+                else:
+                    rows[(f.entity_id, f.fiscal_year, f.account, f.fs_div)] = {
+                        "entity_id": f.entity_id, "fiscal_year": f.fiscal_year, "account": f.account,
+                        "fs_div": f.fs_div,
+                        "props": {"value_krw": f.value_krw, "disclosed_at": f.disclosed_at,
+                                  "evidence_ids": list(f.evidence_ids)}}
+            existing = {
+                (r["e"], r["y"], r["a"], r["d"]) for r in self._run(
+                    "UNWIND $rows AS row MATCH (n:FinancialFact {entity_id: row.entity_id, fiscal_year: row.fiscal_year,"
+                    " account: row.account, fs_div: row.fs_div}) RETURN n.entity_id AS e, n.fiscal_year AS y,"
+                    " n.account AS a, n.fs_div AS d", rows=list(rows.values()))
+            }
+            inserted += len(rows) - len(existing)
+            updated += len(existing)
+            self._run(
+                "UNWIND $rows AS row MATCH (e:Entity {entity_id: row.entity_id}) "
+                "MERGE (n:FinancialFact {entity_id: row.entity_id, fiscal_year: row.fiscal_year,"
+                " account: row.account, fs_div: row.fs_div}) SET n += row.props "
+                "MERGE (n)-[:FACT_OF]->(e)",
+                rows=list(rows.values()),
+            )
+        return rej.stats(inserted, updated)
+
+    # ------------------------------------------------------------------ :Hub
+    def apply_hubs(self, hub_ids: Iterable[str]) -> dict[str, Any]:
+        """`:Hub` 레이블을 hub_ids의 엔터티에만 부여(나머지에서는 제거). 존재하지 않는 id는 missing으로 보고."""
+        ids = sorted(set(hub_ids))
+        self._run("MATCH (n:Hub) WHERE NOT n.entity_id IN $ids REMOVE n:Hub", ids=ids)
+        found = {r["id"] for r in self._run(
+            "MATCH (n:Entity) WHERE n.entity_id IN $ids SET n:Hub RETURN n.entity_id AS id", ids=ids)}
+        return {"hubs": len(found), "missing": sorted(set(ids) - found)}
+
+    # ------------------------------------------------------------------ coverage
+    def coverage(self) -> dict[str, Any]:
+        """F-22 `/meta/coverage`로 그대로 직렬화 가능한 dict(키는 모두 문자열, 값은 int)."""
+        def counts(query: str) -> dict[str, int]:
+            return {str(r["k"]): int(r["n"]) for r in self._run(query)}
+
+        by_market = counts("MATCH (n:Entity) RETURN coalesce(n.market, 'UNKNOWN') AS k, count(*) AS n")
+        by_kind = counts("MATCH (n:Entity) RETURN coalesce(n.kind, 'UNKNOWN') AS k, count(*) AS n")
+        by_type = counts("MATCH (:Entity)-[r]->(:Entity) RETURN type(r) AS k, count(*) AS n")
+        by_method = counts(
+            "MATCH (:Entity)-[r]->(:Entity) RETURN type(r) + '/' + coalesce(r.method, 'UNKNOWN') AS k, count(*) AS n")
+        by_year = counts("MATCH (:Entity)-[r]->(:Entity) RETURN toString(r.basis_date.year) AS k, count(*) AS n")
+        closed = counts("MATCH (:Entity)-[r]->(:Entity) RETURN CASE WHEN r.valid_to IS NULL THEN 'open' "
+                        "ELSE 'closed' END AS k, count(*) AS n")
+        singles = {
+            "listed_entities": "MATCH (n:Listed) RETURN count(n) AS n",
+            "hub_entities": "MATCH (n:Hub) RETURN count(n) AS n",
+            "evidence": "MATCH (n:Evidence) RETURN count(n) AS n",
+            "events": "MATCH (n:Event) RETURN count(n) AS n",
+            "financial_facts": "MATCH (n:FinancialFact) RETURN count(n) AS n",
+        }
+        extra = {k: int(self._run(q)[0]["n"]) for k, q in singles.items()}
+        return {
+            "entities": {"total": sum(by_market.values()), "by_market": by_market, "by_kind": by_kind,
+                         "listed": extra["listed_entities"], "hub": extra["hub_entities"]},
+            "relations": {"total": sum(by_type.values()), "by_type": by_type, "by_method": by_method,
+                          "by_year": by_year, "valid_to": closed},
+            "evidence": extra["evidence"],
+            "events": extra["events"],
+            "financial_facts": extra["financial_facts"],
+        }
+
+
+def load_hub_ids(path: Path) -> list[str]:
+    """`config/hub_nodes.yaml` 읽기. 형식: `hubs:` 아래 문자열(entity_id) 또는 {entity_id, name, note} 목록."""
+    import yaml  # noqa: PLC0415
+
+    path = Path(path)
+    if not path.exists():
+        return []
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    ids: list[str] = []
+    for item in data.get("hubs") or []:
+        ident = item.get("entity_id") if isinstance(item, dict) else item
+        if ident is None or not str(ident).strip():
+            raise ValueError(f"hub_nodes: entity_id 누락 항목 {item!r}")
+        ids.append(str(ident).strip())
+    return ids

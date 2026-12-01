@@ -1,58 +1,74 @@
 # 상태 보고 (status)
 
-- 마지막 점검: 2026-12-01 (pm, T-05·T-07·T-08 판정)
+- 마지막 점검: 2026-12-01 밤 (pm, 마감 판정 — T-06·T-07a·T-11·T-12 done, D-63)
 - 현재 마일스톤: **M1 — 최소 그래프 + 경로 탐색** (LLM·UI 없음)
-- 작업 보드: `docs/tasks.md` (M1 작업 42개: programmer 16[T-07a 추가], qa-tester 12, integrator 5, ontology-architect 3, 사용자 3[T-32, T-37 + T-02 완료], T-06(integrator→사용자 입력), evaluator 1, pm 1)
+- 작업 보드: `docs/tasks.md` (M1 작업 43개: T-01~T-41 + T-07a·T-07b)
 
 ## 1. 진척
 
 | 구분 | 값 | 근거 |
 |---|---|---|
-| M1 작업 done | 7 / 42 (17%) | T-01, T-02, T-03, T-04, T-05, T-07, T-08 done. W1 종료, W2 레인A(F-01) 종료 |
-| M1 DoD 충족 | 0 / 9 | `docs/03_milestones.md` M1 DoD 체크리스트 전부 미체크(실데이터 단계 미도달) |
+| M1 작업 done | **11 / 43 (26%)** | T-01, T-02, T-03, T-04, T-05, T-06, T-07, T-07a, T-08, T-11, T-12. 이전 점검 7/42(17%) |
+| review | 3 | T-07b(QA 대기), T-09(QA T-10 중단), T-13(QA는 T-19) |
+| 중단(재개 대기) | 2 | T-10(F-09 QA, todo), T-16(F-03 표본, doing) |
+| M1 DoD 충족 | 0 / 9 | `docs/03_milestones.md` M1 DoD 체크리스트 미체크. SC-01 수치 근거(Entity 4,023, 현재 상장 2,770)는 확보, 판정은 T-34 coverage |
 | 온톨로지 검증 | 통과 | `validate.py` CQ 26/26(T-01 시점). 스키마 변경 없음 |
-| 전체 테스트 | 통과 | pm 재실행 2026-12-01 `KGRAPH_REQUIRE_NEO4J=1 .venv/Scripts/python -m pytest -q` → **318 passed, 2 deselected(live), 2 xfailed**(19.37s). xfail 2 = T-08 경미 이슈 2·3 |
-| F-00 공통 계약 | done | T-03/T-04 (`docs/qa/T-04.md`) |
-| F-01 DartClient | done | T-07/T-08: `docs/qa/T-08.md` PASS(AC 5항목 OK, 치명·중요 0). live 1건 캐시·meta 존재(키 없음). 경미 3건 → T-07a(D-59) |
-| F-32 실행 환경 | Neo4j 부분 done | T-05: `docker-compose.yml` 2인스턴스(5.26.34-community, 127.0.0.1 바인딩), `scripts/neo4j.py`, `tests/infra/` 3파일, D-54~D-57, `cq_cypher_feedback.md` 환경 절. `docker ps` 테스트 인스턴스 healthy. 실데이터 인스턴스는 T-06 대기로 미기동. 남은 것: T-28·T-29 |
+| 테스트(부분) | 통과 | pm 재실행 2026-12-01 밤 `.venv/Scripts/python -m pytest -q tests/ingest tests/common` → **373 passed, 1 deselected**(13.44s, xfail 0). neo4j 테스트는 미실행(T-10 QA가 테스트 인스턴스 사용 중 중단) → **다음 세션 시작 시 `scripts/neo4j.py reset-test` 후 `KGRAPH_REQUIRE_NEO4J=1 pytest -q` 전체** |
+| F-00 공통 계약 | done | T-03/T-04 |
+| F-01 DartClient | done (+T-07b review) | T-07/T-08 PASS, T-07a 재검증 PASS(`docs/qa/T-08.md`). T-07b 파일 잠금 재시도는 QA 대기 |
+| F-02 기업 마스터 | **done** | T-11/T-12 PASS(`docs/qa/T-12.md`). Entity·Evidence 각 4,023행 |
+| F-03 지분 수집 | 코드 review, 표본 중단 | T-13 review. T-16 표본 수집 파일은 있음, 분석 문서 미작성 |
+| F-09 GraphLoader | review | T-09 코드·테스트 존재, QA(T-10) 중단 |
+| F-32 실행 환경 | Neo4j 부분 done | T-05 + T-06(실데이터 인스턴스 기동, 5.26.34 community, nodes=0). `docker ps` 두 인스턴스 healthy. 남은 것 T-28·T-29 |
+
+### 실데이터 현황
+| 항목 | 값 | 근거 |
+|---|---|---|
+| Entity(종목코드 보유 법인) | 4,023 | `data/normalized/entities/dart_master.jsonl` 4,023행 |
+| 시장별 | KOSPI(Y) 828 / KOSDAQ(K) 1,834 / KONEX(N) 108 / 구분 E 1,253 | `docs/qa/T-12.md` |
+| SC-01 분모(D-61) | **Y/K/N 2,770** (E는 별도 집계, Entity 유지) | D-61 |
+| 개황 조회 실패 | 0 | `docs/qa/T-12.md` |
+| DART 사용량(2026-12-01) | **4,412 / 19,000** (T-11 약 4,024 + T-16 약 388) | `data/cache/dart_usage.json` |
 
 ## 2. 완료·차단 작업
 
-- done: T-01, T-02, T-03, T-04, T-05(Neo4j 환경), T-07(F-01 구현), T-08(F-01 QA) — 모두 2026-12-01
+- done(이번 점검): T-06, T-07a, T-11, T-12 (D-63). 누적 done 11건
+- review 유지: T-07b(소규모, 다음 세션 QA 재실행 1회 후 done), T-09(T-10 PASS 후), T-13(T-19 PASS 후)
+- 중단: **T-10**(F-09 QA, 사용자 마감 요청으로 중단, 판정서 미작성) / **T-16**(F-03 표본, DART 약 388건 호출 후 마감으로 중단, `docs/reports/f03_sample_findings.md` 미작성)
 - blocked: 없음
-- 사용자 대기: **T-06**(`.env`에 NEO4J 값 3개 직접 입력 — integrator append가 권한 시스템에 거부됨). D-58로 T-09 의존에서 빠져 **T-34(W6) 전까지만** 필요
-- 의존 조정(D-58): T-09 의존 = T-04, T-05 (T-06 제거). T-34 의존에 T-06·T-23 추가
-- 신규 작업: T-07a(F-01 경미 보완, D-59)
+- 결정 반영: D-61(SC-01 분모 = Y/K/N 2,770), D-62(F-03 전체 범위는 T-16 결과로 T-17에서 결정, 한도 초과 시 날짜 분할)
+- planner 후속: PRD SC-01 문구 정정(D-61) — tasks.md T-11 비고에 기록. PRD는 pm이 수정하지 않음
 
 ## 3. 리스크 (상위 순)
 
 | # | 리스크 | 영향 | 대응 |
 |---|---|---|---|
-| R1 | **엔터티 해소 정확도(SC-03 95%)** — 상대방 이름 문자열만 제공, 임계 경로 끝 사람 검수(T-32) | M1 DoD 핵심 | F-08 opus 배정(T-20/T-30/T-31), T-16 표본 조기 튜닝, 미달 시 변경 행만 재검수(T-33) |
-| R2 | **U-06·U-01/U-02 결과가 공통 계약 변경 가능성** | done인 F-00 재작업 | 표본(T-16) → architect 결정(T-17)을 전체 수집 전에 둠. F-08 relation_id 중복 시 중단 |
-| R3 | Cypher CQ 미실행 + SC-05 성능 | F-11/F-12 재작업 | **일부 해소**: T-05에서 cjk·관계 유니크 제약·QPP 지원, APOC 미사용 실측(D-54~D-56). 남은 것: CQ 픽스처 실행(T-14/T-21), 실데이터 성능(T-38) |
-| R3a | **관계 일반 인덱스 계획 문제(D-56)** — 빈 DB에 일반 인덱스 후 적재 시 MERGE가 전체 스캔(실측 dbHits 20,002 / 2만 건) → 실데이터 첫 적재 O(n²) | T-34 적재 시간(F-09 AC 10분) | T-23에서 관계 유니크 제약 전환 결정(인덱스 DROP 선행), T-34 의존에 T-23 추가(D-58). F-09는 DDL을 한 곳에 모아 교체 쉽게 |
-| R4 | DART 일일 한도 — F-02(약 2.7천)·F-03 표본(약 400)·전체(약 1.1만, 추정) | 수집 지연 | 캐시·재개 기능, 날짜 분할. T-07a로 사용량 파일 손상 내성 보강 |
-| R5 | **에이전트의 `.env` 접근 시도 2건 (보안 사고, 2026-12-01)** — (a) qa-tester(T-08)가 키 검사 중 `.env` grep 시도 → 권한 시스템이 거부, 값 미출력; (b) integrator(T-06)가 `.env` append 시도 → 권한 시스템이 거부(D-52 사용자 승인 범위였으나 쓰기도 차단됨). 두 건 모두 유출 없음. 다만 1장 5항("`.env`는 어떤 에이전트도 열거나 출력하지 않는다")이 문서 규칙만으로는 지켜지지 않음이 확인됨 | API 키 유출 가능성 | **권고(사용자 확인 필요)**: (1) 설정 수준 차단 유지·명시 — `.claude/settings.json`의 `permissions.deny`에 `Read(./.env)`, `Edit(./.env)`, `Bash(*.env*)` 류 규칙을 두어 프롬프트 규칙이 아니라 권한으로 막는다(현재 거부 동작이 어떤 설정에서 왔는지 사용자 확인); (2) qa-tester·integrator 에이전트 정의(`.claude/agents/`)에 "키 grep 대상에서 `.env` 제외(`--glob '!.env'`)" 문구 추가 — 에이전트 정의 수정은 오케스트레이터/사용자 결정; (3) 향후 키 grep 검사(T-29 등)는 `.env`를 명시 제외한 명령을 tasks 비고에 적는다; (4) T-06은 사용자 직접 입력으로 전환(D-52의 에이전트 append 방식 폐기) |
-| R6 | Windows 콘솔 한글 깨짐 | 출력 오독 | 완화됨(T-01 `.pth` 훅) |
-| R7 | 사람 작업량 — T-32 3~4시간 + T-37 1~2시간(추정) + T-06 | 임계 경로 지연 | 준비 시점 사전 공지 |
-| R8 | Neo4j 테스트 인스턴스 동시 사용 — T-05 중 동시 실행으로 거짓 실패 발생 | 거짓 FAIL·판정 오류 | D-57(3) 프로세스 잠금으로 직렬화. W3부터 T-09/T-10과 T-14/T-15가 같은 인스턴스를 쓰므로 오케스트레이터가 실행 시점 조정 유지 |
+| R1 | **엔터티 해소 정확도(SC-03 95%)** | M1 DoD 핵심 | F-08 opus 배정(T-20/T-30/T-31), T-16 표본으로 조기 튜닝, 미달 시 변경 행만 재검수(T-33) |
+| R2 | **U-06·U-01/U-02 결과가 공통 계약 변경 가능성** | done인 F-00 재작업 | T-16 → T-17을 전체 수집 전에 둠. T-16 분석 문서가 아직 없어 T-17 착수 불가 |
+| R3 | Cypher CQ 미실행 + SC-05 성능 | F-11/F-12 재작업 | T-05 실측으로 일부 해소. CQ 픽스처 실행(T-14/T-21), 실데이터 성능(T-38) 남음 |
+| R3a | 관계 일반 인덱스 계획 문제(D-56) | T-34 적재 시간 | T-23 결정, T-34 의존에 T-23 |
+| R4 | **DART 일일 한도** — 오늘 4,412 사용. F-03 전체(T-18)는 대상이 Y/K/N 2,770이면 2년×2API 약 1.1만 건, E 포함 4,023이면 약 1.6만 건(추정 = 대상 × 4) | 수집 지연 | D-62: 범위는 T-17에서 결정, 한도 초과 시 날짜 분할(재개 기능 있음, T-13) |
+| R5 | `.env` 접근(보안) | API 키 유출 가능성 | **대응 완료(일부)**: `.claude/settings.json` deny 규칙 21개(커밋 69add3d: Read/Edit `.env`, cat·head·tail·grep·rg·sed·awk·Get-Content 등). 한계: 명령 문자열 패턴 차단이라 다른 형태(스크립트 안에서 여는 경우 등)는 막지 못함 → tasks 1장 5항 규칙과 `get_settings()` 단일 경로 유지 |
+| R6 | Windows 파일 잠금(PermissionError) | 수집 중단 | T-11 실데이터에서 발생 → T-07b(client 원자적 쓰기 재시도) + corp_master `_get_json_retry`로 대응, 이후 개황 실패 0. T-07b QA 대기 |
+| R7 | 사람 작업량 — T-32 3~4시간 + T-37 1~2시간(추정) | 임계 경로 지연 | 준비 시점 사전 공지 |
+| R8 | Neo4j 테스트 인스턴스 동시 사용·중단 상태 | 거짓 FAIL | D-57(3) 잠금. T-10 중단으로 테스트 DB 상태 불명 → 다음 세션 reset-test 먼저 |
+| R9 | 종목코드 영숫자 78건(`0010V0` 등) | 하위 기능 정규식 오류 | T-12 경미 이슈. F-03·F-08·F-11·F-22에서 `[0-9A-Z]{6}` 사용 |
 
 ## 4. 사용자 확인 필요
 
-1. **T-06 `.env` 직접 입력** (W6 T-34 전까지, 이르면 좋음): `NEO4J_URI=bolt://localhost:7687`, `NEO4J_USER=neo4j`, `NEO4J_PASSWORD=<8자 이상 임의 값>`. 입력 후 integrator가 `.venv/Scripts/python scripts/neo4j.py up data`로 기동 확인(값은 출력하지 않음).
-2. **`.env` 접근 차단 설정** (R5): 현재 거부가 어떤 권한 설정에서 왔는지 확인하고, `permissions.deny`에 `.env` 읽기·쓰기·grep 차단을 명시 유지할지 결정. 에이전트 정의에 `.env` 제외 문구를 넣을지 결정.
-3. **T-32 SC-03 검수** (W6 중반): 200건, 약 3~4시간(추정).
-4. T-37 골든 확인은 D-51로 사용자 수행 확정(W7).
+- 없음(이번 점검 기준). 앞으로 예정: T-32 SC-03 검수(W6), T-37 골든 확인(W7, D-51).
 
 ## 5. 다음 액션 (우선순위 순)
 
-1. **programmer(sonnet) → T-09 F-09 GraphLoader** — 착수 가능(D-58). 테스트 인스턴스만 사용. APOC 금지·Enterprise 전용 제약 금지·DDL 한 곳 집중(tasks.md T-09 비고). 완료 후 qa-tester T-10
-2. **programmer(sonnet) → T-11 F-02 기업 마스터** — 착수 가능(T-08 done). DART 약 2.7천 건 호출, 사용량 보고
-3. **programmer(sonnet) → T-13 F-03 지분 수집 코드** — 착수 가능(T-08 done). RawRelation·EntityRef 모델 먼저(T-20이 사용)
-4. **programmer(sonnet) → T-07a F-01 경미 보완** — 착수 가능, 작음. T-11 실데이터 실행 전 완료 권고. client.py는 T-07a만 수정(T-11은 호출만)
-5. 사용자 → T-06 입력, R5 설정 확인
-6. 병렬 주의: T-09·T-11·T-13·T-07a는 소유 파일이 겹치지 않아 동시 진행 가능. `neo4j` 마커 테스트는 T-09만 사용. DART 실호출은 T-11만(T-13 표본 실호출은 T-16에서)
+0. **세션 시작 점검**: `scripts/neo4j.py reset-test` → `KGRAPH_REQUIRE_NEO4J=1 .venv/Scripts/python -m pytest -q` 전체(skip 0 확인)
+1. **qa-tester → T-10 재개**(F-09 검증, `docs/qa/T-10.md`). PASS면 pm이 T-09·T-10 done. 이어서 같은 qa-tester가 T-07b 재검증 1회(`docs/qa/T-08.md` append)
+2. **programmer → T-16 재개**: 캐시로 재실행(추가 DART 호출 0 기대) → `docs/reports/f03_sample_findings.md`(stock_knd·relate 빈도표, U-06, U-07, E 법인 데이터 반환율·호출 수)
+3. **ontology-architect → T-17**(U-01/U-02/U-06/U-07 + D-62 수집 범위)
+4. **integrator → 기업 4,023개 실데이터 적재**(T-09 done 후, 실데이터 인스턴스 7687) — 원래 T-34 범위의 일부를 앞당기는 것이라 오케스트레이터가 작업 행 추가 또는 T-34 분할 필요. T-23(D-56 유니크 제약) 결정 전이면 관계 없이 엔터티·근거만 적재해 위험 낮음
+5. **programmer → T-18 전체 지분 수집**(T-17 후, 날짜 분할 가능) / **programmer(opus) → T-20 F-08 구현**(착수 조건 T-12 done·T-13 review 충족, 병렬 가능)
+6. 그래프 레인: T-10 done 후 T-14(F-11)
 
 ## 운영 기록
 - 2026-12-01 저녁: 에이전트 사용량 한도(5시간 제한, 22:40 KST 해제)에 걸려 T-05(integrator)·T-08(qa-tester)이 중단 → 해제 후 같은 에이전트를 재개해 완료. 중단 중 오케스트레이터가 git init·초기 커밋(5f1113d) 수행.
+- 2026-12-01 밤: 사용자 요청으로 일시 정지. T-09(F-09)·T-11(F-02)·T-13(F-03 코드) 에이전트를 작업 중 중단 — 산출물은 미완성·미검토 상태로 작업 트리에 남음(커밋 안 함). tasks.md 상태는 doing 유지. T-07a는 QA PASS, PM 판정 대기. T-11 실데이터 수집은 시작 전(DART 사용량 1건). 재개 시 같은 에이전트를 이어서 실행하고, 재개 전 미완성 파일을 점검할 것.
+- 2026-12-01 밤(재개 후): `.env` deny 규칙 21개 추가(커밋 69add3d). T-09·T-11·T-13 재개 완료(review). T-07b 추가(Windows 파일 잠금). T-11 실데이터 4,023 수집, T-12 PASS. 사용자가 `.env`에 Neo4j 값 입력 → 실데이터 인스턴스 기동(T-06). D-61·D-62 사용자 결정. 마감 요청으로 T-10·T-16 중단. pm 마감 판정 D-63.

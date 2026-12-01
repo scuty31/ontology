@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<result>
+  <list><corp_code>00900001</corp_code><corp_name>가상코스피</corp_name><corp_eng_name>Virtual Kospi</corp_eng_name><stock_code>900001</stock_code><modify_date>20260101</modify_date></list>
+  <list><corp_code>00900002</corp_code><corp_name>가상코스닥</corp_name><corp_eng_name>Virtual Kosdaq</corp_eng_name><stock_code>900002</stock_code><modify_date>20260102</modify_date></list>
+  <list><corp_code>00900003</corp_code><corp_name>가상코넥스</corp_name><corp_eng_name>Virtual Konex</corp_eng_name><stock_code>900003</stock_code><modify_date>20260103</modify_date></list>
+  <list><corp_code>00900004</corp_code><corp_name>가상기타</corp_name><corp_eng_name>Virtual Etc</corp_eng_name><stock_code>900004</stock_code><modify_date>20260104</modify_date></list>
+  <list><corp_code>00900005</corp_code><corp_name>가상비상장</corp_name><corp_eng_name>Virtual Private</corp_eng_name><stock_code> </stock_code><modify_date>20260105</modify_date></list>
+  <list><corp_code>00900006</corp_code><corp_name>가상개황없음</corp_name><corp_eng_name>Virtual Nodata</corp_eng_name><stock_code>900006</stock_code><modify_date>20260106</modify_date></list>
+  <list><corp_code>00900001</corp_code><corp_name>중복행</corp_name><corp_eng_name>Dup</corp_eng_name><stock_code>900001</stock_code><modify_date>20260107</modify_date></list>
+</result>
