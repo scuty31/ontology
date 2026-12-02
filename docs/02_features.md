@@ -1,6 +1,6 @@
 # 02. 기능 목록 (Features)
 
-- 문서 버전: **v0.2.2** (2026-12-02, planner — v0.2: 온톨로지 v0.1.0 변경 요청 CR-01~CR-09 반영 / v0.2.1: F-00 구현(T-03) 중 인터페이스 확인 요청 반영 / v0.2.2: 온톨로지 v0.1.1(T-17, D-66~D-71, CR-10) 반영. 변경 내역은 아래 "변경 이력")
+- 문서 버전: **v0.2.3** (2026-12-02, planner — v0.2: 온톨로지 v0.1.0 변경 요청 CR-01~CR-09 반영 / v0.2.1: F-00 구현(T-03) 중 인터페이스 확인 요청 반영 / v0.2.2: 온톨로지 v0.1.1(T-17, D-66~D-71, CR-10) 반영 / v0.2.3: 온톨로지 v0.1.2(T-17 추가, D-75~D-80, CR-11) 반영(T-17b). 변경 내역은 아래 "변경 이력")
 - 참조: `docs/01_prd.md` (시나리오, 성공 기준 SC-xx, Competency Questions CQ-xx), `docs/04_ontology_spec.md`(온톨로지 명세), `ontology/neo4j_mapping.md`(저장 매핑 — F-09/F-10/F-11/F-12 구현 기준)
 - 기술 스택은 **[제안]** 상태다(PRD Q1~Q3). 아래 시그니처는 제안 스택(Python 3.11 + FastAPI + Neo4j + React/TS)을 전제로 작성했으며, 스택이 바뀌면 planner가 이 문서를 개정한다.
 - 관계 유형 코드(`HOLDS_SHARES` 등)는 **기능 간 교환용 논리 코드**다. 온톨로지 클래스/프로퍼티 IRI와의 매핑은 ontology-architect가 `docs/04_ontology_spec.md`에서 정의하며, 프로그래머는 그 매핑을 따른다.
@@ -35,6 +35,7 @@
 | | | F-09 v0.1.1 DDL(관계 유니크 제약, D-71), 입력 내 relation_id 중복 거부, `source_row_count` 저장, 제약 위반 노출, props 예약 키 덮어쓰기 금지(T-09a, D-65) | F-09 |
 | | | F-02 `--listed-only` 의미, 종목코드 형식 `[0-9A-Z]{6}`(영숫자), SC-01 분모(D-61) | 0.4 `Entity.stock_code`, F-02 |
 | | | T-14 요청 수용(D-73): `GraphService.get_relation`·`get_industry_peers` 추가, PathEdge 시점 값은 props 유지 확정, 검색 후보 상한 1,000, min_confidence는 스냅샷 선택 후 적용 | F-11 |
+| v0.2.3 | 2026-12-02 | 온톨로지 v0.1.2 반영(T-17b, D-84): share_class는 타법인출자 행도 피출자명에 종류 표기가 있으면 채움(CR-01 좁힘, D-75) / 스냅샷 키에 출처 구분 `holder_role IS NOT NULL`(CR-11) / UNR·PER ID의 이름 인자 = F-08 정리명, 한 보고서 안 동명이인 개인 분리키(D-77·D-78, ID 공식 불변) / F-08 corpCode 이름표 후보(EXACT·ALIAS만, FUZZY는 master만)·`entities/dart_directory.jsonl`·`Resolution.candidate_source`·SC-03 주 수치(D-76), 합산 보완 2건(D-79) / F-09 입력 파일·coverage 이름표 줄 / F-03 전처리(ditto·column_shift·LARGEST fallback)·`largest_inferred_reports`(D-80). F-00 코드 변경 없음 | 0.4 `Entity.entity_id`·`Relation.props` 주석, 0.5, F-03, F-08, F-09, F-11, F-12, PRD SC-03 |
 
 ---
 
@@ -106,6 +107,15 @@ class Entity(BaseModel):
                                 # 익명 거래처(M2): "ANO:"+sha1(보고회사 corp_code+원문명)[:12]  (보고 회사별 고유, D-14) [v0.2, CR-06]
                                 # [v0.2.1, D-46] 이 절의 모든 해시 ID(UNR/PER/ANO/ev/rel/path)는 F-00 ids.py 함수로만 만든다.
                                 #   직접 sha1 조립 금지. 정규화명 = ids.normalize_corp_name(). 예외: F-00 픽스처(D-49)
+                                # [v0.2.3, D-77·D-78] UNR:/PER: 함수에 넘기는 **이름 인자** 규칙(공식은 불변, F-00 재작업 없음,
+                                #   `neo4j_mapping.md` 2.6). 이름 정리는 `kgraph.resolve.names.clean_name` 하나만 쓴다:
+                                #   - UNR: make_unresolved_id(clean_name(원문).main) — 각주·상태·주식 종류 꼬리표를 지운 정리명.
+                                #     같은 법인의 각주 변형("X(주) (주1)"/"(주2)")이 한 노드가 된다. 원문은 resolve_report.csv에 남김
+                                #   - PER: make_person_id(제출회사 corp_code, 이름키). 이름키 기본 = 정리명. 단 한 보고서(같은 evidence)
+                                #     안에서 같은 정리명 개인 행들의 (relate 비교 키, 각주 꼬리표) 조합이 2가지 이상이면
+                                #     행마다 이름키 = "정리명#relate키|각주"(각주 없으면 "|" 뒤 빈 문자열)로 나눈다. 조합이 1가지면 1명.
+                                #     각주 꼬리표에는 각주 표기만 넣는다(주식 종류·상태 표기 제외). name_ko는 구분자 없는 정리명
+                                #   - clean_name 규칙을 바꾸면 UNR:/PER: ID가 바뀐다 → 바꾸기 전 architect 통지, 실데이터 초기화·재적재
     kind: EntityKind
     name_ko: str
     name_en: str | None = None
@@ -164,7 +174,11 @@ class Relation(BaseModel):
         #   book_value_krw(int, 원) — [v0.2.2, D-69] 원 단위 확정, 환산 없음. 음수 공시값 실재(SHACL 경고, 위반 아님)
         #   source_row_count: int | None — [v0.2.2, CR-10, D-68] F-08이 같은 relation_id 입력 행 n개(≥2)를 합산했을 때만 n.
         #     1행 관계는 키 없음(None). Neo4j `source_row_count`, RDF `kg:sourceRowCount`. relation_id 공식은 불변
-        #   share_class: ShareClass | None   — 최대주주현황 행만 채움(필수). 타법인출자현황 행은 None(주식 종류 없음)
+        #   share_class: ShareClass | None   — 최대주주현황 행은 필수(stock_knd, F-03).
+        #     [v0.2.3, D-75] 타법인출자현황 행은 **피출자명에 주식 종류 표기가 있을 때만** F-08이 이름에서 떼어 채운다
+        #     ("X(보통주)", "X - 우선주", "X 보통주", "(1종종류주)", "(RCPS)", "(우1,2)", 상장 우선주 종목명 "삼성전자우" 등,
+        #     분류 `neo4j_mapping.md` 2.6-1). 표기가 없으면 None. (v0.2 CR-01의 "투자 행은 항상 None"을 좁힌 것)
+        #     relation_id 입력이므로 같은 피출자의 보통·우선 행은 서로 다른 관계가 된다(합산되지 않음)
         #   holder_role: HolderRole | None   — 최대주주현황 행만 채움. 최대주주 본인=LARGEST_SHAREHOLDER, 그 외=RELATED_PARTY
         #   holder_relation_raw: str | None  — 최대주주현황 `relate` 원문(예: "본인", "특수관계인")
         #   (v0.1의 is_related_party는 삭제. holder_role == "RELATED_PARTY"로 대체)
@@ -254,9 +268,11 @@ class ImpactResult(BaseModel):
 ### 0.5 `as_of` 의미 (모든 질의 기능 공통)
 
 - **가시성**: 관계 r은 `r.disclosed_at <= as_of` 이고 `(r.valid_to is None or r.valid_to > as_of)` 일 때 "보인다".
-- **스냅샷 선택** [v0.2, CR-04]: 같은 `(rel_type, src_id, dst_id, share_class)`(share_class 없으면 `"UNSPECIFIED"`로 묶음)에 보이는 관계가 여러 개면 1개만 쓴다. 정렬: `basis_date` 내림차순 → `disclosed_at` 내림차순 → `confidence` 내림차순 → `relation_id` 오름차순(결정론, 0.3-5)의 첫 건. Cypher 패턴은 `neo4j_mapping.md` 5.2.
+- **스냅샷 선택** [v0.2, CR-04 / v0.2.3, CR-11]: 같은 `(rel_type, src_id, dst_id, share_class, 출처 구분)`(share_class 없으면 `"UNSPECIFIED"`로 묶음)에 보이는 관계가 여러 개면 1개만 쓴다. 정렬: `basis_date` 내림차순 → `disclosed_at` 내림차순 → `confidence` 내림차순 → `relation_id` 오름차순(결정론, 0.3-5)의 첫 건. Cypher 패턴은 `neo4j_mapping.md` 5.2.
+  - **출처 구분**(v0.2.3, CR-11, D-75) = `r.holder_role IS NOT NULL` — 최대주주현황 행이면 true, 타법인출자현황 행이면 false. 새 속성 없이 기존 속성으로 판정한다. 이유: 타법인출자 행도 이름 유래 share_class(예: COMMON)를 가질 수 있게 되어, 출처를 키에 넣지 않으면 같은 쌍의 상대 회사 최대주주현황 COMMON 행과 한 그룹이 되어 한쪽 주장이 숨는다. v0.2.2까지의 결과는 바뀌지 않는다(두 출처는 원래 UNSPECIFIED/COMMON으로 갈렸음).
   - 보통주·우선주는 별도 스냅샷으로 각각 남는다(합치지 않는다).
-  - 출처가 다른 같은 사실(예: A의 타법인출자현황 행 = share_class 없음, B의 최대주주현황 행 = COMMON)은 키가 달라 2행이 된다. 숨기지 않고 둘 다 반환하며, 합쳐 보여줄지는 표현 단계(F-11 호출자/UI)의 문제다(`04_ontology_spec.md` 6.3).
+  - 출처가 다른 같은 사실(예: A의 타법인출자현황 행 = share_class 없음 또는 이름 유래 COMMON, B의 최대주주현황 행 = COMMON)은 출처 구분이 달라 2행이 된다. 숨기지 않고 둘 다 반환하며, 합쳐 보여줄지는 표현 단계(F-11 호출자/UI)의 문제다(`04_ontology_spec.md` 6.3).
+  - 스냅샷 키를 쓰는 모든 구현(F-11 `_SNAPSHOT`, F-12 대표 경로 선택, CQ-01·CQ-08 cypher·rq)은 같은 5개 키를 쓴다.
 - **`valid_to` 계산** [v0.2, CR-03]: 수집·추출 단계는 `valid_to`를 채우지 않고, **F-09 적재기**가 계산한다. 규칙(`neo4j_mapping.md` 6장):
   - 범위 키 `(filer_id, api_endpoint, rel_type)` — 같은 회사가 같은 API로 낸 정기보고서의 연속 스냅샷.
   - 관계 r의 근거 보고서보다 `basis_date`가 늦고 **데이터가 1행 이상 있는** 보고서 N이 같은 범위 키로 적재되어 있으면, 그중 basis_date가 가장 이른 N의 접수일을 `r.valid_to`로 한다. N에 같은 (src, dst, share_class) 행이 다시 있든(대체) 없든(처분·해소) 같은 규칙.
@@ -460,14 +476,21 @@ class ImpactResult(BaseModel):
     - `share_class`: `stock_knd` 정규화(보통주·의결권 있는 주식 → COMMON, 우선주 → PREFERRED, 그 밖 → OTHER). 매핑 표는 `config/share_class_map.yaml`로 두고 실데이터 표본으로 확정(`04_ontology_spec.md` 11장 미확인 사항)
     - `holder_role`: `relate`가 최대주주 본인을 뜻하면 LARGEST_SHAREHOLDER, 그 외 RELATED_PARTY. 판정 규칙은 실데이터 `relate` 값 분포를 보고 확정해 `config/holder_role_map.yaml`로 둔다
     - `holder_relation_raw`: `relate` 원문 그대로
-    - 타법인출자현황 행은 세 키 모두 넣지 않는다(None)
+    - 타법인출자현황 행은 세 키 모두 넣지 않는다(None). [v0.2.3] 피출자명의 종류 표기 → share_class는 F-03이 아니라 F-08이 채운다(D-75)
   - [v0.2] 같은 주주의 보통주·우선주는 별도 RawRelation 2개(합치지 않음)
+  - [v0.2.3, D-80] **최대주주현황 원천 행 전처리**(`ontology/neo4j_mapping.md` 2.7, yaml 키 `ditto_marks`·`fallback_first_row_if_none` — yaml은 architect 확정본을 읽기만 한다). 같은 rcept_no 안, API 응답 순서 기준:
+    1. ditto 표기(`"`, `〃`, `//` 등 yaml 목록, 공백 제거 후 완전 일치): `nm`이 ditto → 앞 행의 `nm`·`relate`를 물려받음 / `stock_knd`가 ditto → 앞 행 원문 `stock_knd`로 분류 / `relate`만 ditto(nm은 다름) → 물려받지 않고 RELATED_PARTY(앞 행이 "본인"이어도). `holder_relation_raw`는 ditto 원문 그대로. 첫 행이 ditto면 원문대로 분류하고 리포트
+    2. 열 어긋남: `nm`(공백 제거)이 주식 종류 단어(`보통주`, `보통주식`, `우선주`, `우선주식`, `종류주식`)와 완전 일치하면 그 행은 관계로 만들지 않고 건너뜀(skip 사유 `column_shift`, 리포트)
+    3. LARGEST 0명 보고서 fallback: 매핑 표로 판정한 뒤 보고서에 LARGEST가 0명이면, 첫 행 주주(정규화 이름이 같은 행 전부)의 행별 지분율 최댓값이 보고서 안 최댓값과 같을 때만 그 주주를 LARGEST_SHAREHOLDER로 한다. 아니면 0명 그대로. fallback 행도 같은 값을 쓰고 별도 속성으로 구분하지 않는다(리포트 목록으로 추적)
 - **완료 조건**:
   - [ ] 응답 샘플(픽스처) 기반 파싱 테스트: 숫자·결측·합계 행 처리
   - [ ] 모든 RawRelation에 rcept_no·filer_id 포함 evidence
   - [ ] [v0.2] 최대주주현황 RawRelation 전부 share_class·holder_role 보유, 보통주·우선주 동시 보유 행이 2개로 유지되는 테스트
   - [ ] [v0.2] 실데이터 `stock_knd`·`relate` 값 빈도표 리포트(매핑 미적용 값 목록 포함)
   - [ ] [v0.2.2] 실행 리포트에 다음 3항목 포함(나오면 architect에 전달): (1) `share_class_map`·`holder_role_map` **매핑 미적용 값** 목록(D-66, D-67 — architect가 spec 부록 A/B 값만 추가), (2) **LARGEST_SHAREHOLDER 0명 보고서** 목록(보고서당 복수 LARGEST는 정상, D-67), (3) **정기 제출 기간(다음 해 2~4월) 밖 접수 보고서** 수·목록(rcept_no, corp_code, bsns_year, 접수일 — 정정본 추정, D-70·T-35 입력)
+  - [ ] [v0.2.3, D-80] 전처리 단위 테스트: ditto 3종(nm ditto → 앞 행 nm·relate 승계, stock_knd ditto → 앞 행 값, relate만 ditto → RELATED_PARTY), 첫 행 ditto, `column_shift` 건너뛰기, LARGEST fallback 적용/미적용(첫 행 ≠ 최대 지분이면 0명 유지), spec 부록 A.2·B.2 추가 값 분류
+  - [ ] [v0.2.3, D-80] 실행 리포트에 `largest_inferred_reports`(fallback 적용 보고서 목록: rcept_no, corp_code, 지정된 주주명)와 `reports_without_largest`(fallback 후에도 0명인 보고서)를 **둘 다** 기록, `column_shift` 건너뛴 행 수·보고서 목록 기록
+  - [ ] [v0.2.3, D-80] 원응답 캐시로 FY2025·FY2022 산출물 재생성 시 architect 재계산 수치 재현: LARGEST 0명 보고서 FY2025 2·FY2022 4, stock_knd 매핑 미적용 16·1행(다르면 차이 원인을 리포트에 기록). 재생성은 DART 호출 0(실행 전후 사용량 기록)
   - [ ] 실행 리포트: 대상 회사 수, 데이터 반환 회사 수, 013(데이터 없음) 회사 수, 오류 수 (SC-02 근거)
   - [ ] 한도 오류 시 중단 지점부터 재개 가능(진행 상태 파일)
 
@@ -544,24 +567,39 @@ class ImpactResult(BaseModel):
 ### F-08 엔터티 해소 (M1, Must, 난이도 상)
 
 - **설명**: `RawRelation`의 `EntityRef`(이름 문자열)를 `entity_id`로 바꾼다. 타법인출자현황은 상대 법인명만 주므로 이 기능의 정확도가 그래프 품질을 좌우한다(SC-03).
-- **규칙(우선순위 순)**: (1) corp_code 직접 제공 (2) 정규화명 완전 일치가 유일 (3) 별칭/구상호 일치 (4) 유사도(문자 n-gram) 임계값 이상이 유일하고 2위와 격차 충분 (5) 실패 → `UNR:` 미해소 엔터티 생성. 개인(kind_hint=PERSON)은 `PER:` 생성, 해소 시도 안 함. 해외 법인명(영문, "Co., Ltd." 등)은 해소를 시도하지 않고 `UNR:` 미해소 엔터티로 만든다. [v0.2] "해외 표시" 필드는 0.4 `Entity`에 없으며 M1 CQ에 필요하지 않아 **M2 검토**로 미룬다(3장 U-05). M1에서는 `resolve_report.csv`에 `foreign_like=Y` 열로만 기록한다. [v0.2.1, D-47] 법인 형태 처리((유)/유한회사/(재)/영문 "Co., Ltd." 등)가 매칭에 필요하면 F-08이 `resolve/` 안의 자체 매칭 키 함수로 확장한다(기본은 `ids.normalize_corp_name` 결과에 추가 규칙 적용). `ids.normalize_corp_name` 자체는 바꾸지 않는다(UNR: ID 안정성). `UNR:` ID는 항상 `ids.make_unresolved_id(원문명)`로 만든다.
+- **후보 집합** [v0.2.3, D-76]: (a) **master** = F-02 상장사 엔터티(`entities/dart_master.jsonl`), (b) **corpCode 이름표(DIRECTORY)** = DART corpCode 전체 목록(약 12만, 비상장 포함)을 F-02 `build_entities`로 만든 Entity(entity_id = corp_code, market = F-02 규칙대로 UNLISTED). 같은 corp_code면 master가 우선(이름표 이름은 master 엔터티의 추가 이름으로만 쓰임). 이름표 후보는 **EXACT·ALIAS(엄격 키·별칭·변형 키 완전 일치)로만** 매칭하고, **FUZZY는 master 후보에만** 쓴다(`FuzzyParams.pool` 기본 `"master"`; `"all"`로 바꾸려면 T-32 검수에서 DIRECTORY·FUZZY 정확도 근거 필요). 영문 전용 이름은 이름표·변형 키를 쓰지 않는다. 근거: 끝점 해소율 master만 9.2% → 이름표 포함 44.7%(T-20 표본), 이름표가 없으면 같은 비상장사가 표기마다 다른 UNR 노드로 갈라져 CQ-08·경로 질의가 끊긴다. 한계(문서화 필수): 이름표는 **현재 이름** 기준이라 FY2022 원문 이름을 이후 다른 회사가 쓰게 되었으면 오매칭될 수 있다(시점별 이름 이력은 M1 범위 밖).
+- **규칙(우선순위 순)**: (1) corp_code 직접 제공 (2) 정규화명 완전 일치가 유일 (3) 별칭/구상호 일치 (4) 유사도(편집거리, master 후보만) 임계값 이상이 유일하고 2위와 격차 충분 (5) 실패 → `UNR:` 미해소 엔터티 생성. [v0.2.3, D-76] (2)·(3)에서 같은 키의 후보가 2개 이상이면 법인 형태가 같은 후보가 1개면 그것 → 상장사가 정확히 1개면 그것 → 아니면 UNR(모호, 리포트에 후보 기록). (4)의 가드(키 길이 ≥ 6, 앞 2글자 일치, 숫자열 일치, 1·2위 격차 ≥ 0.05 — T-20 `FuzzyParams`)는 D-76 조건으로 확정. 개인(kind_hint=PERSON)은 `PER:` 생성, 해소 시도 안 함. 해외 법인명(영문, "Co., Ltd." 등)은 해소를 시도하지 않고 `UNR:` 미해소 엔터티로 만든다. [v0.2] "해외 표시" 필드는 0.4 `Entity`에 없으며 M1 CQ에 필요하지 않아 **M2 검토**로 미룬다(3장 U-05). M1에서는 `resolve_report.csv`에 `foreign_like=Y` 열로만 기록한다. [v0.2.1, D-47] 법인 형태 처리((유)/유한회사/(재)/영문 "Co., Ltd." 등)가 매칭에 필요하면 F-08이 `resolve/` 안의 자체 매칭 키 함수로 확장한다(기본은 `ids.normalize_corp_name` 결과에 추가 규칙 적용). `ids.normalize_corp_name` 자체는 바꾸지 않는다(UNR: ID 안정성). `UNR:` ID는 항상 `ids.make_unresolved_id(...)`로 만든다 — [v0.2.3, D-77] 인자는 원문명이 아니라 `clean_name(원문명).main`(정리명).
 - **인터페이스**:
   ```python
   class Resolver:
-      def __init__(self, entities: Iterable[Entity], alias_file: Path | None = None): ...
+      def __init__(self, entities: Iterable[Entity], alias_file: Path | None = None, *,
+                   directory: Iterable[Entity] | None = None,      # [v0.2.3, D-76] corpCode 이름표 Entity (None이면 master만)
+                   fuzzy: FuzzyParams | None = None): ...          # [v0.2.3] pool 기본 "master"
       def resolve(self, ref: EntityRef, context_corp_code: str | None = None) -> Resolution
   class Resolution(BaseModel):
       entity_id: str
       method: Literal["CORP_CODE", "EXACT", "ALIAS", "FUZZY", "UNRESOLVED", "PERSON"]
       score: float
       candidates: list[tuple[str, float]]   # 상위 3개
-  def resolve_relations(raw: Iterable[RawRelation], resolver: Resolver) -> tuple[list[Relation], list[Entity], list[Evidence]]
+      # (T-20 구현의 추가 필드 detail·foreign_like·name_clean·kind·share_class_hint는 기본값 있는 확장 필드로 유지)
+      candidate_source: Literal["MASTER", "DIRECTORY"] | None = None
+          # [v0.2.3, D-76·D-84] 선택된 entity_id의 출처. master에 있으면 MASTER, 이름표에만 있으면 DIRECTORY,
+          #   UNRESOLVED·PERSON이면 None. resolve_report.csv·SC-03 검수 시트에 같은 이름의 열로 기록
+  def resolve_relations(raw: Iterable[RawRelation], resolver: Resolver, *,
+                        log: ResolveLog | None = None, merge: MergeRule | None = DEFAULT_MERGE_RULE,
+                        share_class_from_name: bool = True      # [v0.2.3, D-75] 기본 켬(T-30부터). 끄는 옵션은 유지
+                        ) -> tuple[list[Relation], list[Entity], list[Evidence]]
   # CLI: python -m kgraph.resolve --in data/normalized/raw_relations --out data/normalized
+  #   [v0.2.3] 기본: 이름표 사용, --fuzzy-pool master, 피출자명 종류 → share_class 켬
+  #   끄는 옵션: --no-directory(master만 — SC-03 참고 수치용), --no-share-class-from-name
   ```
-  - 출력: `relations/*.jsonl`, 신규 `entities/unresolved.jsonl`, `resolve_report.csv`(이름, 결과, 방법, 점수, 후보)
+  - 출력: `relations/*.jsonl`, `evidence/*.jsonl`, 신규 `entities/unresolved.jsonl`(UNR:·PER:), [v0.2.3, D-76] **`entities/dart_directory.jsonl`**(이름표로 해소된 master 밖 법인만, entity_id = corp_code, market = UNLISTED, entity_id 오름차순), `resolve_report.csv`(이름, 결과, 방법, 점수, 후보, [v0.2.3] `candidate_source`), 합산·자기 루프·중복 리포트(`resolve_merged.csv`, `resolve_self_loops.csv`, `resolve_duplicates.csv`), 요약(`resolve_summary.json/.md` — 방법별·출처별 해소율)
+  - [v0.2.3, D-75] **피출자명 주식 종류 → share_class**: `share_class`가 없는 행(타법인출자현황)에서 `clean_name`이 떼어 낸 종류 표기를 `props.share_class`로 옮긴다(분류 `neo4j_mapping.md` 2.6-1). 표기 없으면 None. relation_id 입력에 들어가므로 이 옵션을 T-30 이후 바꾸면 실데이터 초기화·재적재
+  - [v0.2.3, D-77·D-78] **UNR:/PER: 이름 인자**: 0.4 `Entity.entity_id` 주석 그대로(UNR = 정리명, PER = 정리명 또는 동명이인 분리키). 분리·정리 규칙 적용 **후에** 아래 합산을 한다(`neo4j_mapping.md` 2.6-4)
   - 수작업 보정 파일 `config/alias_overrides.csv`(name_raw → entity_id) 지원
   - [v0.2, CR-02] `Relation.relation_id`는 해소된 src/dst로 `ids.make_relation_id(..., share_class=props.get("share_class"), ...)`를 호출해 만든다. `valid_to`는 채우지 않는다(F-09가 계산)
   - [v0.2.2, D-68] **같은 relation_id 입력 행 합산**: 끝점 해소 후 relation_id 입력 6개(rel_type, src_id, dst_id, basis_date, share_class 또는 "", primary evidence_id)가 같은 행 n개(≥2)를 1건으로 합친다. 필드별 규칙(shares·book_value_krw 합, share_ratio API별 규칙·상한 100, 원문 " / " 연결, holder_role LARGEST 우선, confidence 최솟값, `source_row_count`=n)은 **`ontology/neo4j_mapping.md` 2.5**를 그대로 따른다. `make_relation_id` 공식은 바꾸지 않는다
+    - [v0.2.3, D-79] 보완 2건: (a) 타법인출자현황에서 서로 다른 지분율의 합이 100을 넘으면 100으로 자르지 않고 **최댓값**(최대주주현황은 기존대로 100 상한), (b) API 응답의 모든 필드가 같은 원천 행은 **1번만** 센다(합산·`source_row_count`에 넣지 않음, 리포트 기록)
   - [v0.2.2] **자기 루프 제거**: 해소 결과 src_id == dst_id인 관계는 출력에서 빼고 `resolve_report`에 사유와 함께 기록한다
 - **완료 조건**:
   - [ ] 정규화·별칭·동명이인 케이스 단위 테스트
@@ -571,6 +609,11 @@ class ImpactResult(BaseModel):
   - [ ] [v0.2.2] 자기 루프(src_id == dst_id) 0건, 제거 건수·행이 리포트에 기록
   - [ ] 무작위 200건 검수용 시트 생성 스크립트 + 검수 결과 입력 시 정확도 계산 (SC-03)
   - [ ] 해소율(방법별 비율) 리포트
+  - [ ] [v0.2.3, D-76] 이름표: 이름표 후보는 EXACT·ALIAS로만 해소되고 FUZZY 결과의 entity_id는 전부 master 소속(`candidate_source` = MASTER)인 테스트, 동명 후보 tie-break(법인 형태 → 상장사 1개 → UNR) 테스트, 영문 전용 이름이 이름표로 해소되지 않는 테스트. `entities/dart_directory.jsonl`에 master ID 0건
+  - [ ] [v0.2.3, D-76] 해소율 리포트에 **출처별(MASTER/DIRECTORY) 건수·비율**. SC-03 해소율 주 수치 = 이름표 포함, 참고 수치 = `--no-directory`로 같은 입력을 해소한 결과(두 수치를 함께 보고). SC-03 검수 시트 200건에 `candidate_source` 열이 있고, DIRECTORY 해소분 비율이 전체 해소 결과의 비율과 맞게 들어감(층화 추출 또는 비율 차이 ±5%p 이내 확인 — 시트 머리에 두 비율 기록)
+  - [ ] [v0.2.3, D-75] 피출자명 종류: "롯데칠성음료 보통주"/"…우선주" 행이 COMMON·PREFERRED 2관계(합산 안 됨), 종류 표기 없는 타법인출자 행은 share_class 없음
+  - [ ] [v0.2.3, D-77·D-78] UNR 각주 변형 2개("X(주) (주1)"/"(주2)")가 같은 UNR: ID. 동명이인: 두산에너빌리티 박상현 2명·카카오 최용석 (주1)/(주2) 2명·코오롱글로벌 김종하 1명(합산, 리포트 "동명 구분 불가")·두산 박상현 1명 종류별 2관계(`neo4j_mapping.md` 2.6-3 표본)
+  - [ ] [v0.2.3, D-79] 합산 보완: 파라다이스호텔 부산 69.52/100 → 100, 북팔 93.92/71.43 → 93.92, 완전 중복 행(강윤근) 1회
 
 ### F-09 그래프 적재기 (M1, Must)
 
@@ -591,6 +634,7 @@ class ImpactResult(BaseModel):
   class ValidToStats(BaseModel): closed: int; opened: int; unchanged: int   # opened = 이전 값이 지워진 수
   # CLI: python -m kgraph.store.load --all   (순서: ensure_schema → entities → evidence → relations → compute_valid_to)
   ```
+  - [v0.2.3, D-76] **입력 파일**(`data/normalized/` 아래, M1): 엔터티 `entities/dart_master.jsonl`(F-02) + `entities/dart_directory.jsonl`(F-08, corpCode 이름표로 해소된 master 밖 법인, UNLISTED) + `entities/unresolved.jsonl`(F-08, UNR:·PER:), 근거 `evidence/*.jsonl`, 관계 `relations/*.jsonl`. 엔터티 파일은 관계보다 먼저 전부 적재한다 — `dart_directory.jsonl`이 빠지면 이름표로 해소된 끝점의 관계가 "존재하지 않는 엔터티"로 거부된다. 이름표 엔터티에 master에 없는 종목코드가 있으면(이론상 없음) UNLISTED로 두고 리포트
   - 관계는 relation_id 기준 MERGE (재적재 시 중복 없음). 패턴은 `neo4j_mapping.md` 4장 "적재 패턴"
   - Evidence는 `:Evidence` 노드로 저장하고 관계 속성 `evidence_ids`(LIST<STRING>)로 참조(D-23 확정)
   - [v0.2] **레이블 규칙**(`neo4j_mapping.md` 1.1): 모든 엔터티에 `:Entity`, kind별 `:Organization`/`:Person`(M2 `:BusinessGroup`/`:AnonymousCounterparty`), market ∈ {KOSPI, KOSDAQ, KONEX}인 ORG에 `:Listed` 추가. `config/hub_nodes.yaml` 노드에 `:Hub`(적재 후 별도 단계). 파생 속성 `search_text`(이름·영문명·별칭 결합), `ksic_div2`(`induty_code[:2]`)를 적재기가 계산
@@ -618,6 +662,8 @@ class ImpactResult(BaseModel):
   - [ ] [v0.2.2, T-09a] props에 `relation_id` 등 예약 키가 있는 관계 → 저장된 식별자 값이 바뀌지 않음(거부 집계)
   - [ ] 전체 실데이터(상장사 + 1개 연도 지분) 적재 10분 이내
   - [ ] `coverage()` 결과가 F-22 `/meta/coverage`로 노출 가능한 형태
+  - [ ] [v0.2.3, D-76] `coverage()`에 **이름표 엔터티 수를 별도 줄**(예: 키 `directory_entities` — `dart_directory.jsonl`에서 적재된 엔터티 수. 그래프에 출처 속성이 없으므로 센 방법(적재 시 파일 기준 집계 등)은 구현자가 정하고 리포트에 적는다. 새 노드 속성이 필요하면 architect 요청)로 보고. 시장별 집계에서는 UNLISTED에 포함되며, `:Listed` 레이블 0개. SC-01 수치(상장사 노드)는 이름표 적재 전후 같음
+  - [ ] [v0.2.3, D-76] `--all` 적재가 `dart_directory.jsonl`을 포함하고, 이 파일을 뺀 적재에서는 이름표 끝점 관계가 rejected(존재하지 않는 엔터티)로 집계되는 테스트(픽스처 규모)
 
 ### F-10 RDF 내보내기(FIBO 정렬) + SHACL 검증 (M2, Should)
 
@@ -663,11 +709,13 @@ class ImpactResult(BaseModel):
   - [v0.2] 질의 구현은 `ontology/neo4j_mapping.md` 5장과 `ontology/cq_queries/CQ-0N.cypher`(architect 작성, Neo4j 미실행 상태)를 출발점으로 한다. 실행해 보고 고친 부분은 architect에게 알린다.
   - [v0.2] `as_of=None`은 이 계층에서 `date.today()`로 바꾼 뒤 Cypher 파라미터 `$as_of`에 **항상 DATE로** 넘긴다(null·문자열 금지).
   - [v0.2, CR-04] `get_relations`는 가시성 필터 후 0.5절 스냅샷 선택(키에 share_class 포함, 최종 동률 relation_id 오름차순)을 적용해 반환한다. 평행 출처(키가 다른 같은 사실)는 둘 다 반환.
+  - [v0.2.3, CR-11] 스냅샷 그룹 키에 출처 구분 `r.holder_role IS NOT NULL`을 추가한다(0.5절, `neo4j_mapping.md` 5.2 — `service.py` `_SNAPSHOT`, T-14b).
   - [v0.2, CR-01] 반환 `PathEdge.props`의 HOLDS_SHARES 키는 0.4절 이름(`shares`, `share_class`, `holder_role`, `holder_relation_raw`)으로 되돌려 준다(저장명 `share_count` → `shares`). CQ-02 합계 지분율은 share_class=COMMON 행만 더한다.
 - **완료 조건**:
   - [ ] 0.5절 `as_of` 규칙 테스트(픽스처의 시점 다른 동일 관계로 검증)
   - [ ] [v0.2] 픽스처: 보통주·우선주 동시 보유 주주가 2행으로, 평행 출처가 2행으로, 처분 지분이 최신 as_of에서 0행으로 나오는 테스트
   - [ ] [v0.2] 스냅샷 동률(basis_date·disclosed_at·confidence 동일) 케이스에서 relation_id 오름차순 첫 건이 선택되는 테스트
+  - [ ] [v0.2.3, CR-11] 같은 쌍에 타법인출자현황 행(share_class = 이름 유래 COMMON, holder_role 없음)과 최대주주현황 행(COMMON)이 있으면 2행 모두 반환(validate.py 회귀 검사와 같은 케이스: CQ-01 라온홀딩스 2행 유지)
   - [ ] 종목코드("005930" 형식)와 이름 부분일치 검색 테스트
   - [ ] M1 CQ-01, 02, 06, 07, 08, 09가 이 API로 답 가능(F-28 골든 질의)
   - [ ] [v0.2.2, D-73] `get_relation`: 존재 ID → PathEdge(현재 as_of에 안 보이는 처분 지분 관계도 반환), 없는 ID → None
@@ -693,7 +741,7 @@ class ImpactResult(BaseModel):
   - 허브 노드(관계 수 상위, 예: 국민연금공단·대형 금융지주 등) 경유 폭발 방지: `config/hub_nodes.yaml`의 노드는 경로 중간 노드로 쓰지 않음(기본), 결과에 그 사실을 표시
   - [v0.2] **질의와 집계의 분리**(`neo4j_mapping.md` 5.3~5.4, `04_ontology_spec.md` 7장): Cypher는 **경로 단위 행**(노드열 + 엣지 목록)만 반환하고, 기업 단위 집계(최소 홉, 대표 경로 최대 3개, side 판정, 평행 관계 중 대표 엣지 선택)는 Python에서 한다. SPARQL(F-10 대조)과 같은 행 모양을 유지하기 위함
     - 경로의 모든 관계에 가시성 조건(0.5절), 중간 노드 개인 제외, 허브 제외(`$hub_ids` 또는 `:Hub`), 노드 중복 금지
-    - 평행 관계: 노드열만 필요한 경우 DISTINCT 노드열, 근거가 필요한 경우 엣지 수준 경로를 모두 받아 노드열별로 0.5절 스냅샷 규칙(+ confidence 곱 최대)으로 대표 경로 1개를 고르고 나머지 관계의 evidence_ids는 보조 근거로 붙일 수 있다
+    - 평행 관계: 노드열만 필요한 경우 DISTINCT 노드열, 근거가 필요한 경우 엣지 수준 경로를 모두 받아 노드열별로 0.5절 스냅샷 규칙(+ confidence 곱 최대, [v0.2.3, CR-11] 키에 출처 구분 포함 — F-11과 같은 키)으로 대표 경로 1개를 고르고 나머지 관계의 evidence_ids는 보조 근거로 붙일 수 있다
     - `max_hops`는 Cypher 파라미터로 받을 수 없으므로 Python에서 정수·상한(6) 검사 후 질의 문자열에 삽입
     - 성능 부족 시 QPP 패턴(`neo4j_mapping.md` 5.1)으로 교체 — 실측 후 결정
 - **완료 조건**:
