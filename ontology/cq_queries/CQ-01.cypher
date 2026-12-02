@@ -2,12 +2,12 @@
 // 상태: 미실행 (Neo4j 미기동, 문법·논리 검토만). 기대 결과: CQ-01.expected.json (컬럼은 snake_case로 대응)
 // 파라미터: $x (entity_id), $as_of (date, 필수 — 애플리케이션이 None을 오늘 날짜로 치환해 전달)
 // 규칙: 가시성 = disclosed_at <= $as_of AND (valid_to IS NULL OR valid_to > $as_of)
-//       스냅샷 = (피출자, 주식종류) 그룹마다 basis_date DESC, disclosed_at DESC, confidence DESC, relation_id ASC 첫 건
+//       스냅샷 = (피출자, 주식종류, 출처 구분[v0.1.2: holder_role 유무]) 그룹마다 basis_date DESC, disclosed_at DESC, confidence DESC, relation_id ASC 첫 건
 MATCH (x:Entity {entity_id: $x})-[r:HOLDS_SHARES]->(z:Entity)
 WHERE r.disclosed_at <= $as_of AND (r.valid_to IS NULL OR r.valid_to > $as_of)
-WITH z, coalesce(r.share_class, 'UNSPECIFIED') AS share_class, r
+WITH z, coalesce(r.share_class, 'UNSPECIFIED') AS share_class, r.holder_role IS NOT NULL AS from_holder_report, r
 ORDER BY r.basis_date DESC, r.disclosed_at DESC, r.confidence DESC, r.relation_id ASC
-WITH z, share_class, collect(r)[0] AS r
+WITH z, share_class, from_holder_report, collect(r)[0] AS r
 RETURN z.entity_id        AS investee_id,
        z.name_ko          AS investee_name,
        z.market           AS market,

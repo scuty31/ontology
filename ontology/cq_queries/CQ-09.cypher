@@ -11,4 +11,4 @@ RETURN peer.entity_id   AS peer_id,
        peer.market      AS market,
        peer.induty_code AS ksic_code,
        peer.ksic_div2   AS ksic_division
-ORDER BY peer_id
+ORDER BY peer_name, peer_id   // v0.1.2 (D-73): F-11 get_industry_peers와 같은 정렬(name_ko → entity_id)

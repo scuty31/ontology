@@ -161,11 +161,20 @@ negatives = [
         remove=[(EV_R3, KG.rceptDate, None)], add=[(EV_R3, KG.rceptDate, Literal("2026-03-17", datatype=XSD.date))])),
     ("최대주주현황 행인데 shareClass 없음", R_HY, mutate(remove=[(R_HY, KG.shareClass, None)])),
     ("범용 hasSource 직접 사용", R3, mutate(add=[(R3, KG.hasSource, URIRef(ENTITY_NS + "99990001"))])),
+    ("sourceRowCount 1 (v0.1.1)", R3, mutate(remove=[(R3, KG.sourceRowCount, None)],
+                                           add=[(R3, KG.sourceRowCount, Literal(1))])),
 ]
 for label, focus, g in negatives:
     ok, res = run_shacl(g)
     hit = [r for r in res if r["severity"] == SH.Violation and r["focus"] == focus]
     check((not ok) and bool(hit), f"{label} → 위반 검출" + (f" ({hit[0]['message'][:50]})" if hit else ""))
+
+# v0.1.1 (T-17): 음수 장부가액은 위반이 아니라 경고만 (실데이터 공시값 보존)
+ok_neg, res_neg = run_shacl(mutate(remove=[(R3, KG.bookValueKrw, None)],
+                                   add=[(R3, KG.bookValueKrw, Literal(-10043000000))]))
+viol_neg = [r for r in res_neg if r["severity"] == SH.Violation]
+warn_neg = [r for r in res_neg if r["severity"] == SH.Warning and r["focus"] == R3]
+check(ok_neg and not viol_neg and bool(warn_neg), "음수 장부가액 → 위반 없음, 경고만 (v0.1.1)")
 
 # ---------------------------------------------------------------------------
 # 5. CQ 질의
@@ -236,6 +245,18 @@ for ej in sorted((ROOT / "cq_queries").glob("CQ-*.expected.json")):
                 print(f"      + unexpected {r}")
             for r in sorted(exp - got, key=str):
                 print(f"      - missing    {r}")
+
+# v0.1.2 (D-75) 회귀: 타법인출자현황 행에 이름 유래 shareClass(COMMON)가 붙어도
+# 같은 쌍의 최대주주현황 행(COMMON)과 스냅샷 그룹이 섞이지 않아야 함(출처 구분 키) -> 라온홀딩스 최신 2행 유지
+R_OTR = URIRef(REL_NS + "0102202510000001")
+mg = Graph()
+for t in qg:
+    mg.add(t)
+mg.add((R_OTR, KG.shareClass, Literal("COMMON")))
+q01 = (ROOT / "cq_queries" / "CQ-01.rq").read_text(encoding="utf-8")
+ids = sorted(str(row.relationId) for row in mg.query(q01, initBindings=bind({"x": "99990001", "asOf": "2026-12-01"})))
+check(ids == ["rel:0102202510000001", "rel:0102202520000002"],
+      f"CQ-01 출처 구분 키: 타법인출자 COMMON + 최대주주현황 COMMON → 2행 유지 (got {ids})")
 
 print(f"\nCQ 케이스 {cq_pass}/{cq_total} 통과")
 print(f"전체 실패 {len(failures)}건")

@@ -1,5 +1,5 @@
 # =====================================================================
-# kgraph SHACL shapes v0.1.0
+# kgraph SHACL shapes v0.1.2 (v0.1.1과 내용 동일)
 # 대상: F-10 RDF 내보내기 결과, ontology/examples.ttl
 # 검증 시 데이터 그래프에 ontology/kgraph.ttl을 직접 합친 뒤 검증한다(코드 개념 kg:isListedMarket, rdfs:subClassOf* 사용).
 # pyshacl의 ont_graph 옵션은 inference="none"일 때 섞이지 않으므로 쓰지 말 것.
@@ -234,7 +234,12 @@ kgs:ShareholdingRelationShape a sh:NodeShape ;
         sh:minInclusive 0 ; sh:maxInclusive 100 ;
         sh:message "지분율은 0~100(%) decimal" ] ;
     sh:property [ sh:path kg:shareCount ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
-    sh:property [ sh:path kg:bookValueKrw ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    # v0.1.1 (T-17): 실데이터에 음수 장부가액 공시가 있음(1건) → 하한은 경고로만
+    sh:property [ sh:path kg:bookValueKrw ; sh:maxCount 1 ; sh:datatype xsd:integer ] ;
+    sh:property [ sh:path kg:bookValueKrw ; sh:minInclusive 0 ; sh:severity sh:Warning ;
+        sh:message "음수 장부가액(공시 원문 값). 오류 아님, 확인용" ] ;
+    sh:property [ sh:path kg:sourceRowCount ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 2 ;
+        sh:message "sourceRowCount는 2 이상 정수(1행 관계에는 두지 않음)" ] ;
     sh:property [ sh:path kg:acquisitionPurpose ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
     sh:property [ sh:path kg:shareClass ; sh:maxCount 1 ; sh:in ( "COMMON" "PREFERRED" "OTHER" ) ] ;
     sh:property [ sh:path kg:holderRole ; sh:maxCount 1 ; sh:in ( "LARGEST_SHAREHOLDER" "RELATED_PARTY" ) ] ;

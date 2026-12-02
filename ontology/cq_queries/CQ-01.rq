@@ -6,6 +6,8 @@ PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 #  - 가시성(0.5절): disclosedAt <= asOf 이고 (validTo 없음 또는 validTo > asOf)
 #  - 스냅샷(0.5절 + 변경 요청): 같은 (X, 피출자, 주식종류) 중 basisDate 최신 > disclosedAt 최신 > confidence 높음 > relationId 사전순 1건
 #    주식종류가 없는 행(타법인출자현황)은 "UNSPECIFIED"로 묶는다.
+#    v0.1.2 (D-75): 키에 출처 구분(holderRole 유무) 추가 — 타법인출자현황 행에 이름 유래 shareClass가 있어도
+#    상대 회사 최대주주현황 행(같은 shareClass)과 한 그룹으로 섞이지 않는다(평행 출처 유지, 6.3).
 SELECT ?investeeId ?investeeName ?market ?shareClass ?shareRatio ?shareCount ?bookValueKrw ?basisDate ?relationId
 WHERE {
     ?r kg:shareholder ?x ; kg:investee ?z ;
@@ -21,6 +23,8 @@ WHERE {
         FILTER NOT EXISTS { ?r2 kg:validTo ?vt2 . FILTER(?vt2 <= ?asOf) }
         OPTIONAL { ?r2 kg:shareClass ?sc2 }
         FILTER(COALESCE(?sc2, "UNSPECIFIED") = ?shareClass)
+        # v0.1.2 (D-75): 출처 구분 = holderRole 유무(최대주주현황 행 vs 타법인출자현황 행)도 키에 포함
+        FILTER(EXISTS { ?r2 kg:holderRole ?hr2 } = EXISTS { ?r kg:holderRole ?hr1 })
         FILTER(?b2 > ?basisDate
             || (?b2 = ?basisDate && (?d2 > ?d
             || (?d2 = ?d && (?c2 > ?conf

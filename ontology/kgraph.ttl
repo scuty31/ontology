@@ -1,5 +1,5 @@
 # =====================================================================
-# kgraph ontology (TBox) v0.1.0
+# kgraph ontology (TBox) v0.1.2
 # 한국 기업 관계 그래프 온톨로지 - 스키마 원본 (single source of truth)
 # 소유자: ontology-architect. 프로그래머는 직접 수정하지 않는다(변경 요청은 docs/04_ontology_spec.md 참조).
 #
@@ -48,12 +48,13 @@
 # ---------------------------------------------------------------------
 <https://w3id.org/kgraph/ontology/>
     a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/kgraph/ontology/0.1.0/> ;
-    owl:versionInfo "0.1.0" ;
+    owl:versionIRI <https://w3id.org/kgraph/ontology/0.1.2/> ;
+    owl:versionInfo "0.1.2" ;
+    owl:priorVersion <https://w3id.org/kgraph/ontology/0.1.1/> ;
     dcterms:title "kgraph - Korean corporate relationship ontology"@en , "kgraph - 한국 기업 관계 온톨로지"@ko ;
     dcterms:description "DART 공시 기반 기업 간 지분·계열·보증·거래 관계와 근거(provenance)를 표현하는 온톨로지. FIBO master_2026Q3에 정렬."@ko ;
     dcterms:created "2026-12-01"^^xsd:date ;
-    dcterms:modified "2026-12-01"^^xsd:date ;
+    dcterms:modified "2026-12-02"^^xsd:date ;
     rdfs:comment "FIBO alignment target: EDM Council FIBO release master_2026Q3 (published 2026-10-20). FIBO is referenced, not imported."@en ;
     rdfs:seeAlso <https://github.com/edmcouncil/fibo/releases/tag/master_2026Q3> .
 
@@ -341,7 +342,7 @@ kg:investee a owl:ObjectProperty , owl:FunctionalProperty ;
 kg:shareRatio a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:domain kg:ShareholdingRelation ; rdfs:range xsd:decimal ;
     rdfs:label "share ratio (%)"@en , "지분율(%)"@ko ;
-    skos:definition "기말 지분율, 퍼센트 단위 0~100 (trmend_blce_qota_rt / trmend_posesn_stock_qota_rt)."@ko ;
+    skos:definition "기말 지분율, 퍼센트 단위 0~100 (trmend_blce_qota_rt / trmend_posesn_stock_qota_rt). 여러 원천 행을 합친 관계(kg:sourceRowCount 있음)는 04_ontology_spec.md 13.3 합산 규칙으로 계산한 값."@ko ;
     kg:milestone "M1" .
 
 kg:shareCount a owl:DatatypeProperty , owl:FunctionalProperty ;
@@ -353,7 +354,7 @@ kg:shareCount a owl:DatatypeProperty , owl:FunctionalProperty ;
 kg:bookValueKrw a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:domain kg:ShareholdingRelation ; rdfs:range xsd:integer ;
     rdfs:label "book value (KRW)"@en , "장부가액(원)"@ko ;
-    skos:definition "기말 장부가액, 원 단위로 정규화한 값(trmend_blce_acntbk_amount). 타법인출자현황에서만 존재."@ko ;
+    skos:definition "기말 장부가액, 원(KRW) 단위. trmend_blce_acntbk_amount 공시 값 그대로(T-17 U-07: 실데이터로 원 단위 확인, 환산 없음). 타법인출자현황에서만 존재. 음수 공시값도 보존(SHACL 경고)."@ko ;
     kg:milestone "M1" .
 
 kg:acquisitionPurpose a owl:DatatypeProperty , owl:FunctionalProperty ;
@@ -362,16 +363,22 @@ kg:acquisitionPurpose a owl:DatatypeProperty , owl:FunctionalProperty ;
     skos:definition "공시 원문 출자 목적(invstmnt_purps, 예: 경영참여, 단순투자)."@ko ;
     kg:milestone "M1" .
 
+kg:sourceRowCount a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:ShareholdingRelation ; rdfs:range xsd:integer ;
+    rdfs:label "source row count"@en , "원천 행 수"@ko ;
+    skos:definition "같은 근거(보고서·API) 안에서 relation_id 입력(rel_type, 보유자, 피출자, 기준일, 주식 종류, 근거)이 같은 원천 행 여러 개를 1건으로 합쳤을 때 합친 행 수(2 이상). 1행에서 온 관계에는 두지 않는다. 합산 규칙은 04_ontology_spec.md 13.3 (T-17, U-06)."@ko ;
+    kg:milestone "M1" .
+
 kg:shareClass a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:domain kg:ShareholdingRelation ; rdfs:range xsd:string ;
     rdfs:label "share class"@en , "주식 종류"@ko ;
-    skos:definition "COMMON(보통주) / PREFERRED(우선주) / OTHER. 최대주주현황(stock_knd)에서 채운다. 타법인출자현황은 주식 종류가 없어 비워 둔다. [0.4절 추가 요청]"@ko ;
+    skos:definition "COMMON(보통주) / PREFERRED(우선주) / OTHER. 최대주주현황(stock_knd)에서 채운다(매핑 규칙은 04_ontology_spec.md 부록 A). 타법인출자현황 행은 피출자명에 주식 종류 표기(예: '롯데칠성음료 우선주', '(1종종류주)')가 있을 때만 그 값을 채우고(v0.1.2, D-75), 없으면 비워 둔다. [0.4절 추가 요청]"@ko ;
     kg:milestone "M1" .
 
 kg:holderRole a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:domain kg:ShareholdingRelation ; rdfs:range xsd:string ;
     rdfs:label "holder role"@en , "최대주주현황상 지위"@ko ;
-    skos:definition "최대주주현황 행에서만: LARGEST_SHAREHOLDER(최대주주 본인) / RELATED_PARTY(특수관계인). 타법인출자현황 행에는 없다. [0.4절 is_related_party 대체 요청]"@ko ;
+    skos:definition "최대주주현황 행에서만: LARGEST_SHAREHOLDER(최대주주 본인) / RELATED_PARTY(특수관계인). 타법인출자현황 행에는 없다. 한 보고서에 LARGEST_SHAREHOLDER가 여러 명일 수 있다(예: 법인 최대주주와 그 지배 개인이 모두 본인 표기). 판정 규칙은 04_ontology_spec.md 부록 B. [0.4절 is_related_party 대체 요청]"@ko ;
     kg:milestone "M1" .
 
 kg:holderRelationRaw a owl:DatatypeProperty , owl:FunctionalProperty ;

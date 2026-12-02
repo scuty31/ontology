@@ -13,4 +13,5 @@ WHERE {
     ?cp skos:notation ?ksicCode .
     ?peer kg:entityId ?peerId ; kg:nameKo ?peerName ; kg:market/skos:notation ?market .
 }
-ORDER BY ?peerId
+ORDER BY ?peerName ?peerId
+# v0.1.2 (D-73): F-11 get_industry_peers와 같은 정렬(name_ko → entity_id)

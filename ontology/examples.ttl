@@ -1,5 +1,5 @@
 # =====================================================================
-# kgraph 예시 인스턴스 v0.1.0 — 전부 가상 데이터
+# kgraph 예시 인스턴스 v0.1.2 (v0.1.1과 내용 동일) — 전부 가상 데이터
 #  - 기업명·개인명·고유번호(9999xxxx)·종목코드(X로 시작)·법인등록번호·접수번호(일련번호 99xxxx)는 모두 가상이다.
 #    접수번호로 DART를 조회하지 말 것.
 #  - F-10 내보내기 규칙(docs/04_ontology_spec.md 5장)을 따른 모양: 타입은 모두 명시(상장사 = kg:Organization + kg:ListedCompany),
@@ -274,6 +274,8 @@ kgd-r:0102202510000001 a kg:ShareholdingRelation ;
     kg:relationId "rel:0102202510000001" ;
     kg:shareholder kgd-e:99990001 ; kg:investee kgd-e:99990002 ;
     kg:shareRatio 40.00 ; kg:shareCount 8000000 ; kg:bookValueKrw 120000000000 ; kg:acquisitionPurpose "경영참여" ;
+    # v0.1.1 (T-17 U-06): 같은 보고서의 같은 피출자 2행(취득 건별)을 합산한 관계 예시
+    kg:sourceRowCount 2 ;
     kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-18"^^xsd:date ;
     kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
     kg:hasEvidence kgd-ev:f012025100000000 .
