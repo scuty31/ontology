@@ -1,0 +1,16 @@
+cq: CQ-07
+input:
+  entity_id: '99990003'
+expect:
+  type: rows
+  rows:
+  - - '99990003'
+    - 마루소재
+    - KOSDAQ
+    - true
+    - X00030
+    - '26291'
+    - '26'
+    - '1101119000003'
+    - true
+verified_by: ontology/cq_queries/CQ-07.expected.json case 1

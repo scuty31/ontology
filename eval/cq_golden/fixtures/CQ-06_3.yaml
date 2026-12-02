@@ -1,0 +1,26 @@
+cq: CQ-06
+input:
+  relation_id: rel:0508202560000001
+expect:
+  type: rows
+  rows:
+  - - GUARANTEES
+    - '99990005'
+    - '99990008'
+    - '2025-12-31'
+    - '2026-03-25'
+    - null
+    - LLM
+    - 0.88
+    - ev:f052025300000001
+    - DART_DOC
+    - '20260325990505'
+    - 사업보고서 (2025.12)
+    - 2025
+    - '2026-03-25'
+    - null
+    - XI.3.우발부채/table=2/row=1
+    - 당사는 사랑개발피에프브이의 PF 대출 30,000백만원에 대하여 채무보증을 제공하고 있습니다.
+    - null
+    - '99990005'
+verified_by: ontology/cq_queries/CQ-06.expected.json case 3

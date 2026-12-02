@@ -1,0 +1,12 @@
+cq: CQ-09
+input:
+  entity_id: '99990002'
+expect:
+  type: rows
+  rows:
+  - - '99990003'
+    - 마루소재
+    - KOSDAQ
+    - '26291'
+    - '26'
+verified_by: ontology/cq_queries/CQ-09.expected.json case 1

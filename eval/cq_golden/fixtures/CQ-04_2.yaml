@@ -1,0 +1,9 @@
+cq: CQ-04
+input:
+  src: '99990005'
+  dst: '99990001'
+  as_of: '2023-12-27'
+expect:
+  type: rows
+  rows: []
+verified_by: ontology/cq_queries/CQ-04.expected.json case 2

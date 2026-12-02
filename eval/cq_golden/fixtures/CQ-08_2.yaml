@@ -1,0 +1,17 @@
+cq: CQ-08
+input:
+  entity_id: '99990008'
+  as_of: '2023-12-27'
+expect:
+  type: rows
+  rows:
+  - - '99990004'
+    - 나래화학
+    - KOSDAQ
+    - UNSPECIFIED
+    - 10
+    - 1000000000
+    - '2022-12-31'
+    - 0.93
+    - rel:0408202210000001
+verified_by: ontology/cq_queries/CQ-08.expected.json case 2

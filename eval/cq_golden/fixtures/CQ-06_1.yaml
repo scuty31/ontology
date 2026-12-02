@@ -1,0 +1,26 @@
+cq: CQ-06
+input:
+  relation_id: rel:0102202510000001
+expect:
+  type: rows
+  rows:
+  - - HOLDS_SHARES
+    - '99990001'
+    - '99990002'
+    - '2025-12-31'
+    - '2026-03-18'
+    - null
+    - STRUCTURED_API
+    - 1.0
+    - ev:f012025100000000
+    - DART_API
+    - '20260318990101'
+    - 사업보고서 (2025.12)
+    - 2025
+    - '2026-03-18'
+    - otrCprInvstmntSttus
+    - null
+    - null
+    - https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318990101
+    - '99990001'
+verified_by: ontology/cq_queries/CQ-06.expected.json case 1

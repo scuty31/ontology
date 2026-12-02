@@ -1,0 +1,19 @@
+cq: CQ-02
+input:
+  entity_id: '99990001'
+  as_of: '2023-12-27'
+expect:
+  type: rows
+  rows:
+  - - PER:a1a1a1a1a1a1
+    - 김가온
+    - PERSON
+    - LARGEST_SHAREHOLDER
+    - 본인
+    - COMMON
+    - 37
+    - 7400000
+    - '2022-12-31'
+    - rel:a101202220000001
+    - 37
+verified_by: ontology/cq_queries/CQ-02.expected.json case 2

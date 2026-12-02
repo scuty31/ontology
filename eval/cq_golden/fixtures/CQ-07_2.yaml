@@ -1,0 +1,16 @@
+cq: CQ-07
+input:
+  entity_id: '99990008'
+expect:
+  type: rows
+  rows:
+  - - '99990008'
+    - 사랑개발피에프브이
+    - UNLISTED
+    - false
+    - null
+    - null
+    - null
+    - null
+    - true
+verified_by: ontology/cq_queries/CQ-07.expected.json case 2

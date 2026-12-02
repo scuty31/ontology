@@ -1,0 +1,23 @@
+cq: CQ-05
+input:
+  entity_id: '99990002'
+  as_of: '2023-12-27'
+expect:
+  type: rows
+  rows:
+  - - '99990001'
+    - 라온홀딩스
+    - 1
+    - UPSTREAM
+    - 99990002|99990001
+  - - '99990003'
+    - 마루소재
+    - 1
+    - UPSTREAM
+    - 99990002|99990003
+  - - '99990004'
+    - 나래화학
+    - 3
+    - MIXED
+    - 99990002|99990007|99990008|99990004
+verified_by: ontology/cq_queries/CQ-05.expected.json case 3

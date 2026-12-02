@@ -1,0 +1,17 @@
+cq: CQ-01
+input:
+  entity_id: '99990001'
+  as_of: '2023-12-27'
+expect:
+  type: rows
+  rows:
+  - - '99990002'
+    - 가온전자
+    - KOSPI
+    - UNSPECIFIED
+    - 45
+    - 9000000
+    - 110000000000
+    - '2022-12-31'
+    - rel:0102202210000001
+verified_by: ontology/cq_queries/CQ-01.expected.json case 4

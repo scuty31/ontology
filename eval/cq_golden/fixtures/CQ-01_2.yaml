@@ -1,0 +1,17 @@
+cq: CQ-01
+input:
+  entity_id: '99990002'
+  as_of: '2023-12-27'
+expect:
+  type: rows
+  rows:
+  - - '99990007'
+    - 아라테크
+    - UNLISTED
+    - UNSPECIFIED
+    - 60
+    - 1200000
+    - 25000000000
+    - '2022-12-31'
+    - rel:0207202210000001
+verified_by: ontology/cq_queries/CQ-01.expected.json case 2

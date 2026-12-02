@@ -1,0 +1,26 @@
+cq: CQ-08
+input:
+  entity_id: '99990008'
+  as_of: '2026-12-01'
+expect:
+  type: rows
+  rows:
+  - - '99990005'
+    - 다솜건설
+    - KOSPI
+    - UNSPECIFIED
+    - 30
+    - 3000000000
+    - '2025-12-31'
+    - 1.0
+    - rel:0508202510000001
+  - - '99990004'
+    - 나래화학
+    - KOSDAQ
+    - UNSPECIFIED
+    - 10
+    - 1000000000
+    - '2025-12-31'
+    - 0.93
+    - rel:0408202510000001
+verified_by: ontology/cq_queries/CQ-08.expected.json case 1

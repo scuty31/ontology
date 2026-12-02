@@ -1,0 +1,26 @@
+cq: CQ-06
+input:
+  relation_id: rel:0406202210000001
+expect:
+  type: rows
+  rows:
+  - - HOLDS_SHARES
+    - '99990004'
+    - '99990006'
+    - '2022-12-31'
+    - '2023-03-22'
+    - '2026-03-20'
+    - STRUCTURED_API
+    - 1.0
+    - ev:f042022100000000
+    - DART_API
+    - '20230322990404'
+    - 사업보고서 (2022.12)
+    - 2022
+    - '2023-03-22'
+    - otrCprInvstmntSttus
+    - null
+    - null
+    - null
+    - '99990004'
+verified_by: ontology/cq_queries/CQ-06.expected.json case 2

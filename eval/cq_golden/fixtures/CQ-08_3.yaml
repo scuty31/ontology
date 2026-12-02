@@ -1,0 +1,8 @@
+cq: CQ-08
+input:
+  entity_id: '99990002'
+  as_of: '2026-12-01'
+expect:
+  type: rows
+  rows: []
+verified_by: ontology/cq_queries/CQ-08.expected.json case 3

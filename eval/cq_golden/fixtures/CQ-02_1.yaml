@@ -1,0 +1,41 @@
+cq: CQ-02
+input:
+  entity_id: '99990001'
+  as_of: '2026-12-01'
+expect:
+  type: rows
+  rows:
+  - - PER:a1a1a1a1a1a1
+    - 김가온
+    - PERSON
+    - LARGEST_SHAREHOLDER
+    - 본인
+    - COMMON
+    - 35
+    - 7000000
+    - '2025-12-31'
+    - rel:a101202520000001
+    - 38
+  - - PER:a2a2a2a2a2a2
+    - 김나래
+    - PERSON
+    - RELATED_PARTY
+    - 친인척
+    - COMMON
+    - 3
+    - 600000
+    - '2025-12-31'
+    - rel:a201202520000001
+    - 38
+  - - PER:a1a1a1a1a1a1
+    - 김가온
+    - PERSON
+    - LARGEST_SHAREHOLDER
+    - 본인
+    - PREFERRED
+    - 10
+    - 100000
+    - '2025-12-31'
+    - rel:a101202530000001
+    - 38
+verified_by: ontology/cq_queries/CQ-02.expected.json case 1

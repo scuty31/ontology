@@ -1,0 +1,19 @@
+cq: CQ-02
+input:
+  entity_id: '99990002'
+  as_of: '2026-12-01'
+expect:
+  type: rows
+  rows:
+  - - '99990001'
+    - 라온홀딩스
+    - ORG
+    - LARGEST_SHAREHOLDER
+    - 본인
+    - COMMON
+    - 40
+    - 8000000
+    - '2025-12-31'
+    - rel:0102202520000002
+    - 40
+verified_by: ontology/cq_queries/CQ-02.expected.json case 3

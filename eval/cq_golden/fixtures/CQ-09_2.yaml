@@ -1,0 +1,7 @@
+cq: CQ-09
+input:
+  entity_id: '99990005'
+expect:
+  type: rows
+  rows: []
+verified_by: ontology/cq_queries/CQ-09.expected.json case 2
