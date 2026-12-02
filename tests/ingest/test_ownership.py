@@ -292,7 +292,9 @@ def test_report_lists_largest_and_out_of_window(tmp_path, maps):
                     r["relate"] = "특수관계인"
         return data
     c.get_json = patched
-    rep = collect_ownership(c, ["C1", "C2"], 2025, tmp_path, share_class_map=maps[0], holder_role_map=maps[1])
+    hr_nofb = HolderRoleMap.load(CFG / "holder_role_map.yaml")
+    hr_nofb.fallback_first_row = False      # D-80 fallback 은 test_ownership_d80 에서 따로 검증
+    rep = collect_ownership(c, ["C1", "C2"], 2025, tmp_path, share_class_map=maps[0], holder_role_map=hr_nofb)
     assert rep["largest_count_distribution"] == {"1": 1, "0": 1}
     assert rep["reports_without_largest"] == [{"corp_code": "C2", "rcept_no": "20260915000001"}]
     assert rep["reports_total"] == 4 and rep["out_of_window_count"] == 2 and rep["out_of_window_corps"] == 1

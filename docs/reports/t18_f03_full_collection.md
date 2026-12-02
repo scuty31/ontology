@@ -72,3 +72,7 @@
 ## 8. architect 요청 (yaml 변경은 하지 않음)
 1. share_class_map: `의결권이 있는 주식`, `의결권이있는 주식`, `의결권有`, `보퉁주`를 COMMON으로 추가 검토.
 2. holder_role_map: 5장의 relate 패턴(회사명 접두 합성 표기, `최대주주` 포함 표기) 보강 검토 - 최대주주 0명 보고서 138/152건과의 관련 확인.
+
+## 재생성 (T-18a, 2026-12-02): D-80 전처리 반영, DART 호출 0
+
+`python -m kgraph.ingest.dart.ownership --year {2025 --markets KOSPI,KOSDAQ,KONEX | 2022} --from-cache`로 원응답 캐시(`data/raw/dart`)만 읽어 산출물·리포트를 재생성했다. `data/cache/dart_usage.json` 전후 모두 `{"date": "2026-12-02", "count": 11941}`. 결과: FY2025 RawRelation 48,865 -> 48,857(column_shift 8행 제외), FY2022 50,447 -> 50,447. LARGEST 0명 138 -> 2, 152 -> 4. 상세는 `docs/reports/t18a_report.md`.

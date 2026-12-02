@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import logging
 import os
@@ -24,7 +25,7 @@ from pydantic import BaseModel
 
 from kgraph.common.ids import make_evidence_id
 from kgraph.common.models import EntityKind, Evidence, RelType
-from kgraph.ingest.dart.errors import DartAuthError, DartError, DartRateLimitError
+from kgraph.ingest.dart.errors import DartApiError, DartAuthError, DartError, DartRateLimitError
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +38,9 @@ _DEFAULT_CONFIG_DIR = Path(__file__).resolve().parents[4] / "config"
 
 _REPORT_NAMES = {"11011": "사업보고서", "11012": "반기보고서", "11013": "1분기보고서", "11014": "3분기보고서"}
 _TOTAL_NAMES = {"합계", "계", "소계", "총계", "합산"}
+# D-80/2.7: nm 자리에 주식 종류 단어가 들어온 열 어긋남(column_shift) 행은 건너뛴다
+_STOCK_WORD_NAMES = {"보통주", "보통주식", "우선주", "우선주식", "종류주식"}
+_DEFAULT_DITTO: tuple = ()
 
 
 # --------------------------------------------------------------------------- 모델 (F-08 입력 포맷)
@@ -127,7 +131,8 @@ class ShareClassMap:
     """stock_knd -> COMMON/PREFERRED/OTHER. classify() 는 (분류, 명시 매핑 여부)를 돌려준다."""
 
     def __init__(self, exact: dict[str, str] | None = None, contains: list[tuple[str, str]] | None = None,
-                 default: str = "OTHER", provisional: bool = True):
+                 default: str = "OTHER", provisional: bool = True, ditto_marks: Iterable[str] = _DEFAULT_DITTO):
+        self.ditto = {_norm_space(x) for x in ditto_marks}
         self.exact = {_norm_space(k): v for k, v in (exact or {}).items()}
         self.contains = [(_norm_space(k), v) for k, v in (contains or [])]
         self.default = default
@@ -137,7 +142,12 @@ class ShareClassMap:
     def load(cls, path: Path | None = None) -> "ShareClassMap":
         data = yaml.safe_load(Path(path or config_dir() / "share_class_map.yaml").read_text(encoding="utf-8")) or {}
         return cls(data.get("exact"), [tuple(x) for x in data.get("contains", [])],
-                   data.get("default", "OTHER"), bool(data.get("provisional", False)))
+                   data.get("default", "OTHER"), bool(data.get("provisional", False)),
+                   data.get("ditto_marks") or ())
+
+    def is_ditto(self, raw: Any) -> bool:
+        key = _norm_space(raw)
+        return key != "" and key in self.ditto
 
     def classify(self, raw: Any) -> tuple[str, bool]:
         key = _norm_space(raw)
@@ -153,7 +163,10 @@ class HolderRoleMap:
     """relate -> LARGEST_SHAREHOLDER/RELATED_PARTY. classify() 는 (역할, 명시 목록 포함 여부)."""
 
     def __init__(self, largest: Iterable[str] = (), related: Iterable[str] = (),
-                 default: str = "RELATED_PARTY", provisional: bool = True):
+                 default: str = "RELATED_PARTY", provisional: bool = True,
+                 ditto_marks: Iterable[str] = _DEFAULT_DITTO, fallback_first_row_if_none: bool = False):
+        self.ditto = {_norm_space(x) for x in ditto_marks}
+        self.fallback_first_row = fallback_first_row_if_none
         self.largest = {_norm_space(x) for x in largest}
         self.related = {_norm_space(x) for x in related}
         self.default = default
@@ -163,7 +176,12 @@ class HolderRoleMap:
     def load(cls, path: Path | None = None) -> "HolderRoleMap":
         data = yaml.safe_load(Path(path or config_dir() / "holder_role_map.yaml").read_text(encoding="utf-8")) or {}
         return cls(data.get("largest_shareholder", []), data.get("related_party", []),
-                   data.get("default", "RELATED_PARTY"), bool(data.get("provisional", False)))
+                   data.get("default", "RELATED_PARTY"), bool(data.get("provisional", False)),
+                   data.get("ditto_marks") or (), bool(data.get("fallback_first_row_if_none", False)))
+
+    def is_ditto(self, raw: Any) -> bool:
+        key = _norm_space(raw)
+        return key != "" and key in self.ditto
 
     def classify(self, raw: Any) -> tuple[str, bool]:
         key = _norm_space(raw)
@@ -183,10 +201,12 @@ class OwnershipTally:
         self.skipped: dict[str, int] = d.get("skipped", {})
         self.dup_investee: dict = d.get("dup_investee", {"reports": 0, "extra_rows": 0, "examples": []})
         self.anomalies: dict[str, int] = d.get("anomalies", {})
+        self.largest_inferred: list[dict] = d.get("largest_inferred", [])   # fallback 적용 보고서(D-80)
 
     def to_dict(self) -> dict:
         return {"stock_knd": self.stock_knd, "relate": self.relate, "skipped": self.skipped,
-                "dup_investee": self.dup_investee, "anomalies": self.anomalies}
+                "dup_investee": self.dup_investee, "anomalies": self.anomalies,
+                "largest_inferred": self.largest_inferred}
 
     def count_value(self, table: str, raw: Any, mapped: str, matched: bool) -> None:
         t = getattr(self, table)
@@ -209,6 +229,7 @@ class OwnershipTally:
             self.skipped[k] = self.skipped.get(k, 0) + v
         for k, v in other.anomalies.items():
             self.anomalies[k] = self.anomalies.get(k, 0) + v
+        self.largest_inferred.extend(other.largest_inferred)
         self.dup_investee["reports"] += other.dup_investee["reports"]
         self.dup_investee["extra_rows"] += other.dup_investee["extra_rows"]
         room = 30 - len(self.dup_investee["examples"])
@@ -284,6 +305,8 @@ def to_raw_relations(rows: list[dict], kind: Kind, corp_code: str, bsns_year: in
     endpoint = EP_INVESTMENT if kind == "investment" else EP_MAJOR
     evidences: dict[str, Evidence] = {}
     seen_dst: dict[str, dict[str, int]] = {}   # rcept_no -> {정규화 피출자명: 행 수} (U-06)
+    prev_row: dict[str, dict] = {}              # rcept_no -> 앞 행 유효 값(ditto 승계용)
+    major_by_report: dict[str, list[RawRelation]] = {}
 
     for row in rows:
         rcept_no = _clean(row.get("rcept_no"))
@@ -335,10 +358,30 @@ def to_raw_relations(rows: list[dict], kind: Kind, corp_code: str, bsns_year: in
             if _norm_space(name) in _TOTAL_NAMES:
                 tally.skip("total_row")
                 continue
+            if _norm_space(name) in _STOCK_WORD_NAMES:
+                tally.skip("column_shift")   # D-80: 주주명 자리에 주식 종류 단어(열 어긋남)
+                continue
             raw_knd = _clean(row.get("stock_knd"))
             raw_rel = _clean(row.get("relate"))
+            prev = prev_row.get(rcept_no)   # 같은 보고서의 바로 앞(처리된) 행의 유효 값
+            if hr_map.is_ditto(name):
+                # (a) 주주명 ditto: 앞 행의 nm·relate 승계(같은 주주의 다른 주식 종류 행). 앞 행이 없으면 원문 그대로.
+                if prev is not None:
+                    name, raw_rel = prev["nm"], prev["relate"]
+                    tally.anomaly("ditto_nm_inherited")
+                else:
+                    tally.anomaly("ditto_nm_first_row")
+            if sc_map.is_ditto(raw_knd) and prev is not None:
+                raw_knd = prev["stock_knd"]   # stock_knd ditto: 앞 행의 원문 stock_knd
+                tally.anomaly("ditto_stock_knd_inherited")
             share_class, sc_ok = sc_map.classify(raw_knd)
-            role, hr_ok = hr_map.classify(raw_rel)
+            if hr_map.is_ditto(raw_rel):
+                # (b) relate만 ditto: 승계하지 않고 RELATED_PARTY(앞 행이 본인이어도 다른 사람). 원문 기호 보존.
+                role, hr_ok = "RELATED_PARTY", True
+                tally.anomaly("ditto_relate_related_party")
+            else:
+                role, hr_ok = hr_map.classify(raw_rel)
+            prev_row[rcept_no] = {"nm": name, "relate": raw_rel, "stock_knd": raw_knd}
             tally.count_value("stock_knd", raw_knd, share_class, sc_ok)
             tally.count_value("relate", raw_rel, role, hr_ok)
             props = {
@@ -348,18 +391,64 @@ def to_raw_relations(rows: list[dict], kind: Kind, corp_code: str, bsns_year: in
                 "holder_role": role,
                 "holder_relation_raw": raw_rel,
             }
-            yield RawRelation(
+            major_by_report.setdefault(rcept_no, []).append(RawRelation(
                 rel_type="HOLDS_SHARES",
                 src_ref=EntityRef(corp_code=None, name_raw=name, kind_hint=guess_kind_hint(name)),
                 dst_ref=EntityRef(corp_code=corp_code, name_raw=_clean(row.get("corp_name")) or corp_code,
                                   kind_hint="ORG"),
-                props=props, basis_date=basis, disclosed_at=disclosed, evidence=ev)
+                props=props, basis_date=basis, disclosed_at=disclosed, evidence=ev))
+
+    if kind == "major_shareholder":
+        for rcept_no, rels in major_by_report.items():
+            if hr_map.fallback_first_row:
+                _apply_largest_fallback(rels, corp_code, rcept_no, tally)
+            yield from rels
+
+
+def _apply_largest_fallback(rels: list[RawRelation], corp_code: str, rcept_no: str, tally: OwnershipTally) -> None:
+    """D-80 / neo4j_mapping 2.7-3: 보고서에 LARGEST 0명이면 첫 행 주주(정규화 이름 같은 행 전부)를 LARGEST 로.
+    단 그 주주의 행별 지분율 최댓값이 보고서 최댓값과 같을 때만. 적용하면 tally.largest_inferred 에 기록."""
+    if not rels or any(r.props["holder_role"] == "LARGEST_SHAREHOLDER" for r in rels):
+        return
+    first = _norm_space(rels[0].src_ref.name_raw)
+    ratios_all = [r.props["share_ratio"] for r in rels if r.props["share_ratio"] is not None]
+    ratios_first = [r.props["share_ratio"] for r in rels
+                    if _norm_space(r.src_ref.name_raw) == first and r.props["share_ratio"] is not None]
+    if not ratios_all or not ratios_first or max(ratios_first) != max(ratios_all):
+        return
+    for r in rels:
+        if _norm_space(r.src_ref.name_raw) == first:
+            r.props["holder_role"] = "LARGEST_SHAREHOLDER"
+    tally.largest_inferred.append({"corp_code": corp_code, "rcept_no": rcept_no})
 
 
 # --------------------------------------------------------------------------- 수집
 def _fetch(client: Any, endpoint: str, corp_code: str, bsns_year: int, reprt_code: str) -> list[dict]:
     data = client.get_json(endpoint, {"corp_code": corp_code, "bsns_year": bsns_year, "reprt_code": reprt_code})
     return list(data.get("list") or [])   # 013(데이터 없음)은 클라이언트가 빈 list 로 돌려준다
+
+
+class CacheOnlyClient:
+    """DartClient 의 원응답 캐시({cache_dir}/{endpoint}/{sha1(정렬 params)}.json)만 읽는다. 네트워크·사용량 기록 없음.
+    캐시에 없으면 DartApiError(재생성 중 호출 0 보장). 013 은 DartClient 처럼 빈 list."""
+
+    def __init__(self, cache_dir: Path):
+        self.cache_dir = Path(cache_dir)
+        self.calls = 0
+
+    def get_json(self, endpoint: str, params: dict, use_cache: bool = True) -> dict:
+        clean = {str(k): str(v) for k, v in sorted(params.items()) if str(k) != "crtfc_key" and v is not None}
+        digest = hashlib.sha1(json.dumps(clean, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+        path = self.cache_dir / endpoint / f"{digest}.json"
+        if not path.exists():
+            raise DartApiError(f"{endpoint}: cache miss for {clean.get('corp_code')} (cache-only mode)")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        status = str(data.get("status", ""))
+        if status == "000":
+            return data
+        if status == "013":
+            return {"status": "013", "list": []}
+        raise DartApiError(f"{endpoint}: cached DART status {status}", status=status or None)
 
 
 def fetch_investments(client: Any, corp_code: str, bsns_year: int, reprt_code: str = "11011") -> list[dict]:
@@ -540,6 +629,7 @@ def build_report(parts: Path, targets: list[str], bsns_year: int, reprt_code: st
         "reports_total": n_reports,
         "largest_count_distribution": largest_dist,
         "reports_without_largest": zero_largest,
+        "largest_inferred_reports": tally.largest_inferred,
         "out_of_window_count": len(out_window),
         "out_of_window_corps": len({o["corp_code"] for o in out_window}),
         "out_of_window_reports": out_window,
@@ -573,7 +663,9 @@ def render_report_md(r: dict) -> str:
           f"- 예시: {r['u06_dup_investee']['examples'][:10]}", ""]
     L += ["### 최대주주 0명 보고서 (부록 B 보강 대상)", "",
           f"- 보고서당 LARGEST 인원 분포(인원: 보고서 수): {r.get('largest_count_distribution', {})}",
-          f"- 0명 보고서 {len(r.get('reports_without_largest', []))}건: {r.get('reports_without_largest', [])[:50]}", "",
+          f"- 0명 보고서 {len(r.get('reports_without_largest', []))}건: {r.get('reports_without_largest', [])[:50]}",
+          f"- fallback(첫 행 주주=최대 지분, D-80) 적용 보고서 {len(r.get('largest_inferred_reports', []))}건: "
+          f"{r.get('largest_inferred_reports', [])[:50]}", "",
           "### 정기 제출 기간 밖 접수 보고서 (U-04 근거)", "",
           f"- 기준: 접수일이 기준일 다음 날 ~ +{REGULAR_WINDOW_DAYS}일 밖. 전체 보고서 {r.get('reports_total', 0)}건 중 "
           f"{r.get('out_of_window_count', 0)}건({r.get('out_of_window_corps', 0)}사)",
@@ -607,10 +699,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out-dir", type=Path, help="기본 {data_dir}/normalized/raw_relations")
     ap.add_argument("--restart", action="store_true", help="진행 상태를 버리고 처음부터")
     ap.add_argument("--book-value-multiplier", type=int, default=1)
+    ap.add_argument("--from-cache", action="store_true",
+                    help="DART 호출 없이 원응답 캐시로 산출물 재생성(--restart 포함). 캐시에 없으면 오류로 기록")
     args = ap.parse_args(argv)
 
     from kgraph.common.config import get_settings
-    from kgraph.ingest.dart.client import DartClient
 
     settings = get_settings()
     data_dir = Path(settings.data_dir)
@@ -618,9 +711,15 @@ def main(argv: list[str] | None = None) -> int:
     corps = args.corp or _listed_corp_codes(
         args.master or data_dir / "normalized" / "entities" / "dart_master.jsonl", markets)
     out_dir = args.out_dir or data_dir / "normalized" / "raw_relations"
-    with DartClient(settings, data_dir / "raw" / "dart") as client:
-        report = collect_ownership(client, corps, args.year, out_dir, reprt_code=args.reprt_code,
-                                   restart=args.restart, book_value_multiplier=args.book_value_multiplier)
+    if args.from_cache:
+        report = collect_ownership(CacheOnlyClient(data_dir / "raw" / "dart"), corps, args.year, out_dir,
+                                   reprt_code=args.reprt_code, restart=True,
+                                   book_value_multiplier=args.book_value_multiplier)
+    else:
+        from kgraph.ingest.dart.client import DartClient
+        with DartClient(settings, data_dir / "raw" / "dart") as client:
+            report = collect_ownership(client, corps, args.year, out_dir, reprt_code=args.reprt_code,
+                                       restart=args.restart, book_value_multiplier=args.book_value_multiplier)
     print(f"targets={report['targets']} data={report['data_returned']} 013={report['no_data_013']} "
           f"errors={report['errors']} pending={report['pending']} interrupted={report['interrupted']}")
     return 2 if report["interrupted"] else 0
