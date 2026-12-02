@@ -70,3 +70,17 @@
 
 ## T-14 재작업 (2026-12-02): CQ-09 정렬 (D-73)
 - CQ-09 동급 질의(`get_industry_peers`)의 ORDER BY를 `peer.entity_id` 에서 `peer.name_ko, peer.entity_id` 로 변경(D-73). `ontology/cq_queries/CQ-09.cypher` 원본 정렬이 다르면 architect가 맞출 것(ontology/ 는 수정하지 않음).
+
+## T-21 (F-12, programmer, 2026-12-02): CQ-03/04/05 실행 결과
+
+- 환경: 테스트 인스턴스 7688, 픽스처 mini_graph(T-14와 같은 적재 순서), `$as_of`는 `datetime.date`, `$hub_ids=[]`, CQ-04 `$limit=50`.
+- 실행: `tests/query/test_paths.py::test_cq0{3,4,5}_cypher` — `ontology/cq_queries/CQ-0N.cypher` **원본 그대로** 실행, expected.json 전 case(최신 + 2023-12-27, 행 순서 포함) 대조.
+
+| CQ | case | 결과 | Cypher 수정 | 비고 |
+|---|---|---|---|---|
+| CQ-03 | 2 | 통과 | 없음 | 경로 방향이 y -> x (path_ids 첫 원소가 상장사). PathFinder.exposure 의 노드열은 x -> y 이므로 비교 시 뒤집는다. |
+| CQ-04 | 3 | 통과 | 없음 | 평행 출처 2행(4홉 case 2행, 2홉 case 2행), 과거 시점은 0행. `rcept_nos[0]` 와 expected rceptNos 일치. 엣지 `traversed` 첫 글자열(FBBB/FB) 일치. |
+| CQ-05 | 3 | 통과 | 없음 | side 와 노드열 expected 일치. 바다에너지(KONEX)는 4홉이라 제외 확인. |
+
+- 참고(수정 요청 아님): CQ-04 Cypher 는 경로마다 Evidence OPTIONAL MATCH 를 하므로 PathFinder 는 이를 쓰지 않고 엣지의 evidence_ids 만 받아 근거는 `GraphService.get_evidence` 로 푼다(rcept_no 대조는 테스트에서 수행).
+- PathFinder 는 CQ-03/05 의 DISTINCT 노드열 + side 대신 엣지 수준 경로 행(`path_ids`, `edges[{rel_type,src_id,dst_id,props}]`)을 받아 Python 에서 집계한다(동일 결과 확인).
