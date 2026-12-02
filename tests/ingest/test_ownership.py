@@ -157,7 +157,7 @@ def test_frequency_and_unmapped(maps):
     assert t.stock_knd["보통주"]["count"] == 3 and t.stock_knd["우선주"]["count"] == 1
     assert t.relate["본인"]["count"] == 2
     assert t.unmapped("relate") == ["기타관계"]
-    assert t.unmapped("stock_knd") == ["기타주식"]
+    assert t.unmapped("stock_knd") == []          # 확정 맵(부록 A)은 기타주식을 exact 명시
 
 
 def test_share_class_map_edge_cases(maps):
@@ -166,7 +166,6 @@ def test_share_class_map_edge_cases(maps):
     assert sc.classify("우선주(전환)") == ("PREFERRED", True)
     assert sc.classify("신종") == ("OTHER", False)
     assert sc.classify(None) == ("OTHER", False)
-    assert maps[0].provisional and maps[1].provisional      # U-01/U-02 미결정 표시
 
 
 def test_yaml_loads_from_env_config_dir(tmp_path, monkeypatch):
@@ -278,3 +277,41 @@ def test_skips_investment_call_when_major_shareholder_013(tmp_path, maps):
                                        ("한진칼 사내근로복지기금", "ORG"), ("김중건", "PERSON"), ("Eugene M. Ohr", None)])
 def test_kind_hint_t16_samples(name, hint):
     assert ow.guess_kind_hint(name) == hint
+
+
+def test_report_lists_largest_and_out_of_window(tmp_path, maps):
+    c = FakeClient()
+    orig = c.get_json
+
+    def patched(endpoint, params, use_cache=True):
+        data = orig(endpoint, params, use_cache)
+        if params["corp_code"] == "C2":           # 정기 기간 밖 접수(정정본 추정) + 최대주주 없음
+            for r in data["list"]:
+                r["rcept_no"] = "20260915000001"
+                if endpoint == "hyslrSttus" and r.get("relate") in ("본인", "최대주주"):
+                    r["relate"] = "특수관계인"
+        return data
+    c.get_json = patched
+    rep = collect_ownership(c, ["C1", "C2"], 2025, tmp_path, share_class_map=maps[0], holder_role_map=maps[1])
+    assert rep["largest_count_distribution"] == {"1": 1, "0": 1}
+    assert rep["reports_without_largest"] == [{"corp_code": "C2", "rcept_no": "20260915000001"}]
+    assert rep["reports_total"] == 4 and rep["out_of_window_count"] == 2 and rep["out_of_window_corps"] == 1
+    assert {o["api"] for o in rep["out_of_window_reports"]} == {"otrCprInvstmntSttus", "hyslrSttus"}
+    md = (tmp_path / "ownership_2025.report.md").read_text(encoding="utf-8")
+    assert "최대주주 0명 보고서" in md and "정기 제출 기간 밖" in md
+
+
+def test_final_config_maps_match_appendix_samples():
+    sc, hr = ShareClassMap.load(), HolderRoleMap.load()          # 기본 config/ (부록 A·B)
+    assert not sc.provisional and not hr.provisional
+    nl = chr(10)
+    for raw, exp in [("보통주", "COMMON"), ("보통주식", "COMMON"), ("보통주 (의결권있는주식)", "COMMON"),
+                     ("의결권있는" + nl + " 주식", "COMMON"), ("의결권없는" + nl + "주식", "OTHER"),
+                     ("의결권 없는 주식", "OTHER"), ("4우선주(신형우선주)", "PREFERRED"),
+                     ("종류주식(우선주)", "PREFERRED"), ("종류주식", "OTHER"), ("기타주식", "OTHER")]:
+        assert sc.classify(raw) == (exp, True), raw
+    for raw, exp in [("본인", "LARGEST_SHAREHOLDER"), ("최대주주", "LARGEST_SHAREHOLDER"),
+                     ("최대주주" + nl + "본인", "LARGEST_SHAREHOLDER"), ("최대주주의 본인", "LARGEST_SHAREHOLDER"),
+                     ("최대주주의 최대주주", "RELATED_PARTY"), ("특수" + nl + "관계인", "RELATED_PARTY"),
+                     ("-", "RELATED_PARTY")]:
+        assert hr.classify(raw) == (exp, True), raw

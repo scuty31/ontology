@@ -370,6 +370,31 @@ def fetch_major_shareholders(client: Any, corp_code: str, bsns_year: int, reprt_
     return _fetch(client, EP_MAJOR, corp_code, bsns_year, reprt_code)
 
 
+REGULAR_WINDOW_DAYS = 120   # 정기 제출 기간: 기준일 다음 날 ~ 기준일 + 120일(12월 결산이면 다음 해 4/30, D-70)
+
+
+def report_facts(rels: list[RawRelation]) -> list[dict]:
+    """보고서((rcept_no, API)) 단위 사실: 기준일·접수일·정기 기간 밖 여부, 최대주주 보고서는 LARGEST 인원 수."""
+    out: dict[tuple[str, str], dict] = {}
+    for r in rels:
+        ev = r.evidence
+        key = (ev.rcept_no or "", ev.api_endpoint or "")
+        e = out.setdefault(key, {
+            "rcept_no": key[0], "api": key[1], "basis_date": r.basis_date.isoformat(),
+            "disclosed_at": r.disclosed_at.isoformat(),
+            "out_of_window": not (0 < (r.disclosed_at - r.basis_date).days <= REGULAR_WINDOW_DAYS),
+            "largest_names": []})
+        if key[1] == EP_MAJOR and r.props.get("holder_role") == "LARGEST_SHAREHOLDER":
+            n = _norm_space(r.src_ref.name_raw)
+            if n not in e["largest_names"]:
+                e["largest_names"].append(n)
+    res = []
+    for e in out.values():
+        e["largest_count"] = len(e.pop("largest_names")) if e["api"] == EP_MAJOR else None
+        res.append(e)
+    return res
+
+
 def _atomic_write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
@@ -440,7 +465,8 @@ def collect_ownership(client: Any, corp_codes: list[str], bsns_year: int, out_di
             # shard 를 먼저, meta 를 나중에 쓴다(meta 가 있으면 shard 는 완결).
             _atomic_write_text(meta_path, json.dumps(
                 {"corp_code": cc, "status": status, "inv_rows": len(inv), "sh_rows": len(sh),
-                 "relations": len(rels), "tally": tally.to_dict()}, ensure_ascii=False))
+                 "relations": len(rels), "tally": tally.to_dict(), "reports": report_facts(rels)},
+                ensure_ascii=False))
     finally:
         report = build_report(parts, targets, bsns_year, reprt_code, sc_map, hr_map, interrupted)
         if fatal is not None:
@@ -467,6 +493,10 @@ def build_report(parts: Path, targets: list[str], bsns_year: int, reprt_code: st
     errors: list[dict] = []
     tally = OwnershipTally()
     relations = inv_corps = sh_corps = 0
+    zero_largest: list[dict] = []
+    largest_dist: dict[str, int] = {}
+    out_window: list[dict] = []
+    n_reports = 0
     for cc in targets:
         p = parts / f"{cc}.meta.json"
         if not p.exists():
@@ -485,6 +515,15 @@ def build_report(parts: Path, targets: list[str], bsns_year: int, reprt_code: st
         inv_corps += 1 if m.get("inv_rows") else 0
         sh_corps += 1 if m.get("sh_rows") else 0
         tally.merge(OwnershipTally(m.get("tally")))
+        for rp in m.get("reports", []):
+            n_reports += 1
+            if rp["api"] == EP_MAJOR:
+                n = str(rp["largest_count"])
+                largest_dist[n] = largest_dist.get(n, 0) + 1
+                if rp["largest_count"] == 0:
+                    zero_largest.append({"corp_code": cc, "rcept_no": rp["rcept_no"]})
+            if rp["out_of_window"]:
+                out_window.append({"corp_code": cc, **{k: rp[k] for k in ("api", "rcept_no", "basis_date", "disclosed_at")}})
     done = sum(counts.values())
     return {
         "bsns_year": bsns_year, "reprt_code": reprt_code,
@@ -498,6 +537,12 @@ def build_report(parts: Path, targets: list[str], bsns_year: int, reprt_code: st
         "unmapped_stock_knd": tally.unmapped("stock_knd"), "unmapped_relate": tally.unmapped("relate"),
         "skipped_rows": tally.skipped, "anomalies": tally.anomalies,
         "u06_dup_investee": tally.dup_investee,
+        "reports_total": n_reports,
+        "largest_count_distribution": largest_dist,
+        "reports_without_largest": zero_largest,
+        "out_of_window_count": len(out_window),
+        "out_of_window_corps": len({o["corp_code"] for o in out_window}),
+        "out_of_window_reports": out_window,
     }
 
 
@@ -526,20 +571,28 @@ def render_report_md(r: dict) -> str:
           "### U-06 같은 보고서 내 같은 피출자 다중 행", "",
           f"- 해당 보고서 수: {r['u06_dup_investee']['reports']}, 추가 행 수: {r['u06_dup_investee']['extra_rows']}",
           f"- 예시: {r['u06_dup_investee']['examples'][:10]}", ""]
+    L += ["### 최대주주 0명 보고서 (부록 B 보강 대상)", "",
+          f"- 보고서당 LARGEST 인원 분포(인원: 보고서 수): {r.get('largest_count_distribution', {})}",
+          f"- 0명 보고서 {len(r.get('reports_without_largest', []))}건: {r.get('reports_without_largest', [])[:50]}", "",
+          "### 정기 제출 기간 밖 접수 보고서 (U-04 근거)", "",
+          f"- 기준: 접수일이 기준일 다음 날 ~ +{REGULAR_WINDOW_DAYS}일 밖. 전체 보고서 {r.get('reports_total', 0)}건 중 "
+          f"{r.get('out_of_window_count', 0)}건({r.get('out_of_window_corps', 0)}사)",
+          *[f"  - {o['corp_code']} {o['api']} rcept_no={o['rcept_no']} 기준일={o['basis_date']} 접수일={o['disclosed_at']}"
+            for o in r.get("out_of_window_reports", [])[:50]], ""]
     if r["error_samples"]:
         L += ["### 오류 회사 (최대 20)", ""] + [f"- {e['corp_code']}: {e['error']}" for e in r["error_samples"]] + [""]
     return "\n".join(L)
 
 
 # --------------------------------------------------------------------------- CLI
-def _listed_corp_codes(master_path: Path) -> list[str]:
+def _listed_corp_codes(master_path: Path, markets: set[str] | None = None) -> list[str]:
     """F-02 산출물(entities/dart_master.jsonl)에서 종목코드 보유 corp_code 추출."""
     out = []
     with open(master_path, encoding="utf-8") as f:
         for line in f:
             if line.strip():
                 d = json.loads(line)
-                if d.get("stock_code"):
+                if d.get("stock_code") and (markets is None or d.get("market") in markets):
                     out.append(d["entity_id"])
     return out
 
@@ -548,6 +601,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="F-03 지분 데이터 수집 (otrCprInvstmntSttus, hyslrSttus)")
     ap.add_argument("--year", type=int, required=True)
     ap.add_argument("--corp", action="append", help="단일 회사 corp_code(반복 가능). 없으면 상장사 전체")
+    ap.add_argument("--markets", help="쉼표 구분 시장 필터(예: KOSPI,KOSDAQ,KONEX = corp_cls Y/K/N). 기본 전체(E=UNKNOWN 포함)")
     ap.add_argument("--reprt-code", default="11011")
     ap.add_argument("--master", type=Path, help="상장사 목록 JSONL(기본 {data_dir}/normalized/entities/dart_master.jsonl)")
     ap.add_argument("--out-dir", type=Path, help="기본 {data_dir}/normalized/raw_relations")
@@ -560,7 +614,9 @@ def main(argv: list[str] | None = None) -> int:
 
     settings = get_settings()
     data_dir = Path(settings.data_dir)
-    corps = args.corp or _listed_corp_codes(args.master or data_dir / "normalized" / "entities" / "dart_master.jsonl")
+    markets = set(args.markets.split(",")) if args.markets else None
+    corps = args.corp or _listed_corp_codes(
+        args.master or data_dir / "normalized" / "entities" / "dart_master.jsonl", markets)
     out_dir = args.out_dir or data_dir / "normalized" / "raw_relations"
     with DartClient(settings, data_dir / "raw" / "dart") as client:
         report = collect_ownership(client, corps, args.year, out_dir, reprt_code=args.reprt_code,
