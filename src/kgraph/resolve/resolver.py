@@ -44,7 +44,7 @@ from kgraph.resolve.names import (
     variant_key,
 )
 
-RESOLVER_VERSION = "0.2.2"   # T-20a: D-75~D-79. 0.2.1(T-30): --no-directory 보정 행 skip. 0.2.2(T-30 후속): D-87 출생 표기 분리
+RESOLVER_VERSION = "0.2.3"   # 0.2.3(T-31b, D-95): _listed_variant 제거 + 제출회사 한정 보정 5행. T-20a: D-75~D-79. 0.2.1(T-30): --no-directory 보정 행 skip. 0.2.2(T-30 후속): D-87 출생 표기 분리
 
 Method = Literal["CORP_CODE", "EXACT", "ALIAS", "FUZZY", "UNRESOLVED", "PERSON"]
 LISTED_MARKETS = frozenset({"KOSPI", "KOSDAQ", "KONEX"})
@@ -327,15 +327,6 @@ class Resolver:
                     return pick, method, ",".join(x for x in (tag, vtag, why) if x)   # type: ignore[return-value]
         return None, "UNRESOLVED", ""
 
-    def _listed_variant(self, v: str, pick: str) -> str | None:
-        """이름표(비마스터) 법인으로 해소됐지만 같은 변형 키에 상장사가 정확히 1개면 그 상장사.
-        예: "씨제이(주)" — 엄격 키는 무관한 비상장 "씨제이"와 일치하지만 의도는 상장 "CJ(주)"(T-20 표본)."""
-        if pick in self._master:
-            return None
-        listed = sorted(i for i in self._variant.get(v, ()) if i in self._master
-                        and self._entities[i].market in LISTED_MARKETS)
-        return listed[0] if len(listed) == 1 else None
-
     def _resolve(self, ref: EntityRef, ctx: str | None) -> Resolution:
         cn = clean_name(ref.name_raw)
         fl, strong = foreign_like(cn)
@@ -398,11 +389,6 @@ class Resolver:
                 detail = ",".join(x for x in (why, tb) if x)
                 if pick is None:
                     return self._unr(cn, detail=detail, fl=False, cands=self._top(ids))
-                alt = self._listed_variant(v, pick)
-                if alt is not None:
-                    return Resolution(entity_id=alt, method="ALIAS", score=1.0,
-                                      candidates=self._top({alt, pick}), detail="variant_listed_over_directory",
-                                      name_clean=cn.main, share_class_hint=cn.share_class_hint)
                 return Resolution(entity_id=pick, method=method, score=1.0,  # type: ignore[arg-type]
                                   candidates=self._top({pick} | set(ids)) if len(ids) > 1 else [(pick, 1.0)],
                                   detail=detail, name_clean=cn.main, share_class_hint=cn.share_class_hint)

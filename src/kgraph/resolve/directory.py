@@ -8,6 +8,7 @@ F-02가 비상장까지 적재했을 때와 같은 Entity가 나오게 한다.
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 from kgraph.common.models import Entity
@@ -33,14 +34,20 @@ def find_corpcode_zip(data_dir: Path) -> Path | None:
     if not zips:
         return None
 
-    def _when(p: Path) -> str:
+    def _when(p: Path) -> float:
+        """UTC epoch 초. 메타 requested_at(ISO, tz 없으면 UTC로 간주) 우선, 없거나 깨지면 mtime."""
         meta = p.with_suffix(".meta.json")
         if meta.exists():
             try:
-                return str(json.loads(meta.read_text(encoding="utf-8")).get("requested_at") or "")
-            except (OSError, ValueError):
+                raw = json.loads(meta.read_text(encoding="utf-8")).get("requested_at")
+                if raw:
+                    dt = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+                    if dt.tzinfo is None:
+                        dt = dt.replace(tzinfo=timezone.utc)
+                    return dt.timestamp()
+            except (OSError, ValueError, AttributeError):
                 pass
-        return f"{p.stat().st_mtime:020.6f}"
+        return p.stat().st_mtime
 
     return max(zips, key=lambda p: (_when(p), p.name))
 

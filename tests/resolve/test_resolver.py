@@ -92,10 +92,22 @@ def test_old_name_is_alias(resolver):
     assert (res.entity_id, res.method, res.detail) == ("01000012", "ALIAS", "old_name,variant")
 
 
-def test_listed_variant_beats_unrelated_directory_exact(resolver):
-    # "씨제이(주)": 엄격 키는 무관한 비상장 "씨제이"와 같지만 의도는 상장 CJ(주)
+def test_no_listed_variant_promotion_without_override(resolver):
+    # D-95(b): 보정 행이 없으면 "씨제이(주)"는 이름표 "씨제이"(EXACT)로 해소된다. variant_listed_over_directory 는 없다.
     res = resolver.resolve(org("씨제이(주)"))
-    assert (res.entity_id, res.method, res.detail) == ("00148540", "ALIAS", "variant_listed_over_directory")
+    assert (res.entity_id, res.method) == (res.entity_id, "EXACT")
+    assert res.entity_id != "00148540" and "variant_listed_over_directory" not in res.detail
+
+
+def test_filer_scoped_override_resolves_to_cj(tmp_path, master, directory):
+    f = tmp_path / "alias_overrides.csv"
+    f.write_text("name_raw,entity_id,filer_id,note\n씨제이(주),00148540,00303873,D-95 테스트 사유 문장\n",
+                 encoding="utf-8-sig")
+    r = Resolver(master, f, directory=directory)
+    hit = r.resolve(org("씨제이(주)"), "00303873")
+    assert (hit.entity_id, hit.method, hit.detail) == ("00148540", "ALIAS", "override_filer")
+    other = r.resolve(org("씨제이(주)"), "00000001")
+    assert other.entity_id != "00148540" and other.method == "EXACT"
 
 
 def test_preferred_ticker_name(resolver):

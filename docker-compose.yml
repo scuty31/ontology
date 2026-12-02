@@ -72,7 +72,55 @@ services:
       retries: 12
       start_period: 40s
 
+  neo4j-demo:
+    <<: *neo4j-common
+    profiles: [demo]
+    environment:
+      NEO4J_AUTH: "neo4j/kgraph-fixture-only"
+      NEO4J_server_memory_heap_initial__size: "512M"
+      NEO4J_server_memory_heap_max__size: "512M"
+      NEO4J_server_memory_pagecache_size: "128M"
+      NEO4J_dbms_usage__report_enabled: "false"
+    mem_limit: 1g
+    volumes:
+      - neo4j_demo_data:/data
+    healthcheck:
+      test: ["CMD", "cypher-shell", "-a", "bolt://localhost:7687", "-u", "neo4j", "-p", "kgraph-fixture-only", "RETURN 1"]
+      interval: 5s
+      timeout: 10s
+      retries: 18
+      start_period: 20s
+
+  api:
+    profiles: [demo]
+    build:
+      context: .
+      dockerfile: scripts/Dockerfile.api
+    depends_on:
+      neo4j-demo:
+        condition: service_healthy
+    environment:
+      KGRAPH_ENV_FILE: ""
+      NEO4J_URI: "bolt://neo4j-demo:7687"
+      NEO4J_USER: "neo4j"
+      NEO4J_PASSWORD: "kgraph-fixture-only"
+    ports:
+      - "127.0.0.1:8000:8000"
+    command:
+      - sh
+      - -ec
+      - |
+        python -m kgraph.store.load --all --input-dir tests/fixtures/mini_graph --no-hubs
+        exec python -m uvicorn kgraph.api.main:app --host 0.0.0.0 --port 8000
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 18
+      start_period: 20s
+
 volumes:
   neo4j_data:
   neo4j_logs:
   neo4j_test_data:
+  neo4j_demo_data:

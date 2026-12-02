@@ -2,7 +2,23 @@
 
 DART 공시 기반 기업 관계 지식 그래프. 기획·설계 문서는 `docs/`, 온톨로지는 `ontology/`에 있다.
 
-> 이 README는 개발 환경 준비만 다룬다(T-01). 실행·API 기동 안내는 T-28에서 보강한다.
+## 픽스처 API 데모
+
+Docker Desktop을 실행한 뒤 프로젝트 루트에서 다음 명령을 실행한다. Python 3.11이 필요하다.
+
+```powershell
+py -3.11 scripts/demo.py
+```
+
+별도 Compose 데모 그래프에 `mini_graph`를 적재하고 헬스 체크가 통과할 때까지 기다린다. 데모는 저장소의 환경 설정 없이 실행할 수 있다. 데모 Neo4j 포트는 Docker 네트워크 내부에 있고 API만 로컬에 열린다.
+
+```powershell
+curl.exe http://127.0.0.1:8000/api/v1/health
+curl.exe http://127.0.0.1:8000/api/v1/entities/99990002
+curl.exe "http://127.0.0.1:8000/api/v1/paths?src=99990005&dst=99990001&as_of=2026-12-01"
+```
+
+OpenAPI는 [로컬 API 문서](http://127.0.0.1:8000/docs)에서 본다. 데모 종료는 `py -3.11 scripts/demo.py stop`이다.
 
 ## 개발 환경 준비 (Windows, Git Bash 또는 PowerShell)
 
@@ -25,11 +41,11 @@ DART 공시 기반 기업 관계 지식 그래프. 기획·설계 문서는 `doc
 
 | 목적 | 명령 |
 |---|---|
-| 전체 단위 테스트 (live 제외) | `.venv/Scripts/python -m pytest` |
+| 단위 테스트 | `.venv/Scripts/python -m pytest -q -m "not neo4j and not live" -p no:cacheprovider` |
 | 실제 DART API 호출 테스트만 | `.venv/Scripts/python -m pytest -m live` |
 | Neo4j 테스트만 (테스트 인스턴스 기동 후) | `.venv/Scripts/python -m pytest -m neo4j` |
 | 온톨로지 검증 | `.venv/Scripts/python ontology/tools/validate.py` |
-| 평가 도구 (F-28 구현 후) | `.venv/Scripts/python -m eval.cq_golden.run --milestone M1` |
+| 픽스처 CQ (픽스처 전용 그래프 접속 설정 필요) | `.venv/Scripts/python -m eval.cq_golden.run --milestone M1 --fixtures` |
 
 - 테스트 마커: `neo4j`(테스트용 Neo4j 필요, 미기동 시 skip — 아래 "Neo4j 실행"), `live`(실제 DART 호출, 기본 제외).
 - 수집된 테스트가 0건이면 pytest 종료 코드 5 대신 0으로 끝난다(`tests/conftest.py`).
