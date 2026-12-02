@@ -108,8 +108,12 @@ def main(argv: list[str] | None = None) -> int:
         else:
             directory = load_corpcode_directory(zip_path)
     alias_file = args.alias_file or (config_dir() / "alias_overrides.csv")
+    # --no-directory: 이름표 ID를 가리키는 보정 행은 후보 풀에 없으므로 건너뛰고 메타에 기록(T-30)
     resolver = Resolver(master, alias_file if alias_file.exists() else None, directory=directory,
-                        fuzzy=FuzzyParams(threshold=args.fuzzy_threshold, gap=args.fuzzy_gap, pool=args.fuzzy_pool))
+                        fuzzy=FuzzyParams(threshold=args.fuzzy_threshold, gap=args.fuzzy_gap, pool=args.fuzzy_pool),
+                        unknown_override="skip" if args.no_directory else "error")
+    for sk in resolver.skipped_overrides:
+        log.warning("보정 파일 %d행 건너뜀(후보 풀에 없는 ID %s): %s", sk["line"], sk["entity_id"], sk["name_raw"])
     merge = MergeRule() if args.dup_rule == "sum" else None
 
     rlog = ResolveLog()
@@ -178,7 +182,8 @@ def main(argv: list[str] | None = None) -> int:
         "exact_duplicate_rows_dropped": len(rlog.exact_duplicate_rows),
         "person_groups": {d: sum(1 for g in rlog.person_groups if g["decision"] == d)
                           for d in ("split", "same_person", "same_person_indistinct")},
-        "fuzzy_pool": args.fuzzy_pool,
+        "fuzzy_pool": args.fuzzy_pool, "no_directory": args.no_directory,
+        "skipped_overrides": resolver.skipped_overrides,
         "new_entities": {"unresolved_or_person": len(unresolved), "directory": len(dir_ents)},
         "files": per_file,
     }

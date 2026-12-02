@@ -44,7 +44,7 @@ from kgraph.resolve.names import (
     variant_key,
 )
 
-RESOLVER_VERSION = "0.2.0"   # T-20a: D-75~D-79 반영
+RESOLVER_VERSION = "0.2.2"   # T-20a: D-75~D-79. 0.2.1(T-30): --no-directory 보정 행 skip. 0.2.2(T-30 후속): D-87 출생 표기 분리
 
 Method = Literal["CORP_CODE", "EXACT", "ALIAS", "FUZZY", "UNRESOLVED", "PERSON"]
 LISTED_MARKETS = frozenset({"KOSPI", "KOSDAQ", "KONEX"})
@@ -127,9 +127,12 @@ def file_digest(path: Path | None) -> str:
 class Resolver:
     def __init__(self, entities: Iterable[Entity], alias_file: Path | None = None, *,
                  directory: Iterable[Entity] | None = None,
-                 fuzzy: FuzzyParams | None = None):
+                 fuzzy: FuzzyParams | None = None,
+                 unknown_override: Literal["error", "skip"] = "error"):
         """entities: 상장사 마스터(F-02). directory(인터페이스 추가, 선택): corpCode 전체 이름표 Entity(비상장 포함).
-        alias_file: config/alias_overrides.csv (name_raw,entity_id[,filer_id][,note])."""
+        alias_file: config/alias_overrides.csv (name_raw,entity_id[,filer_id][,note]).
+        unknown_override(T-30 추가): 보정 파일의 entity_id 가 후보 풀에 없을 때 error(기본, 오타 방지) | skip(그 행을
+        건너뛰고 skipped_overrides 에 기록 — 이름표 ID를 가리키는 보정 행이 있는 상태에서 --no-directory 참고 실행용)."""
         self.fuzzy = fuzzy or FuzzyParams()
         self._entities: dict[str, Entity] = {}
         self._master: set[str] = set()
@@ -153,6 +156,8 @@ class Resolver:
 
         self.alias_file = Path(alias_file) if alias_file else None
         self._overrides: dict[tuple[str, str], str] = {}   # (filer_id 또는 "", match_key) -> entity_id
+        self.unknown_override = unknown_override
+        self.skipped_overrides: list[dict] = []            # unknown_override="skip" 으로 건너뛴 행
         if self.alias_file is not None and self.alias_file.exists():
             self._load_overrides(self.alias_file)
         self.version = f"{RESOLVER_VERSION}+ov.{file_digest(self.alias_file)}+fz.{self.fuzzy.pool}" \
@@ -210,6 +215,9 @@ class Resolver:
                     raise ValueError(f"{path}:{lineno}: entity_id 비어 있음")
                 if eid not in (FORCE_UNRESOLVED, FORCE_PERSON) and eid not in self._entities \
                         and not eid.startswith(("UNR:", "PER:")):
+                    if self.unknown_override == "skip":
+                        self.skipped_overrides.append({"line": lineno, "name_raw": name, "entity_id": eid})
+                        continue
                     raise ValueError(f"{path}:{lineno}: 알 수 없는 entity_id {eid!r}")
                 filer = (row.get("filer_id") or "").strip()
                 self._overrides[(filer, match_key(clean_name(name).main))] = eid

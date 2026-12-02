@@ -268,9 +268,10 @@ def split_same_name_persons(items: list[tuple[int, RawRelation, Resolution]], lo
     """한 보고서(evidence) 안 동명이인 개인 분리(D-78, neo4j_mapping 2.6-3).
 
     items: (입력 순번, 원천 행, 그 행 src 의 PERSON Resolution). 같은 evidence·같은 정리명(name_clean) 개인 행이
-    2개 이상이고 (relate 비교 키, 각주 꼬리표) 조합이 2가지 이상이면 행마다 이름키 `정리명#relate키|각주` 로
+    2개 이상이고 (relate 비교 키, 각주 꼬리표, 출생 표기[D-87]) 조합이 2가지 이상이면 행마다 이름키 `정리명#relate키|각주` 로
     PER: ID 를 다시 만든다. 조합이 1가지면 그대로(같은 사람 -> 같은 종류는 2.5 합산). 반환: {순번: 바뀐 Resolution}.
     표시명(name_clean)은 구분자 없는 정리명 그대로.
+    D-87: 출생 표기가 있으면 이름키 끝에 `|출생` 을 붙인다. 없으면 붙이지 않아 기존 분리 PER ID 가 그대로다.
     """
     groups: "OrderedDict[tuple[str, str], list[tuple[int, RawRelation, Resolution]]]" = OrderedDict()
     for seq, rr, res in items:
@@ -279,8 +280,11 @@ def split_same_name_persons(items: list[tuple[int, RawRelation, Resolution]], lo
     for (ev_id, name), rows in groups.items():
         if len(rows) < 2:
             continue
-        combos = [(relate_key(rr.props.get("holder_relation_raw")), clean_name(rr.src_ref.name_raw).footnote_tag)
-                  for _seq, rr, _res in rows]
+        combos = []
+        for _seq, rr, _res in rows:
+            cn = clean_name(rr.src_ref.name_raw)
+            combos.append((relate_key(rr.props.get("holder_relation_raw")), cn.footnote_tag
+                           + (f"|{cn.birth_tag}" if cn.birth_tag else "")))
         distinct = list(dict.fromkeys(combos))
         split = len(distinct) >= 2
         ctx = rows[0][1].evidence.filer_id or ""

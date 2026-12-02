@@ -58,6 +58,8 @@ _SC_OTHER_RE = re.compile(r"(?:제?\d+종(?:종류주식?|종류주)?|종류주�
 # 괄호 없이 뒤에 붙는 꼬리표: "XX*", "XX*1", "XX 주1)"
 _TRAIL_NOTE_RE = re.compile(r"(?:\s*\*+\d*(?:,\d+)*|(?:\s+|(?<=\)))주\d+(?:,\d+)*\))+$")
 # 밑줄 설명 꼬리: "엔플랫폼(주)_건설", "경기철도(주)_수익증권" (core에서만 뗀다)
+# 출생 표기(D-87, neo4j_mapping 2.6-3): 괄호 내용(공백 제거)이 19xx/20xx 연도(·월·일) 또는 두 자리+년생/년/생
+_BIRTH_RE = re.compile(r"(?:(?:19|20)\d{2}(?:[.\-/]\d{1,2}){0,2}\.?(?:년생|년|생)?|\d{2}(?:년생|년|생))")
 _UNDERSCORE_DESC_RE = re.compile(r"\s*_[^_]{1,12}$")
 _TRAIL_SC_RE = re.compile(r"(?:\s*[-–]\s*|\s+|(?<=\)))(보통주식|보통주|우선주식|우선주|종류주식|상환전환우선주|전환우선주)\d*$")
 # 상장 우선주 종목명 꼴: "삼성전자우", "현대차2우B", "삼성물산우B" (어간이 상장사 마스터와 일치할 때만 쓴다)
@@ -117,11 +119,17 @@ class CleanName:
     share_class_hint: str | None = None         # 이름에 붙은 주식 종류(COMMON/PREFERRED/OTHER)
     country_tag: bool = False                   # 괄호 주석에 국가·도시 표기
     footnotes: list[str] = field(default_factory=list)   # 떼어 낸 각주 표기만, 원문 순서, 공백 제거("(주1)", "*2")
+    births: list[str] = field(default_factory=list)      # 괄호 출생 표기(D-87), 원문 순서, 공백 제거("72년생"). main/core 불변
 
     @property
     def footnote_tag(self) -> str:
         """PER 동명이인 분리키의 각주 꼬리표(D-78): 각주 표기를 공백 없이 이어 붙인 문자열. 종류·상태 표기 제외."""
         return "".join(self.footnotes)
+
+    @property
+    def birth_tag(self) -> str:
+        """PER 동명이인 분리 조합의 출생 표기(D-87): 출생연도·생년월일 꼴 괄호 내용. 한자·로마자·본명·(등기) 등은 제외."""
+        return "".join(self.births)
 
 
 def _split_groups(text: str) -> list[tuple[str, str]]:
@@ -201,6 +209,7 @@ def clean_name(raw: str) -> CleanName:
     feet: list[str] = []
     sc: str | None = None
     country = False
+    births: list[str] = []
     for kind, s in _split_groups(text):
         if kind == "T":
             main_parts.append(s)
@@ -227,6 +236,9 @@ def clean_name(raw: str) -> CleanName:
         else:
             if _is_country(inner):
                 country = True
+            compact_k = re.sub(r"\s+", "", inner)
+            if _BIRTH_RE.fullmatch(compact_k):
+                births.append(compact_k)
             main_parts.append(f"({inner})")
     main = _tidy(" ".join(main_parts))
     core = _tidy(" ".join(core_parts))
@@ -248,7 +260,7 @@ def clean_name(raw: str) -> CleanName:
     if not main:
         main = core
     return CleanName(raw=raw, main=main, core=core, old_names=old, notes=notes, share_class_hint=sc,
-                     country_tag=country, footnotes=feet + [f for f in trail_feet if f])
+                     country_tag=country, footnotes=feet + [f for f in trail_feet if f], births=births)
 
 
 # --------------------------------------------------------------------------- 키
