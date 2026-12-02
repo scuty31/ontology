@@ -1,6 +1,6 @@
 # 02. 기능 목록 (Features)
 
-- 문서 버전: **v0.2.3** (2026-12-02, planner — v0.2: 온톨로지 v0.1.0 변경 요청 CR-01~CR-09 반영 / v0.2.1: F-00 구현(T-03) 중 인터페이스 확인 요청 반영 / v0.2.2: 온톨로지 v0.1.1(T-17, D-66~D-71, CR-10) 반영 / v0.2.3: 온톨로지 v0.1.2(T-17 추가, D-75~D-80, CR-11) 반영(T-17b). 변경 내역은 아래 "변경 이력")
+- 문서 버전: **v0.2.4** (2026-12-02, planner — v0.2: 온톨로지 v0.1.0 변경 요청 CR-01~CR-09 반영 / v0.2.1: F-00 구현(T-03) 중 인터페이스 확인 요청 반영 / v0.2.2: 온톨로지 v0.1.1(T-17, D-66~D-71, CR-10) 반영 / v0.2.3: 온톨로지 v0.1.2(T-17 추가, D-75~D-80, CR-11) 반영(T-17b) / v0.2.4: F-12·F-22 명세 보완(T-21a, D-92~D-94). 변경 내역은 아래 "변경 이력")
 - 참조: `docs/01_prd.md` (시나리오, 성공 기준 SC-xx, Competency Questions CQ-xx), `docs/04_ontology_spec.md`(온톨로지 명세), `ontology/neo4j_mapping.md`(저장 매핑 — F-09/F-10/F-11/F-12 구현 기준)
 - 기술 스택은 **[제안]** 상태다(PRD Q1~Q3). 아래 시그니처는 제안 스택(Python 3.11 + FastAPI + Neo4j + React/TS)을 전제로 작성했으며, 스택이 바뀌면 planner가 이 문서를 개정한다.
 - 관계 유형 코드(`HOLDS_SHARES` 등)는 **기능 간 교환용 논리 코드**다. 온톨로지 클래스/프로퍼티 IRI와의 매핑은 ontology-architect가 `docs/04_ontology_spec.md`에서 정의하며, 프로그래머는 그 매핑을 따른다.
@@ -36,6 +36,7 @@
 | | | F-02 `--listed-only` 의미, 종목코드 형식 `[0-9A-Z]{6}`(영숫자), SC-01 분모(D-61) | 0.4 `Entity.stock_code`, F-02 |
 | | | T-14 요청 수용(D-73): `GraphService.get_relation`·`get_industry_peers` 추가, PathEdge 시점 값은 props 유지 확정, 검색 후보 상한 1,000, min_confidence는 스냅샷 선택 후 적용 | F-11 |
 | v0.2.3 | 2026-12-02 | 온톨로지 v0.1.2 반영(T-17b, D-84): share_class는 타법인출자 행도 피출자명에 종류 표기가 있으면 채움(CR-01 좁힘, D-75) / 스냅샷 키에 출처 구분 `holder_role IS NOT NULL`(CR-11) / UNR·PER ID의 이름 인자 = F-08 정리명, 한 보고서 안 동명이인 개인 분리키(D-77·D-78, ID 공식 불변) / F-08 corpCode 이름표 후보(EXACT·ALIAS만, FUZZY는 master만)·`entities/dart_directory.jsonl`·`Resolution.candidate_source`·SC-03 주 수치(D-76), 합산 보완 2건(D-79) / F-09 입력 파일·coverage 이름표 줄 / F-03 전처리(ditto·column_shift·LARGEST fallback)·`largest_inferred_reports`(D-80). F-00 코드 변경 없음 | 0.4 `Entity.entity_id`·`Relation.props` 주석, 0.5, F-03, F-08, F-09, F-11, F-12, PRD SC-03 |
+| v0.2.4 | 2026-12-02 | T-21a(D-92~D-94): F-12 인터페이스 추가 4건 명시(`exclude_persons`, 생성자 `hub_ids`/`hub_file`, `last_query_info`, 대표 엣지 props `alt_relation_ids`/`alt_evidence_ids`) — 현 구현 그대로, 호환 / side = 최소 홉 경로 기준 명문화 / `rel_types=None` = 전 유형, 평행 시 confidence 최대가 대표(현 구현 유지, M2 재검토 — 사용자 확인 필요) / F-22 `/paths`·`/exposure` 응답 헤더 `X-KGraph-Truncated`·`X-KGraph-Rows`(본문 모델 불변), rel_types 기본 정책 OpenAPI 문서화. 0.4 모델·F-12 코드 변경 없음 | F-12, F-22 |
 
 ---
 
@@ -728,16 +729,30 @@ class ImpactResult(BaseModel):
 - **설명**: 두 기업 간 경로 탐색과, 한 기업 기준 k홉 노출 기업 목록. 방향 규칙: 지분 관계는 양방향 탐색하되 `traversed`로 방향을 기록하고 `side`를 계산한다.
 - **인터페이스**:
   ```python
+  MAX_PATH_ROWS = 20000  # [v0.2.4] paths.py 모듈 상수. Cypher 행 안전 상한
+
   class PathFinder:
-      def __init__(self, svc: GraphService): ...
+      def __init__(self, svc: GraphService, hub_ids: list[str] | None = None,
+                   hub_file: str | os.PathLike | None = None): ...
+          # [v0.2.4] hub_ids 우선. 없으면 hub_file → 환경변수 KGRAPH_HUB_FILE → config/hub_nodes.yaml(없으면 빈 목록)
+      last_query_info: dict  # [v0.2.4] 마지막 호출 진단값(아래). 인스턴스 상태 → 요청마다 새 인스턴스(공유 금지)
       def find_paths(self, src_id: str, dst_id: str, max_hops: int = 4, rel_types: list[RelType] | None = None,
-                     as_of: date | None = None, min_confidence: float = 0.0, limit: int = 10) -> list[Path]
-          # 짧은 경로 우선, 동일 길이는 엣지 confidence 곱 내림차순. 개인(PER) 노드 경유 제외 옵션 기본 True
+                     as_of: date | None = None, min_confidence: float = 0.0, limit: int = 10,
+                     exclude_persons: bool = True) -> list[Path]
+          # 홉 오름차순, 같은 홉은 score(대표 엣지 confidence 곱) 내림차순, 그다음 노드열
       def exposure(self, entity_id: str, max_hops: int = 3, rel_types: list[RelType] | None = None,
                    as_of: date | None = None, listed_only: bool = True, min_confidence: float = 0.0,
-                   limit: int = 100) -> list[ExposureItem]
-          # 홉 수 오름차순, 같은 홉은 경로 수 내림차순
+                   limit: int = 100, exclude_persons: bool = True) -> list[ExposureItem]
+          # 홉 수 오름차순 → 노드열(경로) 수 내림차순 → entity_id
   ```
+  - [v0.2.4, D-92] **인터페이스 추가 4건(T-21 구현 확정, 기존 호출과 호환)**:
+    1. `exclude_persons=True`: 개인(`:Person`) 노드를 경로 **중간** 노드로 쓰지 않음. 끝점(src/dst/entity_id)이 개인인 것은 허용. False면 중간 개인 허용.
+    2. 생성자 `hub_ids`/`hub_file`: 허브 목록 주입(테스트·API용). 허브도 끝점은 허용, 중간 노드만 제외.
+    3. `last_query_info` 키 고정: `hub_ids_excluded: list[str]`, `persons_excluded_as_intermediate: bool`, `as_of: date`(해석된 값), `rows: int`(Cypher 행 수), `truncated: bool`(행 수가 `MAX_PATH_ROWS`에 도달해 결과가 불완전할 수 있음, 경고 로그 동반). "결과에 허브 제외 사실 표시"는 이 속성으로 충족한다(0.4 모델 필드 추가 없음).
+    4. 대표 엣지 `PathEdge.props`의 `alt_relation_ids: list[str]`, `alt_evidence_ids: list[str]`: 같은 위치(노드 쌍)에서 대표로 뽑히지 않은 후보 관계와 그 근거. 후보가 대표 하나뿐이면 빈 리스트. F-11 PathEdge 출력 전용 키(`basis_date` 등, D-73)와 같이 **출력 전용** — `Relation.props` 입력에 쓰지 않는다.
+  - [v0.2.4, D-92] **대표 엣지 선택 순서**(위치마다): (1) 0.5절 스냅샷 키 그룹별 첫 건 (2) `min_confidence` 필터 (3) 남은 후보 중 confidence 최대(동률은 스냅샷 정렬 순서). 어느 위치든 후보 0이면 그 노드열 제외. `Path.score` = 대표 엣지 confidence 곱.
+  - [v0.2.4, D-92] **side 판정 기준**: 대상 기업별로 **최소 홉 경로들만** 본다. 그 경로들의 모든 엣지 `traversed`가 BACKWARD → UPSTREAM, 모두 FORWARD → DOWNSTREAM, 그 외(최소 홉 경로 간 방향이 다르거나 한 경로 안에 섞임) → MIXED. 더 긴 경로의 방향은 side에 반영하지 않는다(CQ-05 expected와 일치). 대표 경로는 (홉, score) 상위 최대 3개.
+  - [v0.2.4, D-93 — 사용자 확인 필요] **`rel_types=None` 기본 정책**: 전 관계 유형을 탐색한다(현 구현 유지). 같은 위치에 서로 다른 유형이 평행하면 위 선택 순서대로 confidence 최대 하나가 대표가 되고, 다른 유형 관계는 `alt_relation_ids`로 붙는다(예: HOLDS_SHARES 1.0 대표, GUARANTEES 0.88 alt). M1 실데이터는 HOLDS_SHARES만 적재되므로 혼합은 픽스처에서만 생긴다. 유형별 의미가 필요한 호출자는 `rel_types`를 지정한다. M2(F-15 보증·신용보강 적재) 착수 시 재검토.
   - 허브 노드(관계 수 상위, 예: 국민연금공단·대형 금융지주 등) 경유 폭발 방지: `config/hub_nodes.yaml`의 노드는 경로 중간 노드로 쓰지 않음(기본), 결과에 그 사실을 표시
   - [v0.2] **질의와 집계의 분리**(`neo4j_mapping.md` 5.3~5.4, `04_ontology_spec.md` 7장): Cypher는 **경로 단위 행**(노드열 + 엣지 목록)만 반환하고, 기업 단위 집계(최소 홉, 대표 경로 최대 3개, side 판정, 평행 관계 중 대표 엣지 선택)는 Python에서 한다. SPARQL(F-10 대조)과 같은 행 모양을 유지하기 위함
     - 경로의 모든 관계에 가시성 조건(0.5절), 중간 노드 개인 제외, 허브 제외(`$hub_ids` 또는 `:Hub`), 노드 중복 금지
@@ -750,6 +765,7 @@ class ImpactResult(BaseModel):
   - [ ] `max_hops` 상한 6 강제(초과 시 ValueError)
   - [ ] 실데이터 성능 SC-05 (p95 2초) — F-28이 측정
   - [ ] 모든 Path의 모든 edge에 evidence_ids 존재(SC-06)
+  - [ ] [v0.2.4] 개인 중간 제외·끝점 허용·`exclude_persons=False` 해제, 허브 중간 제외·끝점 허용·`last_query_info` 기록, 평행 관계 대표+alt, 행 상한 도달 시 `truncated=True`(상한 monkeypatch) — T-21/T-22에서 확인됨
 
 ### F-13 파급 분석 엔진 (M3, Must, 난이도 상)
 
@@ -1009,10 +1025,14 @@ class ImpactResult(BaseModel):
 
   - 오류 형식: `{"error": {"code": "NOT_FOUND|INVALID_ARG|UPSTREAM|INTERNAL", "message": "..."}}`
   - 날짜는 ISO 8601(`YYYY-MM-DD`)
+  - [v0.2.4, D-93 — 사용자 확인 필요] **`rel_types` 미지정 기본값**: F-12와 같이 None(전 유형)을 그대로 전달한다(API 쪽 기본값 고정 없음). `/paths`·`/exposure`의 OpenAPI `rel_types` 설명에 "미지정 시 전 관계 유형. 같은 노드 쌍에 여러 유형이 평행하면 confidence 최대 관계가 대표 엣지, 나머지는 `props.alt_relation_ids`/`alt_evidence_ids`(다른 유형 포함 가능)"를 적는다. 반복 파라미터 형식 `?rel_types=HOLDS_SHARES&rel_types=...`(현 구현) 유지.
+  - [v0.2.4, D-94] **행 상한 잘림(truncated) 노출**: `/paths`·`/exposure` 응답에 헤더 2개를 **항상** 붙인다 — `X-KGraph-Truncated: true|false`(= `last_query_info["truncated"]`), `X-KGraph-Rows: <정수>`(= `rows`). 본문은 `list[Path]`·`list[ExposureItem]` 그대로(0.4 모델·F-23 타입 불변). OpenAPI 응답 헤더로 문서화. 본문 봉투(`{"items":..., "truncated":...}`) 전환은 M2(F-23/F-24 착수 시) 재검토 — 웹 UI가 헤더를 읽으려면 CORS `Access-Control-Expose-Headers`가 필요(F-23 몫).
+  - [v0.2.4] `PathFinder`는 요청마다 새로 만든다(`last_query_info` 인스턴스 상태 경쟁 방지, T-22 권고, T-24 반영됨).
 - **완료 조건**:
   - [ ] 마일스톤별 엔드포인트에 대해 픽스처 그래프 기반 API 테스트(정상·404·잘못된 인자)
   - [ ] OpenAPI 스키마가 0.4절 모델과 일치
   - [ ] 응답 어디에도 비밀값 없음
+  - [ ] [v0.2.4] `/paths`·`/exposure` 정상 응답에 `X-KGraph-Truncated`·`X-KGraph-Rows` 헤더 존재, 상한 monkeypatch 시 `true`, 평시 `false`; 오류(404·422) 응답에는 붙이지 않아도 된다. OpenAPI에 두 헤더와 `rel_types` 기본 정책 설명 존재
 
 ### F-23 웹 UI 골격·기업 검색·상세 (M2, Must)
 
