@@ -288,3 +288,31 @@ def test_perf_synthetic_scale(svc, loaded, run_cypher, capsys):
               f"subgraph(300)={t_g:.3f}s({len(edges)} edges)")
     assert len(r) == 10 and len(rel) == 200 and len(relb) > 1000
     assert max(t_s, t_s2, t_s3, t_r, t_rb, t_g) < 5.0
+
+
+# ======================================================================= T-14b 재검증: 스냅샷 키 출처 구분 (마커 없음, Neo4j 불필요)
+class TestSnapshotSourceKeyUnit:
+    """D-75/CR-11: _SNAPSHOT 그룹 키가 CQ-01 v0.1.2 와 같다. 비Neo4j 실행에서도 돈다."""
+
+    def test_snapshot_groups_by_source_split(self):
+        from kgraph.query import service as svc_mod
+        s = svc_mod._SNAPSHOT
+        assert "r.holder_role IS NOT NULL AS from_holder_report" in s
+        assert "WITH t, s, e, sc, from_holder_report, collect(r)[0] AS r" in s
+        assert "coalesce(r.share_class, 'UNSPECIFIED') AS sc" in s
+        # 정렬 키: basis_date DESC, disclosed_at DESC, confidence DESC, relation_id ASC
+        assert "ORDER BY r.basis_date DESC, r.disclosed_at DESC, r.confidence DESC, r.relation_id ASC" in s
+
+    def test_snapshot_key_matches_cq01_cypher(self):
+        from kgraph.query import service as svc_mod
+        cq = (ROOT / "ontology" / "cq_queries" / "CQ-01.cypher").read_text(encoding="utf-8")
+        assert "r.holder_role IS NOT NULL AS from_holder_report" in cq
+        assert "collect(r)[0] AS r" in cq and "from_holder_report" in cq.split("collect(r)[0]")[0].splitlines()[-1]
+        assert "from_holder_report" in svc_mod._SNAPSHOT.split("collect(r)[0]")[0].splitlines()[-1] \
+            or "from_holder_report, collect(r)[0]" in svc_mod._SNAPSHOT
+
+    def test_snapshot_used_by_relations_and_subgraph(self):
+        import inspect
+        from kgraph.query import service as svc_mod
+        src = inspect.getsource(svc_mod)
+        assert src.count("{_SNAPSHOT}") >= 2

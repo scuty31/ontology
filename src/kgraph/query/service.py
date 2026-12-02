@@ -38,9 +38,10 @@ _VISIBLE = "r.disclosed_at <= $as_of AND (r.valid_to IS NULL OR r.valid_to > $as
 
 # 가시성 후 스냅샷 선택(neo4j_mapping.md 5.2). 입력 행: a, r (a는 질의 기준 노드 또는 null 허용 아님)
 _SNAPSHOT = (
-    "WITH startNode(r) AS s, endNode(r) AS e, type(r) AS t, coalesce(r.share_class, 'UNSPECIFIED') AS sc, r "
+    "WITH startNode(r) AS s, endNode(r) AS e, type(r) AS t, coalesce(r.share_class, 'UNSPECIFIED') AS sc, "
+    "r.holder_role IS NOT NULL AS from_holder_report, r "   # 출처 구분(v0.1.2, D-75): 최대주주현황(holder_role) vs 타법인출자
     "ORDER BY r.basis_date DESC, r.disclosed_at DESC, r.confidence DESC, r.relation_id ASC "
-    "WITH t, s, e, sc, collect(r)[0] AS r "
+    "WITH t, s, e, sc, from_holder_report, collect(r)[0] AS r "
     "WHERE r.confidence >= $min_confidence "
 )
 _EDGE_RETURN = (

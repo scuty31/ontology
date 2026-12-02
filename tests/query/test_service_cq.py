@@ -127,3 +127,29 @@ def test_cq09_via_api(svc):
     assert [e.entity_id for e in svc.get_industry_peers("99990002")] == ["99990003"]   # 비상장 아라테크(26) 제외
     assert svc.get_industry_peers("99990005") == []
     assert svc.get_industry_peers("99990008") == []   # induty_code 없음
+
+
+# ---------------------------------------------------------------- T-14b: 스냅샷 키 출처 구분 (CR-11/D-75)
+def test_snapshot_key_has_source_split_unit():
+    from kgraph.query.service import _SNAPSHOT
+    assert "r.holder_role IS NOT NULL AS from_holder_report" in _SNAPSHOT
+    assert "WITH t, s, e, sc, from_holder_report, collect(r)[0] AS r" in _SNAPSHOT
+
+
+def test_same_pair_common_from_two_sources_gives_two_rows(svc, loader):
+    """같은 (주주, 피출자) 쌍에 타법인출자 COMMON + 최대주주현황 COMMON -> 2행(출처 구분). 픽스처는 건드리지 않고 임시 적재."""
+    from kgraph.common.models import Relation
+
+    def rel(rid, role, ratio):
+        props = {"share_ratio": ratio, "shares": 1000, "share_class": "COMMON"}
+        if role:
+            props["holder_role"] = role
+        return Relation(relation_id=rid, rel_type="HOLDS_SHARES", src_id="99990003", dst_id="99990002", props=props,
+                        basis_date=date(2025, 12, 31), disclosed_at=date(2026, 3, 24), method="STRUCTURED_API",
+                        confidence=1.0, evidence_ids=["ev:f032025100000000"])
+
+    loader.load_relations([rel("rel:t14b-invest", None, 5.0), rel("rel:t14b-holder", "LARGEST_SHAREHOLDER", 6.0)])
+    edges = svc.get_relations("99990003", rel_types=["HOLDS_SHARES"], direction="OUT", as_of=date(2026, 12, 1))
+    commons = sorted((e.relation_id, e.props["share_ratio"]) for e in edges
+                     if e.dst_id == "99990002" and e.props.get("share_class") == "COMMON")
+    assert commons == [("rel:t14b-holder", 6.0), ("rel:t14b-invest", 5.0)]
