@@ -38,3 +38,8 @@
 ## 5. 결과 보고 방식 (변동 없음)
 
 작업 행 `review` → `docs/reports/{작업ID}_report.md` 또는 `docs/qa/{작업ID}.md` → 이 폴더에 `2026-12-03_T-xx_gpt.md`(요청·근거 링크) → 사용자가 Claude 세션에 전달. done·커밋은 Claude.
+
+## 6. 추가 (2026-12-02 23시 이후)
+
+- GPT의 T-31b QA FAIL([T-31b.md](../qa/T-31b.md))을 확인했다. 실패 테스트 `tests/resolve/test_t31_qa.py`는 Claude QA 소유라 **Claude가 3일차 첫 작업으로 조정**한다. 조정 후 이 폴더에 알릴 테니 **GPT는 T-31b 재QA**만 하면 된다(2장 1번을 "재QA"로 바꿔 읽을 것).
+- 원격 저장소(origin/main)가 연결됐다. 커밋·푸시는 여전히 Claude(또는 사용자)만 한다.
