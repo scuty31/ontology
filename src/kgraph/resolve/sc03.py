@@ -1,0 +1,220 @@
+"""SC-03 엔터티 해소 검수 시트 생성·정확도 계산 (F-08 완료 조건, D-40).
+
+사용
+  시트 생성(T-30에서 실데이터로 실행):
+    python -m kgraph.resolve.sc03 make --report data/normalized/resolve_report.csv --out eval/sc03 [--n 200] [--seed 20261202]
+      -> eval/sc03/sc03_sheet_{YYYYMMDD}.csv (utf-8-sig, 엑셀) + 같은 이름 .meta.json (해소기 버전·생성일·시드·모집단)
+  정확도 계산(T-33, 사용자가 verdict 열을 채운 뒤):
+    python -m kgraph.resolve.sc03 score --sheet eval/sc03/sc03_sheet_YYYYMMDD.csv [--out eval/sc03/sc03_result.md]
+
+모집단(기본 investment_dst): resolve_report.csv 중 타법인출자현황(otrCprInvstmntSttus)의 피출자(dst) 행 = 출자 엣지의
+상대방 법인명(PRD SC-03). 단위는 (제출회사, 원문명) 고유 행이며 대부분 엣지 1개다(relation_count 열). 방법과 무관하게
+무작위 추출한다(UNRESOLVED 포함 — 해소율은 별도 보고). 시드 고정이라 같은 리포트·시드면 같은 시트가 나온다.
+
+검수 규칙(verdict 열)
+  O : 맞음. 해소된 경우 entity_id 가 원문명이 가리키는 바로 그 법인. UNRESOLVED 인 경우 DART 고유번호로 식별할 수
+      있는 법인이 실제로 없음(해외 법인·펀드·조합 등 포함).
+  X : 틀림. 다른 법인으로 해소됐거나, UNRESOLVED 인데 DART 에 해당 법인이 있음 -> correct_entity_id 에 정답 corp_code
+      (모르면 비움, 해소되면 안 되는 경우 "UNR").
+  ? : 판단 불가(정확도 분모에서 제외, 건수는 따로 보고). 빈칸 = 미검수.
+정확도 = O / (O + X). 해소된 행만의 정밀도, UNRESOLVED 행의 놓침률, Wilson 95% 하한을 함께 낸다. 기준 0.95.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+import random
+import sys
+from collections import Counter, defaultdict
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+SHEET_COLUMNS = [
+    "sheet_no", "filer_id", "filer_name", "name_raw", "name_clean", "method", "detail", "score", "foreign_like",
+    "resolved_entity_id", "resolved_name", "resolved_market", "candidates", "relation_count", "dart_report_url",
+    "verdict", "correct_entity_id", "reviewer_note", "resolver_version", "generated_at",
+]
+POPULATIONS = {
+    "investment_dst": lambda r: r["endpoint"] == "otrCprInvstmntSttus" and r["role"] == "dst",
+    "all_org_names": lambda r: r["method"] not in ("CORP_CODE", "PERSON"),
+}
+TARGET = 0.95
+_YES = {"o", "y", "1", "true", "맞음", "정답", "ㅇ"}
+_NO = {"x", "n", "0", "false", "틀림", "오답"}
+_SKIP = {"?", "-", "n/a", "na", "모름", "판단불가"}
+
+
+def read_report(path: Path) -> list[dict]:
+    with open(path, "r", encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def make_sheet(report_rows: list[dict], *, n: int = 200, seed: int = 20261202,
+               population: str = "investment_dst", generated_at: str | None = None) -> tuple[list[dict], dict]:
+    """(시트 행, 메타). 모집단 행을 (filer_id, name_raw) 기준 정렬 후 시드로 n개 무작위 추출(결정론)."""
+    pred = POPULATIONS[population]
+    pop = sorted((r for r in report_rows if pred(r)), key=lambda r: (r["filer_id"], r["name_raw"], r["role"]))
+    versions = sorted({r.get("resolver_version", "") for r in pop})
+    if len(versions) > 1:
+        raise ValueError(f"리포트에 해소기 버전이 섞여 있음: {versions}")
+    rng = random.Random(seed)
+    picked = rng.sample(pop, min(n, len(pop)))
+    generated_at = generated_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
+    version = versions[0] if versions else ""
+    rows = []
+    for i, r in enumerate(picked, start=1):
+        rows.append({
+            "sheet_no": i, "filer_id": r["filer_id"], "filer_name": r.get("filer_name", ""), "name_raw": r["name_raw"],
+            "name_clean": r.get("name_clean", ""), "method": r["method"], "detail": r.get("detail", ""),
+            "score": r.get("score", ""), "foreign_like": r.get("foreign_like", ""),
+            "resolved_entity_id": "" if r["method"] == "UNRESOLVED" else r["entity_id"],
+            "resolved_name": "" if r["method"] == "UNRESOLVED" else r.get("entity_name", ""),
+            "resolved_market": r.get("entity_market", ""), "candidates": r.get("candidates", ""),
+            "relation_count": r.get("relation_count", ""), "dart_report_url": r.get("evidence_url", ""),
+            "verdict": "", "correct_entity_id": "", "reviewer_note": "",
+            "resolver_version": version, "generated_at": generated_at,
+        })
+    meta = {
+        "resolver_version": version, "generated_at": generated_at, "seed": seed, "n_requested": n,
+        "n_sheet": len(rows), "population": population, "population_size": len(pop),
+        "population_methods": dict(Counter(r["method"] for r in pop)),
+        "sheet_methods": dict(Counter(r["method"] for r in rows)),
+        "instructions": __doc__.split("검수 규칙(verdict 열)")[1].strip() if __doc__ else "",
+    }
+    return rows, meta
+
+
+def write_sheet(rows: list[dict], meta: dict, out_dir: Path, stem: str | None = None) -> Path:
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stem = stem or f"sc03_sheet_{date.today():%Y%m%d}"
+    path = out_dir / f"{stem}.csv"
+    if path.exists():
+        raise FileExistsError(f"{path} 이미 있음 — 검수 중인 시트를 덮어쓰지 않는다(D-40). --stem 으로 다른 이름 지정")
+    with open(path, "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=SHEET_COLUMNS)
+        w.writeheader()
+        w.writerows(rows)
+    (out_dir / f"{stem}.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    return path
+
+
+def _verdict(v: str) -> str | None:
+    t = (v or "").strip().casefold()
+    if not t:
+        return None
+    if t in _YES:
+        return "O"
+    if t in _NO:
+        return "X"
+    if t in _SKIP:
+        return "?"
+    raise ValueError(f"알 수 없는 verdict 값: {v!r} (O/X/? 중 하나)")
+
+
+def wilson_lower(k: int, n: int, z: float = 1.96) -> float | None:
+    if n == 0:
+        return None
+    p = k / n
+    den = 1 + z * z / n
+    centre = p + z * z / (2 * n)
+    margin = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    return (centre - margin) / den
+
+
+def score_sheet(rows: list[dict], target: float = TARGET) -> dict:
+    versions = sorted({r.get("resolver_version", "") for r in rows})
+    counts = Counter()
+    by_method: dict[str, Counter] = defaultdict(Counter)
+    errors = []
+    for r in rows:
+        v = _verdict(r.get("verdict", ""))
+        key = v or "unreviewed"
+        counts[key] += 1
+        by_method[r["method"]][key] += 1
+        if v == "X":
+            errors.append({k: r.get(k, "") for k in ("sheet_no", "filer_name", "name_raw", "method", "detail",
+                                                     "resolved_entity_id", "resolved_name", "correct_entity_id",
+                                                     "reviewer_note")})
+    judged = counts["O"] + counts["X"]
+    resolved = Counter()
+    unresolved = Counter()
+    for m, c in by_method.items():
+        (unresolved if m == "UNRESOLVED" else resolved).update(c)
+    acc = counts["O"] / judged if judged else None
+
+    def _ratio(c: Counter) -> float | None:
+        d = c["O"] + c["X"]
+        return round(c["O"] / d, 4) if d else None
+
+    return {
+        "resolver_versions": versions, "rows": len(rows), "judged": judged, "correct": counts["O"],
+        "wrong": counts["X"], "skipped": counts["?"], "unreviewed": counts["unreviewed"],
+        "accuracy": round(acc, 4) if acc is not None else None,
+        "accuracy_wilson95_lower": round(wilson_lower(counts["O"], judged), 4) if judged else None,
+        "precision_resolved": _ratio(resolved), "correct_rate_unresolved": _ratio(unresolved),
+        "resolution_rate_sheet": round(sum(resolved.values()) / len(rows), 4) if rows else None,
+        "by_method": {m: dict(c) for m, c in sorted(by_method.items())},
+        "target": target, "pass": (acc is not None and acc >= target and counts["unreviewed"] == 0),
+        "errors": errors,
+    }
+
+
+def render_score_md(res: dict, sheet: Path) -> str:
+    acc = res["accuracy"]
+    lines = [
+        "# SC-03 엔터티 해소 검수 결과", "",
+        f"- 시트: `{sheet}`", f"- 해소기 버전: {', '.join(res['resolver_versions'])}",
+        f"- 행 {res['rows']} / 판정 {res['judged']} (O {res['correct']}, X {res['wrong']}) / 판단불가 {res['skipped']}"
+        f" / 미검수 {res['unreviewed']}",
+        f"- **정확도 {acc if acc is None else f'{acc:.1%}'}** (Wilson 95% 하한 {res['accuracy_wilson95_lower']}),"
+        f" 기준 {res['target']:.0%} -> {'PASS' if res['pass'] else 'FAIL/미완'}",
+        f"- 해소된 행 정밀도 {res['precision_resolved']}, UNRESOLVED 행 정답률 {res['correct_rate_unresolved']},"
+        f" 시트 해소율 {res['resolution_rate_sheet']}", "",
+        "| 방법 | O | X | ? | 미검수 |", "|---|---:|---:|---:|---:|",
+    ]
+    for m, c in res["by_method"].items():
+        lines.append(f"| {m} | {c.get('O', 0)} | {c.get('X', 0)} | {c.get('?', 0)} | {c.get('unreviewed', 0)} |")
+    if res["errors"]:
+        lines += ["", "## 오류 행", "", "| # | 제출회사 | 원문명 | 방법 | 해소 결과 | 정답 | 메모 |",
+                  "|---:|---|---|---|---|---|---|"]
+        for e in res["errors"]:
+            lines.append(f"| {e['sheet_no']} | {e['filer_name']} | {e['name_raw']} | {e['method']} {e['detail']} | "
+                         f"{e['resolved_entity_id']} {e['resolved_name']} | {e['correct_entity_id']} | "
+                         f"{e['reviewer_note']} |")
+    return "\n".join(lines) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="python -m kgraph.resolve.sc03", description="SC-03 검수 시트·정확도")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    m = sub.add_parser("make", help="검수 시트 생성")
+    m.add_argument("--report", type=Path, required=True)
+    m.add_argument("--out", type=Path, default=Path("eval/sc03"))
+    m.add_argument("--n", type=int, default=200)
+    m.add_argument("--seed", type=int, default=20261202)
+    m.add_argument("--population", choices=sorted(POPULATIONS), default="investment_dst")
+    m.add_argument("--stem", default=None)
+    s = sub.add_parser("score", help="검수 결과로 정확도 계산")
+    s.add_argument("--sheet", type=Path, required=True)
+    s.add_argument("--out", type=Path, default=None, help="결과 md 경로(기본: 시트 옆 *_result.md)")
+    s.add_argument("--target", type=float, default=TARGET)
+    a = p.parse_args(argv)
+    if a.cmd == "make":
+        rows, meta = make_sheet(read_report(a.report), n=a.n, seed=a.seed, population=a.population)
+        path = write_sheet(rows, meta, a.out, a.stem)
+        print(f"sheet={path} rows={len(rows)} population={meta['population_size']} version={meta['resolver_version']}")
+        return 0
+    rows = read_report(a.sheet)
+    res = score_sheet(rows, a.target)
+    out = a.out or a.sheet.with_name(a.sheet.stem + "_result.md")
+    out.write_text(render_score_md(res, a.sheet), encoding="utf-8")
+    out.with_suffix(".json").write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"accuracy={res['accuracy']} judged={res['judged']} pass={res['pass']} -> {out}")
+    return 0 if res["pass"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
