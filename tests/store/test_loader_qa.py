@@ -135,7 +135,6 @@ def test_props_valid_to_corrected_by_recompute(base, neo4j_driver):
     assert vt_map(neo4j_driver)["rel:keep"] is None
 
 
-@pytest.mark.xfail(strict=True, reason="QA 이슈(경미): props 의 relation_id 가 SET r += props 로 식별자를 덮어씀")
 def test_props_cannot_overwrite_relation_id(base, neo4j_driver):
     base.load_evidence([ev("ev:y25", date(2026, 3, 18))])
     r2 = rel("rel:keep2", "ev:y25", date(2025, 12, 31), date(2026, 3, 18), dst="99990003", props={"relation_id": "rel:evil"})
@@ -199,7 +198,7 @@ def test_idempotent_ensure_schema_after_data(loaded, neo4j_driver):
     loaded.ensure_schema()
     loaded.ensure_schema(include_m2=True)
     after = {r["name"] for r in q(neo4j_driver, "SHOW INDEXES YIELD name RETURN name")}
-    assert {r["name"] for r in before} <= after and len(after) == len(before) + 4
+    assert {r["name"] for r in before} == after
 
 
 def test_coverage_empty_db_and_serializable(base):
@@ -306,3 +305,24 @@ def test_perf_synthetic(loader, neo4j_driver, n_rel, capsys):
     assert s1.inserted == n_ent and plan is not None
     dup = q(neo4j_driver, "MATCH ()-[r]->() WITH r.relation_id AS id, count(*) AS c WHERE c > 1 RETURN count(*) AS n")
     assert dup[0]["n"] == 0
+
+
+# ---- T-09a 재검증 (2026-12-02) ----
+def test_t09a_ddl_twice_counts_match_mapping_v011(base, neo4j_driver):
+    base.ensure_schema()
+    base.ensure_schema()
+    cons = q(neo4j_driver, "SHOW CONSTRAINTS YIELD name RETURN name")
+    idx = q(neo4j_driver, "SHOW INDEXES YIELD name, type WHERE type <> 'LOOKUP' RETURN name")
+    assert len(cons) == 7
+    assert len(idx) == 14
+    assert all(i["name"] != "holds_shares_relation_id" for i in idx)  # v0.1.0 일반 인덱스 제거
+    assert {"holds_shares_relation_id_unique"} <= {c["name"] for c in cons}
+
+
+@pytest.mark.parametrize("key", ["relation_id", "valid_to", "evidence_id"])
+def test_t09a_reserved_props_do_not_override(base, neo4j_driver, key):
+    r = rel("rr1", "ev:1", date(2025, 3, 31), date(2025, 4, 1), props={key: "HACK"})
+    base.load_evidence([ev("ev:1", date(2025, 4, 1))])
+    base.load_relations([r])
+    rows = q(neo4j_driver, "MATCH ()-[x]->() WHERE x.relation_id IS NOT NULL RETURN x.relation_id AS id")
+    assert [x["id"] for x in rows] == ["rr1"]

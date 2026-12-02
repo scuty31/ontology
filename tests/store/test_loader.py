@@ -30,6 +30,8 @@ def counts(driver) -> dict:
 
 # --- AC: ensure_schema -------------------------------------------------------
 def test_ensure_schema_twice_and_matches_doc(loader, neo4j_driver):
+    q(neo4j_driver, "CREATE INDEX holds_shares_relation_id FOR ()-[r:HOLDS_SHARES]-() ON (r.relation_id)")
+    q(neo4j_driver, "CREATE INDEX guarantees_relation_id FOR ()-[r:GUARANTEES]-() ON (r.relation_id)")
     loader.ensure_schema()
     loader.ensure_schema()
     cons = {r["name"] for r in q(neo4j_driver, "SHOW CONSTRAINTS YIELD name RETURN name")}
@@ -313,3 +315,18 @@ def test_cli_main_with_env(neo4j_empty_db, neo4j_settings, fixture_dir, monkeypa
     assert main(["--all", "--input-dir", str(fixture_dir), "--no-hubs"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["relations"]["inserted"] == 22 and out["coverage"]["entities"]["total"] == 15
+
+
+def test_relation_unique_constraint_surfaces_and_source_count_is_stored(loaded, mini, neo4j_driver):
+    from neo4j.exceptions import ConstraintError
+
+    relation = mini["relations"][0]
+    loaded.load_relations([relation.model_copy(update={"props": {**relation.props, "source_row_count": 3}})])
+    query = "MATCH ()-[r {relation_id: $id}]->() RETURN r.source_row_count AS value"
+    assert q(neo4j_driver, query, id=relation.relation_id) == [{"value": 3}]
+    conflicting = relation.model_copy(update={"dst_id": "99990007"})
+    assert conflicting.dst_id != relation.dst_id
+    with pytest.raises(ConstraintError):
+        loaded.load_relations([conflicting])
+    loaded.load_relations([relation])
+    assert q(neo4j_driver, query, id=relation.relation_id) == [{"value": None}]

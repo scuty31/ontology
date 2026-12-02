@@ -1,7 +1,6 @@
 """Neo4j 제약·인덱스 DDL (F-09). `ontology/neo4j_mapping.md` 4장 그대로.
 
-DDL은 이 파일 한 곳에만 둔다. 관계 relation_id 유니크 제약 전환(D-56, architect T-23 결정 대기)은
-`RELATION_DDL`(관계 인덱스)을 교체하거나 `RELATION_UNIQUE_DDL`을 채워 `ensure_schema`가 쓰게 하면 된다.
+관계 relation_id는 M2 유형까지 유니크 제약으로 관리한다(D-71).
 Community 에디션에서 쓸 수 없는 NODE KEY / RELATIONSHIP KEY / IS NOT NULL / IS :: 타입 제약은 금지(D-55, T-05).
 """
 from __future__ import annotations
@@ -31,26 +30,24 @@ FULLTEXT_DDL_TEMPLATE = (
     "OPTIONS {{ indexConfig: {{ `fulltext.analyzer`: '{analyzer}' }} }}"
 )
 
-# 관계 인덱스 (M1: HOLDS_SHARES)
-RELATION_DDL: list[str] = [
-    "CREATE INDEX holds_shares_relation_id IF NOT EXISTS FOR ()-[r:HOLDS_SHARES]-() ON (r.relation_id)",
+RELATION_TYPES = ("HOLDS_SHARES", "MEMBER_OF_GROUP", "GUARANTEES", "CREDIT_ENHANCEMENT", "SUPPLIES_TO")
+MIGRATION_DDL = "DROP INDEX holds_shares_relation_id IF EXISTS"
+LEGACY_OPTIONAL_INDEXES = {f"{kind.lower()}_relation_id" for kind in RELATION_TYPES[1:]}
+RELATION_UNIQUE_DDL = [
+    f"CREATE CONSTRAINT {kind.lower()}_relation_id_unique IF NOT EXISTS "
+    f"FOR ()-[r:{kind}]-() REQUIRE r.relation_id IS UNIQUE"
+    for kind in RELATION_TYPES
+]
+RELATION_DDL = [
     "CREATE INDEX holds_shares_disclosed_at IF NOT EXISTS FOR ()-[r:HOLDS_SHARES]-() ON (r.disclosed_at)",
 ]
 
-# M2 유형(MEMBER_OF_GROUP, GUARANTEES, CREDIT_ENHANCEMENT, SUPPLIES_TO) relation_id 인덱스. include_m2=True 일 때만.
-RELATION_M2_DDL: list[str] = [
-    f"CREATE INDEX {t.lower()}_relation_id IF NOT EXISTS FOR ()-[r:{t}]-() ON (r.relation_id)"
-    for t in ("MEMBER_OF_GROUP", "GUARANTEES", "CREDIT_ENHANCEMENT", "SUPPLIES_TO")
-]
-
-# D-56 대비 자리: 관계 속성 유니크 제약으로 전환할 때 채운다(예: HOLDS_SHARES relation_id IS UNIQUE). 지금은 비어 있음.
-RELATION_UNIQUE_DDL: list[str] = []
-
-# ensure_schema 결과 검증용(문서 4장과 대조): 이름 -> 종류
-EXPECTED_CONSTRAINTS = {"entity_id_unique", "evidence_id_unique"}
+EXPECTED_CONSTRAINTS = {
+    "entity_id_unique", "evidence_id_unique", *(f"{kind.lower()}_relation_id_unique" for kind in RELATION_TYPES),
+}
 EXPECTED_INDEXES = {
     "entity_stock_code", "entity_ksic_div2", "entity_market", "evidence_rcept_no", "evidence_filer",
-    "entity_name_ft", "holds_shares_relation_id", "holds_shares_disclosed_at",
+    "entity_name_ft", "holds_shares_disclosed_at",
 }
 
 

@@ -33,7 +33,11 @@ KIND_LABEL = {
     "GROUP": "BusinessGroup",
     "ANONYMOUS": "AnonymousCounterparty",
 }
-REL_TYPES = ("HOLDS_SHARES", "MEMBER_OF_GROUP", "GUARANTEES", "CREDIT_ENHANCEMENT", "SUPPLIES_TO")
+REL_TYPES = schema.RELATION_TYPES
+RESERVED_RELATION_PROPS = {
+    "relation_id", "rel_type", "src_id", "dst_id", "basis_date", "disclosed_at",
+    "valid_to", "method", "confidence", "evidence_ids",
+}
 SHARE_CLASSES = frozenset({"COMMON", "PREFERRED", "OTHER"})
 HOLDER_ROLES = frozenset({"LARGEST_SHAREHOLDER", "RELATED_PARTY"})
 MAX_REJECT_EXAMPLES = 5
@@ -152,11 +156,15 @@ class GraphLoader:
 
     def ensure_schema(self, include_m2: bool = False) -> None:
         """neo4j_mapping.md 4장 DDL 실행(IF NOT EXISTS, 재실행 안전). 전문검색은 cjk 불가 시 대체 분석기."""
-        stmts = [*schema.NODE_CONSTRAINT_DDL, *schema.NODE_INDEX_DDL, schema.fulltext_ddl(self._fulltext_analyzer()),
-                 *schema.RELATION_DDL, *schema.RELATION_UNIQUE_DDL]
-        if include_m2:
-            stmts += schema.RELATION_M2_DDL
+        stmts = [*schema.NODE_CONSTRAINT_DDL, *schema.RELATION_UNIQUE_DDL, *schema.NODE_INDEX_DDL,
+                 schema.fulltext_ddl(self._fulltext_analyzer()), *schema.RELATION_DDL]
+        # include_m2 remains accepted by existing callers. D-71 requires all five constraints.
         with self._session() as s:
+            s.run(schema.MIGRATION_DDL).consume()
+            indexes = s.run("SHOW INDEXES YIELD name WHERE name IN $names RETURN name",
+                            names=sorted(schema.LEGACY_OPTIONAL_INDEXES)).data()
+            for name in sorted({row["name"] for row in indexes} & schema.LEGACY_OPTIONAL_INDEXES):
+                s.run(f"DROP INDEX {name} IF EXISTS").consume()
             for stmt in stmts:
                 s.run(stmt).consume()
             s.run("CALL db.awaitIndexes(300)").consume()
@@ -255,12 +263,12 @@ class GraphLoader:
     @staticmethod
     def relation_props(r: Relation) -> dict[str, Any]:
         """Relation.props -> Neo4j 속성(이름·타입 변환). 부적합하면 ValueError(메시지 = 거부 사유 코드)."""
-        src = dict(r.props or {})
+        src = {key: value for key, value in r.props.items() if key not in RESERVED_RELATION_PROPS}
         src.pop("is_related_party", None)  # v0.2에서 삭제됨(holder_role로 대체)
         out: dict[str, Any] = {}
         if r.rel_type == "HOLDS_SHARES":
             out = {k: None for k in ("share_ratio", "share_count", "book_value_krw", "acquisition_purpose",
-                                     "share_class", "holder_role", "holder_relation_raw")}
+                                     "share_class", "holder_role", "holder_relation_raw", "source_row_count")}
             if "shares" in src:   # CR-07
                 if "share_count" in src and src["share_count"] != src["shares"] and src["share_count"] is not None:
                     raise ValueError("invalid_props")
@@ -274,6 +282,11 @@ class GraphLoader:
                 for k in ("share_count", "book_value_krw"):
                     if src.get(k) is not None:
                         out[k] = _to_int(src.pop(k))
+                if src.get("source_row_count") is not None:
+                    count = _to_int(src.pop("source_row_count"))
+                    if count < 2:
+                        raise ValueError("invalid_props")
+                    out["source_row_count"] = count
             except (TypeError, ValueError) as e:
                 raise ValueError(str(e) if str(e) == "invalid_share_ratio" else "invalid_props") from e
             if src.get("share_class") is not None and src["share_class"] not in SHARE_CLASSES:
@@ -295,6 +308,7 @@ class GraphLoader:
         """evidence_ids가 비었거나 Evidence 노드·끝점 엔터티가 없으면 rejected. valid_to는 받지 않는다."""
         rej = _Rejects()
         inserted = updated = 0
+        seen: set[str] = set()
         for batch in _batches(items):
             ev_ids = sorted({e for r in batch for e in r.evidence_ids})
             ent_ids = sorted({x for r in batch for x in (r.src_id, r.dst_id)})
@@ -306,7 +320,12 @@ class GraphLoader:
             for r in batch:
                 if not r.relation_id:
                     rej.add("empty_relation_id", f"{r.src_id}->{r.dst_id}")
-                elif r.rel_type not in REL_TYPES:
+                    continue
+                if r.relation_id in seen:
+                    rej.add("duplicate_relation_id", r.relation_id)
+                    continue
+                seen.add(r.relation_id)
+                if r.rel_type not in REL_TYPES:
                     rej.add("unknown_rel_type", r.relation_id)
                 elif not r.evidence_ids:
                     rej.add("no_evidence", r.relation_id)

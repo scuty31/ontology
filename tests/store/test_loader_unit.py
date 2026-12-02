@@ -82,6 +82,32 @@ def test_repo_hub_file_is_empty_list():
 
 def test_ddl_has_no_enterprise_only_constraints():
     allddl = " ".join([*schema.NODE_CONSTRAINT_DDL, *schema.NODE_INDEX_DDL, *schema.RELATION_DDL,
-                       *schema.RELATION_M2_DDL, *schema.RELATION_UNIQUE_DDL, schema.fulltext_ddl("cjk")])
+                       *schema.RELATION_UNIQUE_DDL, schema.fulltext_ddl("cjk")])
     for banned in ("NODE KEY", "RELATIONSHIP KEY", "IS NOT NULL", "IS ::", "apoc"):
         assert banned not in allddl
+
+
+def test_reserved_relation_props_and_source_row_count():
+    props = GraphLoader.relation_props(_rel(props={
+        "relation_id": "wrong", "valid_to": "2030-01-01", "confidence": 0, "source_row_count": 3,
+    }))
+    assert not {"relation_id", "valid_to", "confidence"} & props.keys()
+    assert props["source_row_count"] == 3 and type(props["source_row_count"]) is int
+    assert GraphLoader.relation_props(_rel())["source_row_count"] is None
+    with pytest.raises(ValueError, match="invalid_props"):
+        GraphLoader.relation_props(_rel(props={"source_row_count": 1}))
+
+
+def test_duplicate_relation_id_across_batches(monkeypatch):
+    from kgraph.store import loader as loader_module
+
+    loader = object.__new__(GraphLoader)
+    existing = {"1", "2", "ev:1"}
+    writes = []
+    monkeypatch.setattr(loader, "_existing", lambda query, ids: set(ids) & existing)
+    monkeypatch.setattr(loader, "_run", lambda query, **params: writes.extend(params["rows"]))
+    monkeypatch.setattr(loader_module, "_batches", lambda items: ([item] for item in items))
+    stats = loader.load_relations(iter([_rel(), _rel(props={"shares": 999})]))
+    assert (stats.inserted, stats.updated, stats.rejected) == (1, 0, 1)
+    assert stats.reject_reasons == {"duplicate_relation_id": 1}
+    assert len(writes) == 1 and writes[0]["props"]["share_count"] is None

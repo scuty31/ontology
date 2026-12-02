@@ -45,7 +45,10 @@ def test_fulltext_cjk_analyzer_available(neo4j_driver):
 def test_mapping_ddl_runs_twice_and_matches(neo4j_empty_db):
     db = neo4j_empty_db
     stmts = _mapping_ddl()
-    assert len(stmts) == 10, stmts
+    assert len(stmts) == 15, stmts
+    assert stmts[0] == "DROP INDEX holds_shares_relation_id IF EXISTS"
+    db.execute_query(
+        "CREATE INDEX holds_shares_relation_id FOR ()-[r:HOLDS_SHARES]-() ON (r.relation_id)")
     for _ in range(2):  # IF NOT EXISTS → 재실행 안전
         for stmt in stmts:
             db.execute_query(stmt)
@@ -54,12 +57,17 @@ def test_mapping_ddl_runs_twice_and_matches(neo4j_empty_db):
         "SHOW INDEXES YIELD name, type, state, options WHERE type <> 'LOOKUP' "
         "RETURN name, type, state, options.indexConfig['fulltext.analyzer'] AS analyzer").records}
     cons = {r["name"] for r in db.execute_query("SHOW CONSTRAINTS YIELD name RETURN name").records}
-    assert cons == {"entity_id_unique", "evidence_id_unique"}
-    assert set(idx) == {
-        "entity_id_unique", "evidence_id_unique",  # 제약이 소유한 RANGE 인덱스
-        "entity_stock_code", "entity_ksic_div2", "entity_market", "evidence_rcept_no", "evidence_filer",
-        "entity_name_ft", "holds_shares_relation_id", "holds_shares_disclosed_at",
+    expected_constraints = {
+        "entity_id_unique", "evidence_id_unique",
+        "holds_shares_relation_id_unique", "member_of_group_relation_id_unique",
+        "guarantees_relation_id_unique", "credit_enhancement_relation_id_unique", "supplies_to_relation_id_unique",
     }
+    assert cons == expected_constraints
+    assert set(idx) == expected_constraints | {
+        "entity_stock_code", "entity_ksic_div2", "entity_market", "evidence_rcept_no", "evidence_filer",
+        "entity_name_ft", "holds_shares_disclosed_at",
+    }
+    assert all(idx[name]["type"] == "RANGE" for name in expected_constraints)
     assert all(r["state"] == "ONLINE" for r in idx.values())
     assert idx["entity_name_ft"]["type"] == "FULLTEXT" and idx["entity_name_ft"]["analyzer"] == "cjk"
 
