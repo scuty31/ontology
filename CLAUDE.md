@@ -6,7 +6,7 @@
 | 에이전트 | 역할 | 모델 |
 |---|---|---|
 | planner | 기획(PRD, 기능 목록, 마일스톤, Competency Questions) | opus |
-| ontology-architect | 온톨로지 스키마 설계·검증 (스키마 단일 소유자) | fable |
+| ontology-architect | 온톨로지 스키마 설계·검증 (스키마 단일 소유자) | opus |
 | pm | 작업 분배, 완료 판정, 마일스톤 Go/No-Go | opus |
 | programmer (n개) | 기능 1개씩 구현 + 단위 테스트 | sonnet (어려운 기능은 opus) |
 | qa-tester | 기능 검증, 테스트 보강, 코드 리뷰 | sonnet |
