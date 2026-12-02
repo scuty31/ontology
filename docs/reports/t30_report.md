@@ -181,3 +181,9 @@
   - 참고 `--no-directory`도 0.2.2로 다시 실행했다(`data/work/t30_no_directory/`, 98,934 → 98,935관계).
 - **SC-03 시트: 그대로 둔다.** 0.2.2 리포트로 같은 시드의 시트를 스크래치에 다시 만들어 비교했다. 해소기 버전·생성일 열을 빼면 **200행이 완전히 같다**. 모집단(타법인출자 피출자)은 바뀐 최대주주 개인 행과 겹치지 않는다. 그래서 `eval/sc03/sc03_sheet_20261202.csv`(버전 열 0.2.1)를 유지한다. 0.2.1과 0.2.2의 차이는 최대주주현황 PER 분리 1그룹뿐이라 검수 대상 행에는 영향이 없다.
 - 정정: 3.1 보정 건수 표기를 "구상호·약칭 23 = 종목코드 근거 21 + 이름표 유일 후보 2"로 고쳤다(T-31 지적).
+
+## 9. T-30a — SC-03 시트 0.2.2 재생성 (D-88, 2026-12-02)
+
+- 명령: `.venv/Scripts/python -m kgraph.resolve.sc03 make --report data/normalized/resolve_report.csv --out eval/sc03 --stem sc03_sheet_20261202_v022`(n 200, 시드 20261202). 결과: `eval/sc03/sc03_sheet_20261202_v022.csv`(utf-8-sig BOM 확인)·`.meta.json`. 200행, 모집단 47,836, resolver_version `0.2.2+ov.cd872d26+fz.master0.9/0.05`, 생성 2026-12-02T13:07:29+00:00, DIRECTORY 비율 모집단 0.2472 / 시트 0.2450(차이 0.2%p, 기준 ±5%p 안).
+- 동일성: 두 시트를 csv.DictReader로 읽고 `resolver_version`·`generated_at` 열을 뺀 행 목록을 비교 → **200행 완전 동일**.
+- 0.2.1 시트 `sc03_sheet_20261202.csv`는 지우지 않았다. 그 meta.json에 `superseded_by` 키를 추가했다. **T-32 검수는 v022 시트로 한다.**

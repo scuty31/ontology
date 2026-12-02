@@ -30,5 +30,6 @@
   },
   "population_directory_ratio": 0.2472,
   "sheet_directory_ratio": 0.245,
-  "instructions": "O : 맞음. 해소된 경우 entity_id 가 원문명이 가리키는 바로 그 법인. UNRESOLVED 인 경우 DART 고유번호로 식별할 수\n      있는 법인이 실제로 없음(해외 법인·펀드·조합 등 포함).\n  X : 틀림. 다른 법인으로 해소됐거나, UNRESOLVED 인데 DART 에 해당 법인이 있음 -> correct_entity_id 에 정답 corp_code\n      (모르면 비움, 해소되면 안 되는 경우 \"UNR\").\n  ? : 판단 불가(정확도 분모에서 제외, 건수는 따로 보고). 빈칸 = 미검수.\n정확도 = O / (O + X). 해소된 행만의 정밀도, UNRESOLVED 행의 놓침률, Wilson 95% 하한을 함께 낸다. 기준 0.95."
+  "instructions": "O : 맞음. 해소된 경우 entity_id 가 원문명이 가리키는 바로 그 법인. UNRESOLVED 인 경우 DART 고유번호로 식별할 수\n      있는 법인이 실제로 없음(해외 법인·펀드·조합 등 포함).\n  X : 틀림. 다른 법인으로 해소됐거나, UNRESOLVED 인데 DART 에 해당 법인이 있음 -> correct_entity_id 에 정답 corp_code\n      (모르면 비움, 해소되면 안 되는 경우 \"UNR\").\n  ? : 판단 불가(정확도 분모에서 제외, 건수는 따로 보고). 빈칸 = 미검수.\n정확도 = O / (O + X). 해소된 행만의 정밀도, UNRESOLVED 행의 놓침률, Wilson 95% 하한을 함께 낸다. 기준 0.95.",
+  "superseded_by": "sc03_sheet_20261202_v022.csv (해소기 0.2.2, D-87·D-88). 버전·생성일 열 외 200행 동일. T-32 검수는 v022 시트로"
 }
