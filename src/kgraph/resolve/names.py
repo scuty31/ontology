@@ -1,8 +1,12 @@
 """F-08 매칭용 이름 처리. `ids.normalize_corp_name`은 바꾸지 않고(D-47) 그 결과 위에 규칙을 더한다.
 
 단계
-1. `clean_name(raw)`  : 표시·ID용 정리. 공백·개행 정리, 각주 꼬리표((주1)·(*2)·(우1,2)·(**))·(비상장)·(보통주) 등
-                         괄호 주석 제거, 구상호 "(구, X)"·"(舊 X)"·"(現 X)" 추출, 국가 표기 수집. 법인 형태 표기 (주)·(유) 등은 남긴다.
+1. `clean_name(raw)`  : 표시·ID용 정리. 공백·개행 정리, 각주 꼬리표((주1)·(*2)·(1)·(**))·상태 (비상장)·주식 종류
+                         (보통주)·(우선주)·(우1,2) 등 괄호 주석 제거, 구상호 "(구, X)"·"(舊 X)"·"(現 X)" 추출, 국가 표기 수집.
+                         법인 형태 표기 (주)·(유) 등은 남긴다. `(우1)`·`(우1,2)`는 각주가 아니라 상장 우선주 표기다
+                         (T-18 원문 "솔루스첨단소재(우1,2)(주6)(주7)" = 1우·2우B, D-75) -> share_class_hint=PREFERRED.
+                         떼어 낸 각주 표기만 `footnotes`에 원문 순서대로 남긴다(PER 동명이인 분리키, D-78).
+   `main`은 UNR:/PER: ID 이름 인자다(D-77, neo4j_mapping 2.6). 규칙을 바꾸면 ID가 바뀌므로 architect 사전 통지.
 2. `match_key(name)`  : 엄격 키(EXACT). normalize_corp_name + 법인 형태 표기 제거 + 기호 제거.
 3. `variant_key(name)`: 변형 키(ALIAS). match_key + 영문 약어 한글 읽기(LG→엘지, SK→에스케이) + "제N호/제삼차" 숫자 통일.
 4. `foreign_like(...)`: 해외 법인명 판정(영문 전용·해외 법인 접미사·국가 표기·유한공사).
@@ -39,9 +43,9 @@ _FORM_GROUP = {
 # 괄호 주석 분류 (내부 문자열, 공백 제거 후 fullmatch)
 #   형태 표기 (주)(유)…     -> 이름에 남김
 #   구상호 (구, X)(舊X)(現X) -> old_names
-#   각주 (주1)(*2)(**)(1)    -> 버림
+#   각주 (주1)(*2)(**)(1)    -> 버림 + footnotes
 #   상태 (비상장)(상장)(신주) -> 버림
-#   주식 종류 (보통주)(우선주)(우A)(1종종류주)(RCPS) -> 버림 + share_class_hint
+#   주식 종류 (보통주)(우선주)(우A)(우1,2)(1종종류주)(RCPS) -> 버림 + share_class_hint ((우1,2) = 상장 우선주 표기, D-75)
 #   그 밖(국가·도시·약칭·설명) -> main(정체성)에는 남기고 core(매칭 보조)에서만 뗀다
 #     예: "Lotte Department Store (Shenyang)"와 "(Chengdu)"는 다른 법인(T-20 표본에서 확인)
 _OLD_NAME_RE = re.compile(r"^(?:(?:구|現|현|전|前)\s*(?:[,.:·)\]]\s*|\s+)|舊\s*[,.:·]?\s*)(?P<name>.+)$")
@@ -112,6 +116,12 @@ class CleanName:
     notes: list[str] = field(default_factory=list)       # 버린 괄호 주석(진단용)
     share_class_hint: str | None = None         # 이름에 붙은 주식 종류(COMMON/PREFERRED/OTHER)
     country_tag: bool = False                   # 괄호 주석에 국가·도시 표기
+    footnotes: list[str] = field(default_factory=list)   # 떼어 낸 각주 표기만, 원문 순서, 공백 제거("(주1)", "*2")
+
+    @property
+    def footnote_tag(self) -> str:
+        """PER 동명이인 분리키의 각주 꼬리표(D-78): 각주 표기를 공백 없이 이어 붙인 문자열. 종류·상태 표기 제외."""
+        return "".join(self.footnotes)
 
 
 def _split_groups(text: str) -> list[tuple[str, str]]:
@@ -188,6 +198,7 @@ def clean_name(raw: str) -> CleanName:
     core_parts: list[str] = []
     old: list[str] = []
     notes: list[str] = []
+    feet: list[str] = []
     sc: str | None = None
     country = False
     for kind, s in _split_groups(text):
@@ -210,13 +221,20 @@ def clean_name(raw: str) -> CleanName:
             notes.append(inner)
         elif what == "DROP":
             notes.append(inner)
+            compact = re.sub(r"\s+", "", inner)
+            if compact and _FOOTNOTE_RE.fullmatch(compact):
+                feet.append(f"({compact})")
         else:
             if _is_country(inner):
                 country = True
             main_parts.append(f"({inner})")
     main = _tidy(" ".join(main_parts))
     core = _tidy(" ".join(core_parts))
+    trail_feet: list[str] = []
     for _ in range(3):
+        m_note = _TRAIL_NOTE_RE.search(main)
+        if m_note:
+            trail_feet.insert(0, re.sub(r"\s+", "", m_note.group(0)))
         main = _TRAIL_NOTE_RE.sub("", main).strip(" ,.-·")
         core = _TRAIL_NOTE_RE.sub("", core).strip(" ,.-·")
         m = _TRAIL_SC_RE.search(core)
@@ -230,7 +248,7 @@ def clean_name(raw: str) -> CleanName:
     if not main:
         main = core
     return CleanName(raw=raw, main=main, core=core, old_names=old, notes=notes, share_class_hint=sc,
-                     country_tag=country)
+                     country_tag=country, footnotes=feet + [f for f in trail_feet if f])
 
 
 # --------------------------------------------------------------------------- 키

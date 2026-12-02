@@ -9,6 +9,8 @@
   resolve_summary.json / .md     방법별 해소율
   resolve_merged.csv             D-68 합산 그룹(같은 relation_id 원천 행 n>=2)과 이상치(지분율 상한 등)
   resolve_self_loops.csv         버린 자기 루프 행(보유자 = 피출자, D-68)
+  resolve_exact_duplicates.csv   1회만 쓴 완전 중복 원천 행(D-79)
+  resolve_person_groups.csv      한 보고서 안 같은 정리명 개인 그룹과 분리/합산 판정(D-78)
   resolve_duplicates.csv         합산 후에도 relation_id 중복이면(버그) — 종료 코드 2
 """
 from __future__ import annotations
@@ -81,9 +83,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--alias-file", type=Path, default=None, help="기본 config/alias_overrides.csv")
     p.add_argument("--dup-rule", choices=["sum", "error"], default="sum",
                    help="같은 relation_id 행: sum(기본, D-68 합산) | error(합산 없이 중복이면 중단 — 진단용)")
-    p.add_argument("--share-class-from-name", action="store_true",
-                   help="타법인출자 피출자명의 주식 종류 표기(보통주/우선주/종류주)를 props.share_class로(T-17 결정 전 기본 끔)")
-    p.add_argument("--fuzzy-pool", choices=["master", "all"], default=FuzzyParams.pool)
+    p.add_argument("--share-class-from-name", action=argparse.BooleanOptionalAction, default=True,
+                   help="타법인출자 피출자명의 주식 종류 표기(보통주/우선주/종류주)를 props.share_class로(기본 켬, D-75; "
+                        "--no-share-class-from-name 으로 끔)")
+    p.add_argument("--fuzzy-pool", choices=["master", "all"], default=FuzzyParams.pool,
+                   help="FUZZY 후보 풀(기본 master, D-76 — 이름표 후보는 EXACT·ALIAS만)")
     p.add_argument("--fuzzy-threshold", type=float, default=FuzzyParams.threshold)
     p.add_argument("--fuzzy-gap", type=float, default=FuzzyParams.gap)
     return p
@@ -146,8 +150,16 @@ def main(argv: list[str] | None = None) -> int:
     _write_csv(out / "resolve_merged.csv",
                ["kind", "relation_id", "endpoint", "src_id", "dst_id", "rows", "share_ratio_in", "share_ratio_out"],
                [{"kind": "merge", **g} for g in rlog.merge_groups]
-               + [{"kind": a["type"], "relation_id": a["relation_id"], "src_id": a["src_id"], "dst_id": a["dst_id"],
-                   "share_ratio_in": a["values"]} for a in rlog.anomalies])
+               + [{"kind": a["type"], "relation_id": a["relation_id"], "endpoint": a.get("endpoint", ""),
+                   "src_id": a["src_id"], "dst_id": a["dst_id"],
+                   "share_ratio_in": a["values"], "share_ratio_out": a.get("share_ratio_out")}
+                  for a in rlog.anomalies])
+    _write_csv(out / "resolve_exact_duplicates.csv",
+               ["input_seq", "first_seq", "endpoint", "filer_id", "rcept_no", "src_name_raw", "dst_name_raw", "props"],
+               rlog.exact_duplicate_rows)
+    _write_csv(out / "resolve_person_groups.csv",
+               ["evidence_id", "filer_id", "rcept_no", "name_clean", "rows", "decision", "combos", "share_classes",
+                "entity_ids", "names_raw"], rlog.person_groups)
     _write_csv(out / "resolve_self_loops.csv",
                ["input_seq", "endpoint", "filer_id", "entity_id", "src_name_raw", "src_method", "dst_name_raw",
                 "dst_method", "rcept_no"], rlog.self_loop_rows)
@@ -163,6 +175,10 @@ def main(argv: list[str] | None = None) -> int:
         "relations": len(all_rel), "raw_rows": rlog.relation_count, "self_loops_dropped": rlog.self_loops,
         "merge_groups": len(rlog.merge_groups),
         "merged_rows": sum(g["rows"] for g in rlog.merge_groups), "merge_anomalies": len(rlog.anomalies),
+        "exact_duplicate_rows_dropped": len(rlog.exact_duplicate_rows),
+        "person_groups": {d: sum(1 for g in rlog.person_groups if g["decision"] == d)
+                          for d in ("split", "same_person", "same_person_indistinct")},
+        "fuzzy_pool": args.fuzzy_pool,
         "new_entities": {"unresolved_or_person": len(unresolved), "directory": len(dir_ents)},
         "files": per_file,
     }

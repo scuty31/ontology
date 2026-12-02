@@ -1,4 +1,8 @@
-"""resolve_report.csv(이름·결과·방법·점수·후보)와 방법별 해소율 리포트."""
+"""resolve_report.csv(이름·결과·방법·점수·후보·후보 출처)와 방법별·출처별 해소율 리포트.
+
+candidate_source = 선택된 entity_id 의 출처 MASTER(상장사 마스터)/DIRECTORY(corpCode 이름표), UNRESOLVED·PERSON은 빈칸
+(D-76 조건 5, D-84 — Resolution.candidate_source 와 같은 이름).
+"""
 from __future__ import annotations
 
 import csv
@@ -11,7 +15,8 @@ from kgraph.resolve.resolver import Resolver
 
 REPORT_COLUMNS = [
     "role", "endpoint", "filer_id", "filer_name", "name_raw", "name_clean", "kind_hint", "entity_id", "entity_name",
-    "entity_market", "method", "detail", "score", "foreign_like", "candidates", "relation_count", "rcept_no",
+    "entity_market", "candidate_source", "method", "detail", "score", "foreign_like", "candidates",
+    "relation_count", "rcept_no",
     "evidence_url", "resolver_version",
 ]
 METHODS = ["CORP_CODE", "EXACT", "ALIAS", "FUZZY", "UNRESOLVED", "PERSON"]
@@ -35,6 +40,7 @@ def report_rows(log: ResolveLog, resolver: Resolver) -> list[dict]:
             "name_clean": r.name_clean, "kind_hint": row.kind_hint, "entity_id": r.entity_id,
             "entity_name": ent.name_ko if ent else r.name_clean,
             "entity_market": ent.market if ent else "",
+            "candidate_source": r.candidate_source or "",
             "method": r.method, "detail": r.detail, "score": f"{r.score:.4f}",
             "foreign_like": "Y" if r.foreign_like else "N",
             "candidates": "; ".join(f"{i}:{_name(resolver, i)}:{s:.3f}" for i, s in r.candidates),
@@ -79,8 +85,23 @@ def summarize(rows: list[dict]) -> dict:
             den = sum(v for k, v in c.items() if k != "PERSON")
             return round(sum(c[k] for k in RESOLVED) / den, 4) if den else None
 
+        # 출처별(D-76 조건 5): 해소된 이름·끝점을 MASTER/DIRECTORY 로 나눈다. 해소율 분모는 위와 같다(PERSON 제외).
+        src_names, src_edges = Counter(), Counter()
+        for r in rs:
+            if r["method"] in RESOLVED:
+                src = r.get("candidate_source", "") or "OTHER"
+                src_names[src] += 1
+                src_edges[src] += int(r["relation_count"])
+        den_n = sum(v for k, v in uniq.items() if k != "PERSON")
+        den_e = sum(v for k, v in edges.items() if k != "PERSON")
         out[g] = {
             "names": {m: uniq.get(m, 0) for m in METHODS}, "names_total": sum(uniq.values()),
+            "resolved_by_source_names": dict(sorted(src_names.items())),
+            "resolved_by_source_edges": dict(sorted(src_edges.items())),
+            "resolution_rate_by_source_edges": {k: round(v / den_e, 4) for k, v in sorted(src_edges.items())}
+            if den_e else {},
+            "resolution_rate_by_source_names": {k: round(v / den_n, 4) for k, v in sorted(src_names.items())}
+            if den_n else {},
             "edges": {m: edges.get(m, 0) for m in METHODS}, "edges_total": sum(edges.values()),
             "resolution_rate_names": _rate(uniq), "resolution_rate_edges": _rate(edges),
             "foreign_like_names": fl, "detail_top": dict(det.most_common(12)),
@@ -111,5 +132,7 @@ def render_summary_md(summary: dict, meta: dict) -> str:
         lines.append("")
         lines.append(f"- 해소율: 이름 {rn if rn is None else f'{rn:.1%}'}, 끝점 {re_ if re_ is None else f'{re_:.1%}'}"
                      f" / foreign_like 이름 {s['foreign_like_names']}")
+        lines.append(f"- 출처별 해소 끝점(MASTER/DIRECTORY): {s.get('resolved_by_source_edges', {})}, "
+                     f"해소율 {s.get('resolution_rate_by_source_edges', {})}")
         lines.append(f"- detail 상위: {s['detail_top']}")
     return "\n".join(lines) + "\n"

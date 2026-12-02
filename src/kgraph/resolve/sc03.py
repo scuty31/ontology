@@ -10,6 +10,9 @@
 모집단(기본 investment_dst): resolve_report.csv 중 타법인출자현황(otrCprInvstmntSttus)의 피출자(dst) 행 = 출자 엣지의
 상대방 법인명(PRD SC-03). 단위는 (제출회사, 원문명) 고유 행이며 대부분 엣지 1개다(relation_count 열). 방법과 무관하게
 무작위 추출한다(UNRESOLVED 포함 — 해소율은 별도 보고). 시드 고정이라 같은 리포트·시드면 같은 시트가 나온다.
+[T-20a, D-76 조건 5·D-84] 추출은 candidate_source(MASTER/DIRECTORY/빈칸=미해소·개인) 층화 비례 배분(최대 나머지 방식)이라
+표본의 DIRECTORY 비율이 모집단 비율과 반올림 차이(1/n) 이내로 같다. 두 비율을 시트 열(population_directory_ratio,
+sheet_directory_ratio)과 meta.json에 기록하고, 차이가 ±5%p를 넘으면 오류로 멈춘다.
 
 검수 규칙(verdict 열)
   O : 맞음. 해소된 경우 entity_id 가 원문명이 가리키는 바로 그 법인. UNRESOLVED 인 경우 DART 고유번호로 식별할 수
@@ -33,9 +36,11 @@ from pathlib import Path
 
 SHEET_COLUMNS = [
     "sheet_no", "filer_id", "filer_name", "name_raw", "name_clean", "method", "detail", "score", "foreign_like",
-    "resolved_entity_id", "resolved_name", "resolved_market", "candidates", "relation_count", "dart_report_url",
-    "verdict", "correct_entity_id", "reviewer_note", "resolver_version", "generated_at",
+    "resolved_entity_id", "resolved_name", "resolved_market", "candidate_source", "candidates", "relation_count",
+    "dart_report_url", "verdict", "correct_entity_id", "reviewer_note", "resolver_version", "generated_at",
+    "population_directory_ratio", "sheet_directory_ratio",
 ]
+DIRECTORY_TOLERANCE = 0.05     # D-84: 표본 DIRECTORY 비율 - 모집단 비율 허용 폭(±5%p)
 POPULATIONS = {
     "investment_dst": lambda r: r["endpoint"] == "otrCprInvstmntSttus" and r["role"] == "dst",
     "all_org_names": lambda r: r["method"] not in ("CORP_CODE", "PERSON"),
@@ -51,16 +56,42 @@ def read_report(path: Path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
+def _stratified_sample(pop: list[dict], n: int, rng: random.Random) -> list[dict]:
+    """candidate_source 층화 비례 배분(최대 나머지, 동률은 층 이름 순) 후 층마다 무작위 추출, 결과 순서도 섞는다."""
+    strata: dict[str, list[dict]] = defaultdict(list)
+    for r in pop:
+        strata[r.get("candidate_source", "") or ""].append(r)
+    n = min(n, len(pop))
+    keys = sorted(strata)
+    quota = {k: n * len(strata[k]) // len(pop) for k in keys} if pop else {}
+    rest = n - sum(quota.values())
+    for k in sorted(keys, key=lambda k: (-(n * len(strata[k]) % len(pop)), k))[:rest]:
+        quota[k] += 1
+    picked: list[dict] = []
+    for k in keys:
+        picked += rng.sample(strata[k], quota[k])
+    rng.shuffle(picked)
+    return picked
+
+
+def _dir_ratio(rows: list[dict]) -> float | None:
+    return round(sum(1 for r in rows if r.get("candidate_source") == "DIRECTORY") / len(rows), 4) if rows else None
+
+
 def make_sheet(report_rows: list[dict], *, n: int = 200, seed: int = 20261202,
                population: str = "investment_dst", generated_at: str | None = None) -> tuple[list[dict], dict]:
-    """(시트 행, 메타). 모집단 행을 (filer_id, name_raw) 기준 정렬 후 시드로 n개 무작위 추출(결정론)."""
+    """(시트 행, 메타). 모집단 행을 (filer_id, name_raw) 기준 정렬 후 시드로 n개 층화 무작위 추출(결정론)."""
     pred = POPULATIONS[population]
     pop = sorted((r for r in report_rows if pred(r)), key=lambda r: (r["filer_id"], r["name_raw"], r["role"]))
     versions = sorted({r.get("resolver_version", "") for r in pop})
     if len(versions) > 1:
         raise ValueError(f"리포트에 해소기 버전이 섞여 있음: {versions}")
     rng = random.Random(seed)
-    picked = rng.sample(pop, min(n, len(pop)))
+    picked = _stratified_sample(pop, n, rng)
+    pop_dir, sheet_dir = _dir_ratio(pop), _dir_ratio(picked)
+    # 층화 배분이면 차이 < 1/n. 아주 작은 표본(n < 20)은 반올림 폭이 ±5%p보다 클 수 있어 1/n까지 허용
+    if pop_dir is not None and sheet_dir is not None and             abs(pop_dir - sheet_dir) > max(DIRECTORY_TOLERANCE, 1 / max(1, len(picked))):
+        raise ValueError(f"표본 DIRECTORY 비율 {sheet_dir} 이 모집단 {pop_dir} 과 ±{DIRECTORY_TOLERANCE} 넘게 다름")
     generated_at = generated_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
     version = versions[0] if versions else ""
     rows = []
@@ -71,16 +102,22 @@ def make_sheet(report_rows: list[dict], *, n: int = 200, seed: int = 20261202,
             "score": r.get("score", ""), "foreign_like": r.get("foreign_like", ""),
             "resolved_entity_id": "" if r["method"] == "UNRESOLVED" else r["entity_id"],
             "resolved_name": "" if r["method"] == "UNRESOLVED" else r.get("entity_name", ""),
-            "resolved_market": r.get("entity_market", ""), "candidates": r.get("candidates", ""),
+            "resolved_market": r.get("entity_market", ""), "candidate_source": r.get("candidate_source", ""),
+            "candidates": r.get("candidates", ""),
             "relation_count": r.get("relation_count", ""), "dart_report_url": r.get("evidence_url", ""),
             "verdict": "", "correct_entity_id": "", "reviewer_note": "",
             "resolver_version": version, "generated_at": generated_at,
+            "population_directory_ratio": pop_dir, "sheet_directory_ratio": sheet_dir,
         })
     meta = {
         "resolver_version": version, "generated_at": generated_at, "seed": seed, "n_requested": n,
         "n_sheet": len(rows), "population": population, "population_size": len(pop),
         "population_methods": dict(Counter(r["method"] for r in pop)),
         "sheet_methods": dict(Counter(r["method"] for r in rows)),
+        "sampling": "stratified_by_candidate_source",
+        "population_sources": dict(Counter(r.get("candidate_source", "") or "" for r in pop)),
+        "sheet_sources": dict(Counter(r.get("candidate_source", "") or "" for r in picked)),
+        "population_directory_ratio": pop_dir, "sheet_directory_ratio": sheet_dir,
         "instructions": __doc__.split("검수 규칙(verdict 열)")[1].strip() if __doc__ else "",
     }
     return rows, meta

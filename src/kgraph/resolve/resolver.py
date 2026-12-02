@@ -8,11 +8,13 @@
   영문 전용 이름(접미사 없음, 예: "KT&G"): 상장사 마스터 완전 일치만 허용, 아니면 UNR:
   (2) 정리명 엄격 키 완전 일치가 유일(동명 후보는 형태·상장 여부로만 결정, 그 밖은 모호 -> UNR:) -> EXACT
   (3) 별칭(Entity.aliases)·변형 키(LG=엘지, 제3차=제삼차)·원문의 구상호 "(구, X)" 일치        -> ALIAS
-  (4) 문자 2-gram Dice 유사도 >= threshold 이고 2위와 격차 >= gap, 숫자열 동일                   -> FUZZY(score=유사도<1)
-  (5) 실패 -> UNR: (ids.make_unresolved_id(정리명))
+  (4) 편집 유사도 >= threshold 이고 2위와 격차 >= gap, 앞 2자·숫자열 동일 (기본 master 후보만, D-76) -> FUZZY(score<1)
+  (5) 실패 -> UNR: (ids.make_unresolved_id(clean_name(raw).main) — 각주·상태·종류 꼬리표를 뗀 정리명, D-77)
 
-후보 풀: `entities`(그래프에 들어가는 상장사 마스터) + 선택 `directory`(corpCode 전체 이름표 — 비상장 피출자 해소용).
-directory 엔터티로 해소되면 resolve_relations가 그 Entity를 신규 엔터티로 내보낸다.
+후보 풀: `entities`(그래프에 들어가는 상장사 마스터, 출처 MASTER) + 선택 `directory`(corpCode 전체 이름표 — 비상장 피출자
+해소용, 출처 DIRECTORY). D-76: 이름표 후보는 EXACT·ALIAS(엄격 키·별칭·변형 키 완전 일치)만, FUZZY는 master만
+(`FuzzyParams.pool` 기본 master). 같은 키 후보가 여럿이면 법인 형태 일치 1개 -> 상장사 1개 -> 아니면 UNR(모호).
+directory 엔터티로 해소되면 resolve_relations가 그 Entity를 신규 엔터티로 내보낸다. Resolution.candidate_source = 출처.
 """
 from __future__ import annotations
 
@@ -42,12 +44,15 @@ from kgraph.resolve.names import (
     variant_key,
 )
 
-RESOLVER_VERSION = "0.1.0"
+RESOLVER_VERSION = "0.2.0"   # T-20a: D-75~D-79 반영
 
 Method = Literal["CORP_CODE", "EXACT", "ALIAS", "FUZZY", "UNRESOLVED", "PERSON"]
 LISTED_MARKETS = frozenset({"KOSPI", "KOSDAQ", "KONEX"})
 FORCE_UNRESOLVED = "UNRESOLVED"   # alias_overrides.csv에서 잘못된 매칭을 막을 때
 FORCE_PERSON = "PERSON"
+SOURCE_MASTER = "MASTER"
+SOURCE_DIRECTORY = "DIRECTORY"
+CandidateSource = Literal["MASTER", "DIRECTORY"]
 
 
 class Resolution(BaseModel):
@@ -61,6 +66,9 @@ class Resolution(BaseModel):
     name_clean: str = ""                  # 정리명(UNR/PER 이름·ID 입력)
     kind: EntityKind = "ORG"
     share_class_hint: str | None = None   # 원문명에 붙은 주식 종류 표기(예: "롯데칠성음료 우선주" -> PREFERRED)
+    candidate_source: CandidateSource | None = None
+    # 선택된 entity_id 의 출처(D-76 조건 5, D-84): master 에 있으면 MASTER, 이름표에만 있으면 DIRECTORY,
+    # UNRESOLVED·PERSON(·이름표에도 없는 corp_code)이면 None. resolve_report.csv·SC-03 시트에 같은 이름의 열.
 
 
 @dataclass(frozen=True)
@@ -75,7 +83,7 @@ class FuzzyParams:
     gap: float = 0.05
     min_len: int = 6
     prefix_len: int = 2
-    pool: Literal["master", "all"] = "all"       # 유사도 후보 풀(all = 마스터 + corpCode 이름표)
+    pool: Literal["master", "all"] = "master"    # 유사도 후보 풀. 기본 master(D-76 조건 2). all = + corpCode 이름표
     display_threshold: float = 0.6               # 리포트 후보 표시 하한
     probe_dice: float = 0.5                      # 후보 생성용 2-gram Dice 하한
 
@@ -213,6 +221,19 @@ class Resolver:
     def is_master(self, entity_id: str) -> bool:
         return entity_id in self._master
 
+    def source_of(self, entity_id: str) -> CandidateSource | None:
+        """후보 출처(D-76 조건 5): MASTER(상장사 마스터) / DIRECTORY(corpCode 이름표에만 있음) / None(그 밖)."""
+        if entity_id in self._master:
+            return SOURCE_MASTER
+        if entity_id in self._entities:
+            return SOURCE_DIRECTORY
+        return None
+
+    def _with_sources(self, res: Resolution) -> Resolution:
+        if res.method in ("UNRESOLVED", "PERSON"):
+            return res
+        return res.model_copy(update={"candidate_source": self.source_of(res.entity_id)})
+
     def _name(self, eid: str) -> str:
         e = self._entities.get(eid)
         return e.name_ko if e else eid
@@ -266,7 +287,7 @@ class Resolver:
         ck = (ref.corp_code, ref.name_raw, ref.kind_hint, context_corp_code)
         hit = self._cache.get(ck)
         if hit is None:
-            hit = self._resolve(ref, context_corp_code)
+            hit = self._with_sources(self._resolve(ref, context_corp_code))
             self._cache[ck] = hit
         return hit
 

@@ -38,7 +38,9 @@ def test_share_class_feeds_relation_id(resolver, mk):
     assert len(rels) == 2 and rels[0].relation_id != rels[1].relation_id     # 보통·우선 2행 유지
 
 
-def test_fuzzy_confidence(resolver, mk):
+def test_fuzzy_confidence(master, directory, mk):
+    from kgraph.resolve.resolver import FuzzyParams
+    resolver = Resolver(master, None, directory=directory, fuzzy=FuzzyParams(pool="all"))   # 이름표 FUZZY는 옵션
     rr = mk.inv("00164742", "현대자동차", "㈜코크랩서면위탁관리부동산투자회사")
     (r,), _, _ = resolve_relations([rr], resolver)
     assert r.method == "STRUCTURED_API" and 0.9 <= r.confidence < 1.0
@@ -130,7 +132,8 @@ def test_merge_same_name_two_rows_major_shareholder(resolver, mk):
 
 
 def test_merge_major_shareholder_equal_ratios_are_summed(resolver, mk):
-    rows = [mk.maj("00126380", "삼성전자", "홍길동", ratio=0.01), mk.maj("00126380", "삼성전자", "홍길동", ratio=0.01)]
+    rows = [mk.maj("00126380", "삼성전자", "홍길동", ratio=0.01, shares=10),
+            mk.maj("00126380", "삼성전자", "홍길동", ratio=0.01, shares=12)]
     (rel,), _, _ = resolve_relations(rows, resolver)
     assert rel.props["share_ratio"] == pytest.approx(0.02)                # hyslr: 같아도 합
 
@@ -144,9 +147,10 @@ def test_merge_footnote_only_difference(resolver, mk):
     assert r.props["share_ratio"] == 10.0
 
 
-def test_merge_ratio_cap_logged(resolver, mk):
-    rows = [mk.inv("00164742", "현대자동차", "충주보라매", ratio=74.6), mk.inv("00164742", "현대자동차", "충주보라매",
-                                                                    ratio=56.76)]
+def test_merge_ratio_cap_logged_major_shareholder(resolver, mk):
+    """hyslr: 합>100이면 100으로 자른다(D-79에서도 유지)."""
+    rows = [mk.maj("00126380", "삼성전자", "홍길동", ratio=74.6, shares=1),
+            mk.maj("00126380", "삼성전자", "홍길동", ratio=56.76, shares=2)]
     log = ResolveLog()
     (r,), _, _ = resolve_relations(rows, resolver, log=log)
     assert r.props["share_ratio"] == 100.0 and log.anomalies[0]["type"] == "share_ratio_capped"
@@ -192,8 +196,8 @@ def test_no_duplicate_ids_after_merge(resolver, mk):
 def test_share_class_from_name_option(resolver, mk):
     rows = [mk.inv("00164742", "현대자동차", "충주보라매 보통주", ratio=45.0),
             mk.inv("00164742", "현대자동차", "충주보라매 우선주", ratio=21.14)]
-    merged, _, _ = resolve_relations(rows, resolver)                       # 기본(명세): share_class 없음 -> 합산
+    merged, _, _ = resolve_relations(rows, resolver, share_class_from_name=False)   # 끄면: share_class 없음 -> 합산
     assert len(merged) == 1 and merged[0].props["share_ratio"] == pytest.approx(66.14)
-    split, _, _ = resolve_relations(rows, resolver, share_class_from_name=True)
+    split, _, _ = resolve_relations(rows, resolver)                        # 기본 켬(D-75)
     assert [r.props["share_class"] for r in split] == ["COMMON", "PREFERRED"]
     assert split[0].relation_id != split[1].relation_id

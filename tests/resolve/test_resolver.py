@@ -6,7 +6,7 @@ import pytest
 from kgraph.common.ids import make_person_id, make_unresolved_id
 from kgraph.ingest.dart.ownership import EntityRef
 from kgraph.resolve import Resolution, Resolver
-from kgraph.resolve.resolver import FuzzyParams, edit_similarity
+from kgraph.resolve.resolver import RESOLVER_VERSION, FuzzyParams, edit_similarity
 
 
 def org(name: str) -> EntityRef:
@@ -16,6 +16,12 @@ def org(name: str) -> EntityRef:
 @pytest.fixture
 def resolver(master, directory) -> Resolver:
     return Resolver(master, None, directory=directory)
+
+
+@pytest.fixture
+def resolver_all(master, directory) -> Resolver:
+    """FUZZY 후보 풀 = 마스터 + 이름표(옵션 all). 기본은 master(D-76) — 가드 테스트용."""
+    return Resolver(master, None, directory=directory, fuzzy=FuzzyParams(pool="all"))
 
 
 def test_interface_signature_and_resolution_model(master):
@@ -136,14 +142,14 @@ def test_latin_only_master_exact_but_no_transliteration(resolver):
 
 
 # ---------------------------------------------------------------- (4) FUZZY
-def test_fuzzy_typo_accepted_with_score_below_one(resolver):
-    res = resolver.resolve(org("㈜코크랩서면위탁관리부동산투자회사"))
+def test_fuzzy_typo_accepted_with_score_below_one(resolver_all):
+    res = resolver_all.resolve(org("㈜코크랩서면위탁관리부동산투자회사"))
     assert res.method == "FUZZY" and res.entity_id == "01000007"
     assert 0.9 <= res.score < 1.0 and res.candidates[0][0] == "01000007"
 
 
-def test_fuzzy_digit_guard(resolver):
-    res = resolver.resolve(org("에스티엘제18호 사모투자합자회사"))
+def test_fuzzy_digit_guard(resolver_all):
+    res = resolver_all.resolve(org("에스티엘제18호 사모투자합자회사"))
     assert res.method == "UNRESOLVED" and res.detail == "fuzzy_digits"
 
 
@@ -151,7 +157,7 @@ def test_fuzzy_prefix_guard():
     r = Resolver([], directory=[], fuzzy=FuzzyParams(threshold=0.8))
     r2 = Resolver([], directory=[__import__("kgraph.common.models", fromlist=["Entity"]).Entity(
         entity_id="01000009", kind="ORG", name_ko="피에이디개발산업", market="UNLISTED")],
-        fuzzy=FuzzyParams(threshold=0.8))
+        fuzzy=FuzzyParams(threshold=0.8, pool="all"))
     assert r.resolve(org("에이디개발산업")).method == "UNRESOLVED"
     res = r2.resolve(org("에이디개발산업"))      # 유사도 0.875 >= 0.8 이지만 앞 글자가 달라 거부
     assert res.method == "UNRESOLVED" and res.detail == "fuzzy_prefix"
@@ -159,7 +165,7 @@ def test_fuzzy_prefix_guard():
 
 def test_fuzzy_gap_guard(mk):
     d = [mk.ent("01", "가나다라마바사아자차카", market="UNLISTED"), mk.ent("02", "가나다라마바사아자차타", market="UNLISTED")]
-    res = Resolver([], directory=d).resolve(org("가나다라마바사아자차파"))
+    res = Resolver([], directory=d, fuzzy=FuzzyParams(pool="all")).resolve(org("가나다라마바사아자차파"))
     assert res.method == "UNRESOLVED" and res.detail == "fuzzy_gap"
 
 
@@ -189,7 +195,7 @@ def test_alias_overrides(tmp_path, master, directory):
     assert r.resolve(org("대원(주1)"), "00164742").entity_id == "01000003"
     assert r.resolve(org("대원"), "00000001").method == "UNRESOLVED"           # 범위 밖 제출회사
     assert r.resolve(org("충주보라매")).detail == "override_unresolved"
-    assert r.version.startswith("0.1.0+ov.") and "none" not in r.version
+    assert r.version.startswith(f"{RESOLVER_VERSION}+ov.") and "none" not in r.version
 
 
 def test_alias_overrides_rejects_unknown_id(tmp_path, master):
