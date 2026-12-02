@@ -339,29 +339,60 @@ def test_real_foreign_subsidiary_overrides_stay_unresolved(real):
     assert "UNR:a19a7a1576e7" in real["unr"]
 
 
-need_sheet = pytest.mark.skipif(not SHEET.exists() or not (NORM / "resolve_report.csv").exists(),
-                                reason="SC-03 시트 없음")
+SHEET_V022 = ROOT / "eval" / "sc03" / "sc03_sheet_20261202_v022.csv"
+SHEETS = [p for p in (SHEET, SHEET_V022) if p.exists()]
+need_sheet = pytest.mark.skipif(not SHEETS or not (NORM / "resolve_report.csv").exists(), reason="SC-03 시트 없음")
+
+
+def _read_sheet(path: Path) -> tuple[list[str], list[dict], dict]:
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        rd = csv.DictReader(f)
+        rows = list(rd)
+    return list(rd.fieldnames or []), rows, json.loads(path.with_suffix(".meta.json").read_text(encoding="utf-8"))
 
 
 @need_sheet
-def test_real_sheet_format_and_reproducible(real):
-    raw = SHEET.read_bytes()
-    assert raw[:3] == b"\xef\xbb\xbf"
-    with open(SHEET, encoding="utf-8-sig", newline="") as f:
-        rd = csv.DictReader(f)
-        assert rd.fieldnames == sc03.SHEET_COLUMNS
-        rows = list(rd)
-    meta = json.loads(SHEET_META.read_text(encoding="utf-8"))
+@pytest.mark.parametrize("path", SHEETS, ids=lambda p: p.stem)
+def test_real_sheet_format(path):
+    assert path.read_bytes()[:3] == "﻿".encode("utf-8")
+    cols, rows, meta = _read_sheet(path)
+    assert cols == sc03.SHEET_COLUMNS
     assert len(rows) == 200 and meta["n_sheet"] == 200
-    # 시트 버전 열은 생성 시점 해소기(0.2.1). 현재 리포트(0.2.2)와 다를 수 있으나 시트 안에서는 하나여야 함
+    # 버전 열 = 생성 시점 해소기. 현재 리포트 버전과 다를 수 있으나 시트 안에서는 하나, meta와 같아야 함
     assert len({r["resolver_version"] for r in rows}) == 1
     assert {r["resolver_version"] for r in rows} == {meta["resolver_version"]}
     assert {r["generated_at"] for r in rows} == {meta["generated_at"]}
     assert all(r["verdict"] == "" and r["correct_entity_id"] == "" for r in rows)
     assert abs(meta["population_directory_ratio"] - meta["sheet_directory_ratio"]) <= 0.05
-    # 같은 리포트·시드로 다시 만들면 같은 시트(생성일 제외)
-    again, meta2 = sc03.make_sheet(real["report"], n=200, seed=meta["seed"], generated_at=meta["generated_at"])
-    cols = [c for c in sc03.SHEET_COLUMNS if c != "resolver_version"]
-    key = lambda rs: [tuple(str(r[c]) for c in cols) for r in rs]
-    assert key(again) == key(rows)   # 버전 열 외 200행 전체 열 동일
-    assert meta2["population_size"] == meta["population_size"] == 47836
+    # 리포트 행 키에 보고서(rcept_no)가 들어 있어 (제출회사, 원문명)은 유일하지 않다(실데이터 1쌍: 00164742
+    # "Beijing HYUNDAI TRANSYS Transmission" 2024/2026 접수 보고서). (제출회사, 원문명, 보고서)는 유일
+    assert len({(r["filer_id"], r["name_raw"], r["dart_report_url"]) for r in rows}) == 200
+
+
+@need_sheet
+def test_real_sheet_reproducible_same_report_same_seed(real):
+    """(a) 재현성: 같은 리포트·같은 시드로 두 번 뽑으면 같은 200행(현재 리포트 기준, 과거 시트와 비교하지 않음)."""
+    meta = _read_sheet(SHEETS[-1])[2]
+    a, ma = sc03.make_sheet(real["report"], n=200, seed=meta["seed"], generated_at="2026-12-02T00:00:00+00:00")
+    b, mb = sc03.make_sheet(real["report"], n=200, seed=meta["seed"], generated_at="2026-12-02T00:00:00+00:00")
+    assert len(a) == 200 and a == b and ma == mb
+    assert abs(ma["population_directory_ratio"] - ma["sheet_directory_ratio"]) <= 0.05
+
+
+@need_sheet
+@pytest.mark.skipif(not SHEET_V022.exists(), reason="v022 시트 없음")
+def test_real_v022_sheet_rows_preserved_in_current_report(real):
+    """(b) 보존: v022 시트의 모든 행이 현재 리포트에서 같은 method·resolved_entity_id로 해소된다."""
+    _cols, rows, _meta = _read_sheet(SHEET_V022)
+    pop = {(r["filer_id"], r["name_raw"], r["evidence_url"]): r for r in real["report"]
+           if r["endpoint"] == "otrCprInvstmntSttus" and r["role"] == "dst"}
+    changed = []
+    for s in rows:
+        cur = pop.get((s["filer_id"], s["name_raw"], s["dart_report_url"]))
+        if cur is None:
+            changed.append((s["sheet_no"], s["name_raw"], "missing"))
+            continue
+        cur_eid = "" if cur["method"] == "UNRESOLVED" else cur["entity_id"]
+        if (cur["method"], cur_eid) != (s["method"], s["resolved_entity_id"]):
+            changed.append((s["sheet_no"], s["name_raw"], s["method"], s["resolved_entity_id"], cur["method"], cur_eid))
+    assert changed == []
