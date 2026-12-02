@@ -166,7 +166,7 @@ def test_fallback_requires_first_emitted_row_and_max_ratio():
     # 최대 지분 주주가 첫 행: 적용
     rels, t = _run([_row("김가상", "대표이사", "보통주", "30"), _row("이가상", "임원", "보통주", "5")])
     assert rels[0].props["holder_role"] == "LARGEST_SHAREHOLDER" and rels[1].props["holder_role"] == "RELATED_PARTY"
-    assert t.largest_inferred == [{"corp_code": "00999001", "rcept_no": RC}]
+    assert t.largest_inferred == [{"corp_code": "00999001", "rcept_no": RC, "holder_name": "김가상"}]
     # 둘째 행이 더 큼: 미적용
     rels, t = _run([_row("김가상", "대표이사", "보통주", "5"), _row("이가상", "임원", "보통주", "30")])
     assert all(r.props["holder_role"] == "RELATED_PARTY" for r in rels) and t.largest_inferred == []
@@ -380,7 +380,13 @@ def test_real_regenerated_numbers(year, zero, inferred, unm_knd):
     assert rep["largest_count_distribution"]["0"] == zero
     if year == 2025:
         assert rep["skipped_rows"].get("column_shift") == 8
-    assert not set(rep["largest_inferred_reports"][0]) - {"corp_code", "rcept_no"}
+    assert all(set(e) == {"corp_code", "rcept_no", "holder_name"} and e["holder_name"]
+               for e in rep["largest_inferred_reports"])
+    cs = rep["column_shift_reports"]
+    if year == 2025:
+        assert cs == [{"corp_code": "01540453", "rcept_no": "20260319001064", "skipped_rows": 8}]
+    else:
+        assert cs == []
 
 
 @real

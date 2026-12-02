@@ -63,6 +63,9 @@ def test_ditto_stock_knd_inherits_previous_row():
 def test_ditto_stock_knd_first_row_stays_default():
     rels, t = run([row("김가상", "본인", "〃", "20.5")])
     assert rels[0].props["share_class"] == "OTHER" and t.unmapped("stock_knd") == ["〃"]
+    assert t.anomalies["ditto_stock_knd_first_row"] == 1   # T-18b: 첫 행 승계 불가 카운트
+    _, t2 = run([row("김가상", "본인", "보통주", "20.5"), row("김친척", "특수관계인", "〃", "1.0")])
+    assert "ditto_stock_knd_first_row" not in t2.anomalies
 
 
 def test_ditto_name_inherits_name_and_relate():
@@ -98,7 +101,7 @@ def test_fallback_applies_when_first_row_is_largest_holder():
             row("김친척", "친인척", "보통주", "2.0")]
     rels, t = run(rows)
     assert [r.props["holder_role"] for r in rels] == ["LARGEST_SHAREHOLDER", "LARGEST_SHAREHOLDER", "RELATED_PARTY"]
-    assert t.largest_inferred == [{"corp_code": "00999001", "rcept_no": RC}]
+    assert t.largest_inferred == [{"corp_code": "00999001", "rcept_no": RC, "holder_name": "김가상"}]
 
 
 def test_fallback_not_applied_when_first_row_not_max():
@@ -136,7 +139,9 @@ def test_cache_only_client_regenerates_without_network_and_overwrites_old_parts(
     out = tmp_path / "out"
     first = collect_ownership(CacheOnlyClient(cache), ["C1", "C2"], 2025, out, restart=True)
     assert first["data_returned"] == 1 and first["errors"] == 1   # C2 는 캐시 없음 -> error(호출하지 않음)
-    assert first["largest_inferred_reports"] == [{"corp_code": "C1", "rcept_no": RC}]
+    assert first["largest_inferred_reports"] == [{"corp_code": "C1", "rcept_no": RC, "holder_name": "김가상"}]
+    assert first["column_shift_reports"] == []
+    assert "column_shift" in (out / "ownership_2025.report.md").read_text(encoding="utf-8")
     assert first["reports_without_largest"] == []
     assert "fallback" in (out / "ownership_2025.report.md").read_text(encoding="utf-8")
     # 이미 완료(meta 존재)된 회사도 restart 로 다시 만든다
@@ -170,3 +175,29 @@ def test_regenerated_report_matches_architect_recalc(year, zero, unmapped_rows):
     assert len(r["largest_inferred_reports"]) > 0
     kept = sum(r["stock_knd"][k]["count"] for k in r["unmapped_stock_knd"])
     assert kept + r["skipped_rows"].get("column_shift", 0) == unmapped_rows
+
+
+def test_column_shift_reports_listed_per_report_with_counts():
+    rc2 = "20260310000999"
+    rows = [row("김가상", "본인", "보통주", "20.5"), row("보통주", "임원", "등기이사", "1"),
+            row("종류주식", "x", "3", "1"), row("이가상", "본인", "보통주", "5", rcept=rc2),
+            row("우선주", "x", "3", "1", rcept=rc2)]
+    _, t = run(rows)
+    assert t.column_shift == [{"corp_code": "00999001", "rcept_no": RC, "skipped_rows": 2},
+                              {"corp_code": "00999001", "rcept_no": rc2, "skipped_rows": 1}]
+    t2 = OwnershipTally(t.to_dict())
+    t2.merge(t)
+    assert len(t2.column_shift) == 4
+
+
+def test_column_shift_reports_in_report_json_and_md(tmp_path):
+    cache = tmp_path / "cache"
+    p = {"corp_code": "C1", "bsns_year": 2025, "reprt_code": "11011"}
+    _cache(cache, "hyslrSttus", p, {"status": "000", "list": [
+        row("김가상", "정체불명", "보통주", "20.5"), row("보통주", "임원", "등기이사", "1")]})
+    _cache(cache, "otrCprInvstmntSttus", p, {"status": "013", "list": []})
+    out = tmp_path / "out"
+    r = collect_ownership(CacheOnlyClient(cache), ["C1"], 2025, out, restart=True)
+    assert r["column_shift_reports"] == [{"corp_code": "C1", "rcept_no": RC, "skipped_rows": 1}]
+    md = (out / "ownership_2025.report.md").read_text(encoding="utf-8")
+    assert f"C1 rcept_no={RC} 건너뛴 행=1" in md

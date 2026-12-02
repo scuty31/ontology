@@ -202,11 +202,12 @@ class OwnershipTally:
         self.dup_investee: dict = d.get("dup_investee", {"reports": 0, "extra_rows": 0, "examples": []})
         self.anomalies: dict[str, int] = d.get("anomalies", {})
         self.largest_inferred: list[dict] = d.get("largest_inferred", [])   # fallback 적용 보고서(D-80)
+        self.column_shift: list[dict] = d.get("column_shift", [])           # column_shift 행을 건너뛴 보고서(T-18b)
 
     def to_dict(self) -> dict:
         return {"stock_knd": self.stock_knd, "relate": self.relate, "skipped": self.skipped,
                 "dup_investee": self.dup_investee, "anomalies": self.anomalies,
-                "largest_inferred": self.largest_inferred}
+                "largest_inferred": self.largest_inferred, "column_shift": self.column_shift}
 
     def count_value(self, table: str, raw: Any, mapped: str, matched: bool) -> None:
         t = getattr(self, table)
@@ -230,6 +231,7 @@ class OwnershipTally:
         for k, v in other.anomalies.items():
             self.anomalies[k] = self.anomalies.get(k, 0) + v
         self.largest_inferred.extend(other.largest_inferred)
+        self.column_shift.extend(other.column_shift)
         self.dup_investee["reports"] += other.dup_investee["reports"]
         self.dup_investee["extra_rows"] += other.dup_investee["extra_rows"]
         room = 30 - len(self.dup_investee["examples"])
@@ -307,6 +309,7 @@ def to_raw_relations(rows: list[dict], kind: Kind, corp_code: str, bsns_year: in
     seen_dst: dict[str, dict[str, int]] = {}   # rcept_no -> {정규화 피출자명: 행 수} (U-06)
     prev_row: dict[str, dict] = {}              # rcept_no -> 앞 행 유효 값(ditto 승계용)
     major_by_report: dict[str, list[RawRelation]] = {}
+    shift_by_report: dict[str, int] = {}        # rcept_no -> column_shift 로 건너뛴 행 수
 
     for row in rows:
         rcept_no = _clean(row.get("rcept_no"))
@@ -360,6 +363,7 @@ def to_raw_relations(rows: list[dict], kind: Kind, corp_code: str, bsns_year: in
                 continue
             if _norm_space(name) in _STOCK_WORD_NAMES:
                 tally.skip("column_shift")   # D-80: 주주명 자리에 주식 종류 단어(열 어긋남)
+                shift_by_report[rcept_no] = shift_by_report.get(rcept_no, 0) + 1
                 continue
             raw_knd = _clean(row.get("stock_knd"))
             raw_rel = _clean(row.get("relate"))
@@ -371,9 +375,12 @@ def to_raw_relations(rows: list[dict], kind: Kind, corp_code: str, bsns_year: in
                     tally.anomaly("ditto_nm_inherited")
                 else:
                     tally.anomaly("ditto_nm_first_row")
-            if sc_map.is_ditto(raw_knd) and prev is not None:
-                raw_knd = prev["stock_knd"]   # stock_knd ditto: 앞 행의 원문 stock_knd
-                tally.anomaly("ditto_stock_knd_inherited")
+            if sc_map.is_ditto(raw_knd):
+                if prev is not None:
+                    raw_knd = prev["stock_knd"]   # stock_knd ditto: 앞 행의 원문 stock_knd
+                    tally.anomaly("ditto_stock_knd_inherited")
+                else:
+                    tally.anomaly("ditto_stock_knd_first_row")   # 승계할 앞 행 없음(T-19 이슈 3): 원문 그대로
             share_class, sc_ok = sc_map.classify(raw_knd)
             if hr_map.is_ditto(raw_rel):
                 # (b) relate만 ditto: 승계하지 않고 RELATED_PARTY(앞 행이 본인이어도 다른 사람). 원문 기호 보존.
@@ -398,6 +405,8 @@ def to_raw_relations(rows: list[dict], kind: Kind, corp_code: str, bsns_year: in
                                   kind_hint="ORG"),
                 props=props, basis_date=basis, disclosed_at=disclosed, evidence=ev))
 
+    for rcept_no, n in shift_by_report.items():
+        tally.column_shift.append({"corp_code": corp_code, "rcept_no": rcept_no, "skipped_rows": n})
     if kind == "major_shareholder":
         for rcept_no, rels in major_by_report.items():
             if hr_map.fallback_first_row:
@@ -419,7 +428,8 @@ def _apply_largest_fallback(rels: list[RawRelation], corp_code: str, rcept_no: s
     for r in rels:
         if _norm_space(r.src_ref.name_raw) == first:
             r.props["holder_role"] = "LARGEST_SHAREHOLDER"
-    tally.largest_inferred.append({"corp_code": corp_code, "rcept_no": rcept_no})
+    tally.largest_inferred.append({"corp_code": corp_code, "rcept_no": rcept_no,
+                                   "holder_name": rels[0].src_ref.name_raw})
 
 
 # --------------------------------------------------------------------------- 수집
@@ -630,6 +640,7 @@ def build_report(parts: Path, targets: list[str], bsns_year: int, reprt_code: st
         "largest_count_distribution": largest_dist,
         "reports_without_largest": zero_largest,
         "largest_inferred_reports": tally.largest_inferred,
+        "column_shift_reports": tally.column_shift,
         "out_of_window_count": len(out_window),
         "out_of_window_corps": len({o["corp_code"] for o in out_window}),
         "out_of_window_reports": out_window,
@@ -666,6 +677,10 @@ def render_report_md(r: dict) -> str:
           f"- 0명 보고서 {len(r.get('reports_without_largest', []))}건: {r.get('reports_without_largest', [])[:50]}",
           f"- fallback(첫 행 주주=최대 지분, D-80) 적용 보고서 {len(r.get('largest_inferred_reports', []))}건: "
           f"{r.get('largest_inferred_reports', [])[:50]}", "",
+          f"- column_shift(주주명 자리에 주식 종류 단어) 행을 건너뛴 보고서 {len(r.get('column_shift_reports', []))}건"
+          f"(건너뛴 행 합계 {sum(x['skipped_rows'] for x in r.get('column_shift_reports', []))}):",
+          *[f"  - {x['corp_code']} rcept_no={x['rcept_no']} 건너뛴 행={x['skipped_rows']}"
+            for x in r.get("column_shift_reports", [])[:50]], "",
           "### 정기 제출 기간 밖 접수 보고서 (U-04 근거)", "",
           f"- 기준: 접수일이 기준일 다음 날 ~ +{REGULAR_WINDOW_DAYS}일 밖. 전체 보고서 {r.get('reports_total', 0)}건 중 "
           f"{r.get('out_of_window_count', 0)}건({r.get('out_of_window_corps', 0)}사)",

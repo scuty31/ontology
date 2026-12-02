@@ -44,3 +44,25 @@
 - 첫 행 = 건너뛰지 않고 실제 생성된 첫 행(합계·빈 이름·column_shift 행 제외)으로 해석.
 - 재생성은 FY2022 4분 이상(캐시 파일 읽기만, 호출 없음).
 - 인터페이스 변경 요청 없음. 스키마 변경 요청 없음. 소유 외 파일(resolve, 02_features)은 건드리지 않음. commit 하지 않음.
+
+
+## T-18b (F-03 리포트 보완, 2026-12-02, programmer)
+
+### 변경
+- `src/kgraph/ingest/dart/ownership.py`
+  - `largest_inferred_reports` 원소: `{corp_code, rcept_no, holder_name}` (holder_name = fallback으로 LARGEST가 된 첫 행 주주 원문명).
+  - `column_shift_reports` 신설: `{corp_code, rcept_no, skipped_rows}` 목록(보고서별 건너뛴 행 수). `OwnershipTally.column_shift`로 집계·병합, md 리포트에 절 추가.
+  - (선택) 첫 행이라 승계 못 한 stock_knd ditto를 anomaly `ditto_stock_knd_first_row`로 카운트(동작은 종전과 같이 원문 그대로 -> OTHER 미적용). 실데이터 FY2025·FY2022 모두 0건.
+- `tests/ingest/test_ownership_d80.py`: holder_name 단언 갱신, 첫 행 ditto anomaly, column_shift 보고서 목록(보고서별·병합), report json/md 반영 테스트 추가.
+
+### 재생성 (DART 호출 0)
+- 임시 경로(scratchpad)에 `--from-cache --out-dir`로 생성. `data/cache/dart_usage.json` 전후 동일(`{"date":"2026-12-02","count":11941}`).
+- md5 비교: FY2022 `9cb36f38218fcb66641f64c9b5ff6237` 동일. FY2025 `aa79a71803f6b458b8933f2de708b643` 동일 -- 단 **`--markets KOSPI,KOSDAQ,KONEX`(2,770사)로 실행해야** 동일. 필터 없이 실행하면 4,023사(캐시 미스 1,220 error, 48,905행)가 되어 md5가 달라진다(원인 확인 후 필터 포함 재실행).
+- jsonl은 교체하지 않고 `ownership_{2025,2022}.report.{json,md}`만 교체. 교체 후 현행 jsonl md5 불변 확인.
+- 새 수치: FY2025 `largest_inferred_reports` 67건(전부 holder_name 포함), `column_shift_reports` 1건(01540453, 건너뛴 행 8 = skipped.column_shift 8과 일치). FY2022 89건, column_shift 0건.
+
+### 테스트
+`.venv/Scripts/python -m pytest -q tests/ingest tests/common -m "not neo4j and not live" -p no:cacheprovider` -> 466 passed, 1 failed, 1 deselected. 실패 1건은 QA 소유 `tests/ingest/test_ownership_qa.py::test_fallback_requires_first_emitted_row_and_max_ratio`(169행): `t.largest_inferred == [{"corp_code","rcept_no"}]` 완전 일치 단언이라 holder_name 추가로 깨짐. 규칙상 수정하지 않음 -> qa-tester가 `"holder_name": "김가상"` 추가로 갱신 필요(코드 결함 아님).
+
+### 한계·요청
+- 인터페이스/스키마 변경 요청 없음. commit 안 함.
