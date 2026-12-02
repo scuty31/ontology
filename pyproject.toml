@@ -20,6 +20,9 @@ dependencies = [
     "neo4j==6.4.1",
     # DART OpenAPI HTTP 클라이언트 (F-01, T-07)
     "httpx>=0.27,<1",
+    # REST API and ASGI runtime (F-22, F-32)
+    "fastapi==0.165.0",
+    "uvicorn==0.55.0",
 ]
 
 [dependency-groups]
