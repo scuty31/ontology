@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # kgraph
 
 DART 공시 기반 기업 관계 지식 그래프. 기획·설계 문서는 `docs/`, 온톨로지는 `ontology/`에 있다.
@@ -118,3 +119,6 @@ scripts/      실행 보조 스크립트
 config/       설정 yaml (비밀값 제외)
 data/         수집·정규화 산출물 (git 제외)
 ```
+=======
+# ontology
+>>>>>>> 24bbfca45365e86aa19aa012f7ccd55036ffda0c
