@@ -48,7 +48,7 @@ DART 공시 데이터로 기업 지분·관계 그래프(Neo4j)를 만들고, "A
 | pm | Claude | done 판정은 여기서만 |
 | programmer — F-08 | Claude (opus) | T-30, T-33 |
 | programmer — 그 외 | **GPT** | 아래 6장 작업 |
-| qa-tester | Claude (GPT 구현 검증) / **GPT** (Claude 구현 교차 리뷰) | 판정서는 `docs/qa/` |
+| qa-tester | **교차 원칙(D-91)**: GPT가 만든 것은 Claude QA, **Claude가 만든 것은 GPT QA**(판정서 `docs/qa/{작업ID}.md`, PASS/FAIL) | done은 pm(Claude) |
 | integrator | Claude (T-34·T-39 실데이터·E2E) / **GPT** (T-28 실행 환경 문서·스크립트) | |
 | evaluator | **GPT** | 개발에 관여하지 않은 독립 평가자 역할에 적합 |
 | doc-writer | **GPT** | README·가이드·CHANGELOG |
@@ -63,13 +63,15 @@ DART 공시 데이터로 기업 지분·관계 그래프(Neo4j)를 만들고, "A
 | 2 | **T-26** | programmer | F-28 CQ 골든 질의 하네스(yaml 로더, `python -m eval.cq_golden.run --milestone M1`, p50/p95, SC-06 검사) | 지금 가능 | `eval/cq_golden/`, `eval/reports/`, `tests/eval/` |
 | 3 | **T-09a** (programmer 부분) | programmer | F-09 보완: props 예약 키 보호, v0.1.1 DDL(관계 유니크 제약 D-71), 입력 내 relation_id 중복 거부, source_row_count | 지금 가능. Neo4j 테스트 사용 | `src/kgraph/store/*`, `tests/store/*` |
 | 4 | **T-28** | integrator | API 서비스 docker-compose 추가, 원커맨드 실행 스크립트, README | T-24 review 후 | `docker-compose.yml`, `scripts/*`, `README.md` |
-| 5 | 교차 리뷰 | qa(리뷰어) | Claude가 만든 F-08(`src/kgraph/resolve/`, T-20/T-20a/T-30) 코드 리뷰 — 정확성 버그·명세 불일치만. 판정은 Claude T-31이 하고 GPT 리뷰는 입력 자료 | T-30 review 후 | `docs/qa/T-31_gpt_review.md` |
-| 6 | **T-40** | evaluator | M1 독립 평가 | T-39 후(마일스톤 끝) | `docs/eval/eval_M1.md` |
-| 7 | 문서 | doc-writer | M1 종료 후 README·CHANGELOG 정리 | T-41 후 | `README.md`, `CHANGELOG.md` |
+| 5 | **T-24a** | programmer | T-21a(planner) 결정을 API에 구현(rel_types 기본 정책, truncated 노출 등) | T-21a review 후. 요청 글 `docs/claude_gpt/2026-12-02_T-24a_claude.md` | `src/kgraph/api/*`, `tests/api/*` |
+| 6 | **T-31b QA** | qa-tester | Claude가 만든 F-08 후속(G2 날짜 비교 + G1 반영) 검증 | T-31b review 후 | `docs/qa/T-31b.md` |
+| 7 | **T-36** | programmer | 실데이터 골든 질의 초안 CQ-01~09 20개 이상(근거 접수번호·DART 링크, `verified_by` 비움) + 사용자 확인 목록 | T-34 done 후(실데이터 Neo4j 7687 **읽기 전용** 허용 — 이 작업만) | `eval/cq_golden/CQ-*_*.yaml`, 확인 목록 |
+| 8 | **T-33 QA** | qa-tester | Claude가 계산한 SC-03 정확도·보정 결과 재현 검증 | T-33 review 후 | `docs/qa/T-33.md` |
+| 9 | **T-39 E2E 시나리오** | programmer | `tests/e2e/` 데모 시나리오 1~6(curl/OpenAPI) 작성. 실데이터 실행·DoD 증거 정리는 Claude integrator | T-34 done 후 | `tests/e2e/*` |
+| 10 | **T-40** | evaluator | M1 독립 평가 | T-39 후 | `docs/eval/eval_M1.md` |
+| 11 | 문서 | doc-writer | M1 종료 후 README·CHANGELOG 정리 | T-41 후 | `README.md`, `CHANGELOG.md` |
 
-**T-24 착수 시 반영할 것 (T-22 QA 권고, `docs/qa/T-22.md`)**: (1) `/paths`·`/exposure`의 기본 `rel_types` 정책을 정해 OpenAPI에 명시(None이면 confidence 최대 엣지가 대표, 나머지는 `alt_relation_ids`), (2) PathFinder 행 상한 20,000 초과 시 `last_query_info["truncated"]`를 응답에 노출, (3) `last_query_info`는 인스턴스 상태라 **요청마다 PathFinder 인스턴스 생성**(동시 요청 경쟁 방지), (4) T-21 인터페이스 추가 4건(exclude_persons, hub_ids/hub_file, last_query_info, alt_*)은 planner의 F-12 반영 전이라도 호환 추가로 사용 가능.
-
-GPT에게 넘기지 않는 것: T-23·T-35(architect), T-30·T-31·T-33(F-08), T-34·T-39(실데이터 통합), T-32·T-37(사용자 작업), 모든 pm 판정.
+GPT에게 넘기지 않는 것: T-23·T-31a·T-35(architect), T-31b·T-33 구현(F-08), T-34·T-39 실데이터 실행(integrator), T-38(GPT 하네스이므로 Claude QA), T-32·T-37(사용자 작업), 모든 pm 판정·커밋.
 
 ## 7. 작업 하나를 맡을 때의 흐름
 
