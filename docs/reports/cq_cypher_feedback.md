@@ -44,3 +44,29 @@
 2. **CQ-06 관계 유형 합집합**(EXPLAIN만, 데이터: HOLDS_SHARES 2,000건 + GUARANTEES 1건): 계획은 유형별 `Union` 5갈래 — HOLDS_SHARES는 relation_id 관계 인덱스(`DirectedRelationshipIndexScan`), 인덱스가 없는 M2 유형 4개는 `DirectedRelationshipTypeScan`, 끝의 `Evidence`는 `NodeUniqueIndexSeek`. 즉 합집합 자체는 유형별 인덱스를 쓴다. M2 유형에 인덱스(또는 1번의 유니크 제약)를 추가하면 TypeScan이 사라진다. 위 1번 통계 문제는 합집합에도 동일하게 적용.
 3. **존재하지 않는 관계 유형·속성 경고**: 빈 DB(또는 M1처럼 M2 유형이 없는 DB)에서 CQ-06을 실행하면 드라이버가 `01N51 relationship type does not exist`(MEMBER_OF_GROUP 등), `01N52 property key does not exist` 경고를 로그로 남긴다. 결과에는 영향 없음. F-11은 필요하면 드라이버 `notifications_min_severity` 또는 로깅 레벨로 조용히 할 수 있다.
 4. 파라미터 타입: Python `datetime.date`가 Cypher DATE로 넘어가고, 반환 DATE는 `neo4j.time.Date`(`.to_native()`로 `datetime.date`) — 5.1 "`$as_of`는 항상 DATE" 규칙을 드라이버 수준에서 그대로 쓸 수 있음(`tests/infra/test_neo4j_smoke.py::test_write_then_read_roundtrip`).
+
+## T-14 (F-11, programmer, 2026-12-02): CQ-01/02/06/07/08/09 실행 결과
+
+- 환경: 테스트 인스턴스 `bolt://localhost:7688` (Neo4j 5.26.34 community), 픽스처 `tests/fixtures/mini_graph`를 `GraphLoader`(ensure_schema(include_m2=True) → load_entities/evidence/relations → compute_valid_to → load_events/financials)로 적재한 상태에서 실행. 파라미터 `$as_of`는 Python `datetime.date`(= Cypher DATE)로 전달.
+- 실행 방법: `tests/query/test_service_cq.py::test_cq_cypher_matches_expected` — `ontology/cq_queries/CQ-0N.cypher` **원본 파일 그대로**(수정 없이) 실행하고 `CQ-0N.expected.json`의 모든 case와 행 순서까지 대조. 컬럼은 expected의 camelCase를 snake_case로 대응(`rceptDate`→`rcept_dt`, `viewerUrl`→`url`). 날짜는 ISO 문자열로 정규화. 숫자는 `==` 비교(expected의 `40`과 실제 `40.0`은 같음).
+- 결과: **6개 CQ, 18개 case 전부 통과, Cypher 수정 0건, 오류 0건** (`KGRAPH_REQUIRE_NEO4J=1 .venv/Scripts/python -m pytest -q tests/query/test_service_cq.py` → 24 passed: Cypher 대조 18 + API 대조 6).
+
+| CQ | case 수 | 결과 | 수정한 부분 | 비고 |
+|---|---|---|---|---|
+| CQ-01 | 4 | 통과 | 없음 | 라온홀딩스 최신에서 평행 출처 2행(COMMON/UNSPECIFIED) 순서 = `share_class ASC`로 expected와 일치. FY2022/FY2025 시점 분리, UNR 해외 법인 행 정상. |
+| CQ-02 | 3 | 통과 | 없음 | `total_common_ratio`=38(보통주 합), 우선주 10은 합계 제외 확인. `ORDER BY share_class, share_ratio DESC, holder_id`로 COMMON 35→3, PREFERRED 10 순서 일치. `holder_role IS NOT NULL` 필터로 마루소재 5%(타법인출자현황) 제외. 한계: 스냅샷 키가 `r.share_class AS share_class`(coalesce 없음)라 `holder_role`이 있는데 `share_class`가 null인 행은 한 그룹으로 묶임 — 최대주주현황은 share_class 필수라 실제 영향 없음. |
+| CQ-06 | 3 | 통과 | 없음 | 유형 합집합(`HOLDS_SHARES|MEMBER_OF_GROUP|...`) 질의가 M2 유형 포함 3개 case 모두 정상. `valid_to`는 종료 스냅샷에서만 값(2026-03-20), 나머지 null. 드라이버 경고 `01N51`/`01N52`는 `GraphDatabase.driver(..., notifications_min_severity="OFF")`로 억제(서비스 구현). 테스트의 raw 드라이버 실행에서는 경고가 출력될 수 있으나 결과에는 영향 없음. |
+| CQ-07 | 3 | 통과 | 없음 | `x:Listed AS is_listed` 불리언 반환 정상(상장사 true, PFV·UNR false). |
+| CQ-08 | 3 | 통과 | 없음 | `WHERE NOT z:Listed`로 Z가 상장사(가온전자)일 때 0행. 신뢰도 0.93 FUZZY 행 정상. |
+| CQ-09 | 2 | 통과 | 없음 | `peer <> x`, `ksic_div2` 인덱스 사용. ksic_div2 없는 X는 0행. |
+
+### 추가 확인 (neo4j_mapping.md 5장 패턴, F-11 구현에서 사용)
+
+1. **5.2 스냅샷 패턴을 범용화해 사용**: `WITH startNode(r) AS s, endNode(r) AS e, type(r) AS t, coalesce(r.share_class,'UNSPECIFIED') AS sc, r ORDER BY ... WITH t, s, e, sc, collect(r)[0] AS r`. 유형·방향·끝점을 키에 넣어 단일 질의로 모든 관계 유형(방향 OUT/IN/BOTH)에 적용. 동률(basis_date·disclosed_at·confidence 동일) 케이스는 `relation_id ASC` 첫 건이 선택됨(`tests/query/test_service.py::TestSnapshotRows`).
+2. **`min_confidence`는 스냅샷 선택 후에 적용**해야 한다(선택 전에 걸면 최신 스냅샷이 신뢰도로 걸러진 뒤 오래된 스냅샷이 대신 나타남). 문서 5.2에는 이 순서가 없으므로 명시를 권장.
+3. **BOTH 방향 패턴 `(a)-[r]-(b)`**: 자기 자신으로 가는 관계(self-loop)는 2행이 될 수 있으나 M1 데이터에는 없음(F-08에서 src=dst 관계는 거부 권장).
+4. **전문검색 `cjk`**: `db.index.fulltext.queryNodes('entity_name_ft', '"가온"')` 구문(따옴표 구절)에서 2-gram 이상은 동작. 1글자 질의는 토큰이 없어 0건이므로 F-11 `search_entities`는 `toLower(search_text) CONTAINS` 부분일치를 함께 실행해 합친다. Lucene 특수문자(`+-&|!(){}[]^"~*?:\/`)는 백슬래시로 이스케이프하고 구절 질의로 감싼다.
+5. **`properties(r)` 반환 시 DATE 타입**은 `neo4j.time.Date`(`.to_native()`로 `datetime.date`). `share_count`(INTEGER)는 Python int로 정상 복원.
+
+## T-14 재작업 (2026-12-02): CQ-09 정렬 (D-73)
+- CQ-09 동급 질의(`get_industry_peers`)의 ORDER BY를 `peer.entity_id` 에서 `peer.name_ko, peer.entity_id` 로 변경(D-73). `ontology/cq_queries/CQ-09.cypher` 원본 정렬이 다르면 architect가 맞출 것(ontology/ 는 수정하지 않음).
