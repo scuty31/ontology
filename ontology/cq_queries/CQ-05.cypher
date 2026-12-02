@@ -1,5 +1,5 @@
 // CQ-05: X 부실 시 지분 관계로 3홉 이내 노출되는 상장사 (방향 무시 탐색, 노출 방향 구분)
-// 상태: 미실행 (Neo4j 미기동). 기대 결과: CQ-05.expected.json
+// 상태: Neo4j 5.26.34 community + tests/fixtures/mini_graph에서 원본 그대로 실행, expected 전 case·행 순서 통과(T-21, 2026-12-02, 수정 0건). 기대 결과: CQ-05.expected.json
 // 파라미터: $x, $as_of, $hub_ids
 // side: UPSTREAM = 모든 홉이 BACKWARD(상장사 → ... → X 출자), DOWNSTREAM = 모든 홉이 FORWARD(X → ... → 상장사), 그 외 MIXED
 // 결과: (상장사, 노드열, side)당 1행. ExposureItem 집계(최소 홉, 대표 경로 최대 3개, 기업 단위 side)는 F-12.

@@ -1,5 +1,5 @@
 // CQ-01: T 시점에 X가 직접 출자한 법인과 지분율·보유 주식수·장부가액
-// 상태: 미실행 (Neo4j 미기동, 문법·논리 검토만). 기대 결과: CQ-01.expected.json (컬럼은 snake_case로 대응)
+// 상태: Neo4j 5.26.34 community + tests/fixtures/mini_graph에서 원본 그대로 실행, expected 전 case·행 순서 통과(T-14, 2026-12-02, 수정 0건). 기대 결과: CQ-01.expected.json (컬럼은 snake_case로 대응)
 // 파라미터: $x (entity_id), $as_of (date, 필수 — 애플리케이션이 None을 오늘 날짜로 치환해 전달)
 // 규칙: 가시성 = disclosed_at <= $as_of AND (valid_to IS NULL OR valid_to > $as_of)
 //       스냅샷 = (피출자, 주식종류, 출처 구분[v0.1.2: holder_role 유무]) 그룹마다 basis_date DESC, disclosed_at DESC, confidence DESC, relation_id ASC 첫 건

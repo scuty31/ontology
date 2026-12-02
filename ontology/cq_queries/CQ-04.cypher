@@ -1,5 +1,5 @@
 // CQ-04: X와 Y 사이 최대 4홉 지분 경로(방향 무시)와 각 엣지의 근거 공시
-// 상태: 미실행 (Neo4j 미기동). 기대 결과: CQ-04.expected.json
+// 상태: Neo4j 5.26.34 community + tests/fixtures/mini_graph에서 원본 그대로 실행, expected 전 case·행 순서 통과(T-21, 2026-12-02, 수정 0건). 기대 결과: CQ-04.expected.json
 //   (expected의 traversed 'F'/'B' 문자열 = 아래 edges[].traversed 'FORWARD'/'BACKWARD'의 첫 글자를 이은 값,
 //    relationIds/rceptNos = edges 순서대로 '|'로 이은 값)
 // 파라미터: $x, $y, $as_of, $hub_ids, $limit (기본 50)

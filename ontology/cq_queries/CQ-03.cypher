@@ -1,7 +1,8 @@
 // CQ-03: X에 직접 또는 간접(최대 3단계) 출자한 상장사와 단계별 경로
-// 상태: 미실행 (Neo4j 미기동). 기대 결과: CQ-03.expected.json (path = path_ids를 '|'로 이은 값)
+// 상태: Neo4j 5.26.34 community + tests/fixtures/mini_graph에서 원본 그대로 실행, expected 전 case·행 순서 통과(T-21, 2026-12-02, 수정 0건). 기대 결과: CQ-03.expected.json (path = path_ids를 '|'로 이은 값)
 // 파라미터: $x, $as_of, $hub_ids (list<string>, 기본 [] — config/hub_nodes.yaml)
 // 결과: 노드열(경로)당 1행. 평행 관계(출처만 다른 같은 노드열)는 DISTINCT로 1행. 기업별 집계는 F-12.
+// 경로 방향: path_ids는 상장사 y에서 시작해 x로 끝난다(y -> x). F-12 PathFinder 노드열(x -> y)과 비교할 때는 뒤집는다(T-21).
 MATCH (x:Entity {entity_id: $x})
 MATCH p = (y:Listed)-[:HOLDS_SHARES*1..3]->(x)
 WHERE y <> x

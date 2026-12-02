@@ -1,5 +1,5 @@
 // CQ-06: 이 관계(엣지)의 근거 공시 (접수번호, 보고서명, 사업연도, 보고기준일, 제출일, API명, 위치·발췌)
-// 상태: 미실행 (Neo4j 미기동). 기대 결과: CQ-06.expected.json
+// 상태: Neo4j 5.26.34 community + tests/fixtures/mini_graph에서 원본 그대로 실행, expected 전 case·행 순서 통과(T-14, 2026-12-02, 수정 0건). 기대 결과: CQ-06.expected.json
 // 파라미터: $relation_id
 // as_of 없음: 관계 ID가 특정 스냅샷을 직접 지정한다(종료된 스냅샷도 조회됨, valid_to로 표시).
 // 성능: 관계 유형별 relation_id 유니크 제약(neo4j_mapping.md 4장, v0.1.1)의 인덱스를 탄다(T-05: 합집합도 유형별 인덱스 사용 확인).

@@ -4,7 +4,7 @@ CQ마다 파일 3개:
 
 | 파일 | 용도 | 상태 |
 |---|---|---|
-| `CQ-0N.cypher` | **주 질의**. F-11/F-12 구현과 F-28 골든 질의의 기준 | 미실행(Neo4j 미기동). 문법·논리 검토만 |
+| `CQ-0N.cypher` | **주 질의**. F-11/F-12 구현과 F-28 골든 질의의 기준 | Neo4j 5.26.34 community + `tests/fixtures/mini_graph`에서 원본 그대로 실행, 9개 CQ·expected 전 case·행 순서 통과(T-14: CQ-01/02/06/07/08/09 18 case, T-21: CQ-03/04/05 8 case, 2026-12-02). 질의 수정 0건. 재실행: `KGRAPH_REQUIRE_NEO4J=1 pytest -q tests/query/test_service_cq.py tests/query/test_paths.py` |
 | `CQ-0N.rq` | SPARQL. F-10 RDF 내보내기본 검증용(같은 답이 나와야 함) | `ontology/examples.ttl` 위에서 실행 검증 완료 |
 | `CQ-0N.expected.json` | `examples.ttl` 기준 기대 결과(케이스별 파라미터 + 행) | `ontology/tools/validate.py`가 SPARQL 결과와 비교 |
 
