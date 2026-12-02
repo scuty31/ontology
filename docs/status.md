@@ -1,24 +1,24 @@
 # 상태 보고 (status)
 
-- 마지막 점검: 2026-12-01 밤 (pm, 마감 판정 — T-06·T-07a·T-11·T-12 done, D-63)
+- 마지막 점검: 2026-12-02 (pm, 2일차 단계 B 판정 — T-07b·T-09·T-10·T-16 done, D-65)
 - 현재 마일스톤: **M1 — 최소 그래프 + 경로 탐색** (LLM·UI 없음)
-- 작업 보드: `docs/tasks.md` (M1 작업 43개: T-01~T-41 + T-07a·T-07b)
+- 작업 보드: `docs/tasks.md` (M1 작업 44개: T-01~T-41 + T-07a·T-07b·T-09a)
 
 ## 1. 진척
 
 | 구분 | 값 | 근거 |
 |---|---|---|
-| M1 작업 done | **11 / 43 (26%)** | T-01, T-02, T-03, T-04, T-05, T-06, T-07, T-07a, T-08, T-11, T-12. 이전 점검 7/42(17%) |
-| review | 3 | T-07b(QA 대기), T-09(QA T-10 중단), T-13(QA는 T-19) |
-| 중단(재개 대기) | 2 | T-10(F-09 QA, todo), T-16(F-03 표본, doing) |
+| M1 작업 done | **15 / 44 (34%)** | T-01~T-08, T-07a, T-07b, T-09, T-10, T-11, T-12, T-16. 이전 점검 11/43(26%) |
+| review | 1 | T-13(QA는 T-19, T-16 중 코드 변경분 포함) |
+| doing | 2 | T-14(F-11, 테스트 인스턴스 사용 중), T-20(F-08) |
 | M1 DoD 충족 | 0 / 9 | `docs/03_milestones.md` M1 DoD 체크리스트 미체크. SC-01 수치 근거(Entity 4,023, 현재 상장 2,770)는 확보, 판정은 T-34 coverage |
 | 온톨로지 검증 | 통과 | `validate.py` CQ 26/26(T-01 시점). 스키마 변경 없음 |
-| 테스트(부분) | 통과 | pm 재실행 2026-12-01 밤 `.venv/Scripts/python -m pytest -q tests/ingest tests/common` → **373 passed, 1 deselected**(13.44s, xfail 0). neo4j 테스트는 미실행(T-10 QA가 테스트 인스턴스 사용 중 중단) → **다음 세션 시작 시 `scripts/neo4j.py reset-test` 후 `KGRAPH_REQUIRE_NEO4J=1 pytest -q` 전체** |
+| 테스트(부분) | 통과 | pm 재실행 2026-12-02 `pytest -q tests/ingest tests/common` → **391 passed, 1 deselected**(16.57s). neo4j 전체는 T-10 QA 출력 450 passed/2 skipped(성능)/1 xfailed(T-09a 대상) 인용, pm은 T-14 사용 중이라 미실행. 이전: pm 재실행 2026-12-01 밤 `.venv/Scripts/python -m pytest -q tests/ingest tests/common` → **373 passed, 1 deselected**(13.44s, xfail 0). neo4j 테스트는 미실행(T-10 QA가 테스트 인스턴스 사용 중 중단) → **다음 세션 시작 시 `scripts/neo4j.py reset-test` 후 `KGRAPH_REQUIRE_NEO4J=1 pytest -q` 전체** |
 | F-00 공통 계약 | done | T-03/T-04 |
-| F-01 DartClient | done (+T-07b review) | T-07/T-08 PASS, T-07a 재검증 PASS(`docs/qa/T-08.md`). T-07b 파일 잠금 재시도는 QA 대기 |
+| F-01 DartClient | done | T-07/T-08 PASS, T-07a·T-07b 재검증 PASS(`docs/qa/T-08.md`) |
 | F-02 기업 마스터 | **done** | T-11/T-12 PASS(`docs/qa/T-12.md`). Entity·Evidence 각 4,023행 |
-| F-03 지분 수집 | 코드 review, 표본 중단 | T-13 review. T-16 표본 수집 파일은 있음, 분석 문서 미작성 |
-| F-09 GraphLoader | review | T-09 코드·테스트 존재, QA(T-10) 중단 |
+| F-03 지분 수집 | 코드 review, 표본 done | T-13 review. T-16 done(`docs/reports/f03_sample_findings.md`). 범위 D-64(안 1). 다음 T-17 |
+| F-09 GraphLoader | **done** (+T-09a todo) | T-10 PASS(`docs/qa/T-10.md`). 경미 이슈 1 보완 T-09a(T-34 전) |
 | F-32 실행 환경 | Neo4j 부분 done | T-05 + T-06(실데이터 인스턴스 기동, 5.26.34 community, nodes=0). `docker ps` 두 인스턴스 healthy. 남은 것 T-28·T-29 |
 
 ### 실데이터 현황
@@ -31,6 +31,10 @@
 | DART 사용량(2026-12-01) | **4,412 / 19,000** (T-11 약 4,024 + T-16 약 388) | `data/cache/dart_usage.json` |
 
 ## 2. 완료·차단 작업
+
+- **2026-12-02 판정(D-65)**: done T-07b·T-09·T-10·T-16. 신설 T-09a(F-09 props 예약 키 제거, T-34 전 필수). T-19에 T-16 중 ownership.py 변경 3건 재확인 지시. T-18 비고에 D-64(수집 범위 안 1, 약 12,500호출) 반영. blocked 없음
+
+이전(2026-12-01 밤):
 
 - done(이번 점검): T-06, T-07a, T-11, T-12 (D-63). 누적 done 11건
 - review 유지: T-07b(소규모, 다음 세션 QA 재실행 1회 후 done), T-09(T-10 PASS 후), T-13(T-19 PASS 후)
@@ -56,9 +60,18 @@
 
 ## 4. 사용자 확인 필요
 
-- 없음(이번 점검 기준). 앞으로 예정: T-32 SC-03 검수(W6), T-37 골든 확인(W7, D-51).
+- 없음(이번 점검 기준). D-64(2일차 계획·수집 범위 안 1) 승인 완료. 앞으로 예정: T-32 SC-03 검수(W6), T-37 골든 확인(W7, D-51).
 
 ## 5. 다음 액션 (우선순위 순)
+
+**2026-12-02 단계 B 이후**
+1. ontology-architect → **T-17**(U-01/U-02/U-06/U-07, `f03_sample_findings.md` 권고 검토) — 임계 경로, 지금 착수 가능
+2. programmer → **T-14** 계속(F-11, doing) → qa-tester T-15
+3. programmer(opus) → **T-20** 계속(F-08, doing)
+4. programmer → **T-09a**(작음, neo4j 테스트는 T-14와 시간 분리)
+5. programmer → **T-18**(T-17 done 후, D-64 범위) → T-19(ownership.py 변경 3건 재확인 포함)
+
+이전(2026-12-01 밤 기준, 참고):
 
 0. **세션 시작 점검**: `scripts/neo4j.py reset-test` → `KGRAPH_REQUIRE_NEO4J=1 .venv/Scripts/python -m pytest -q` 전체(skip 0 확인)
 1. **qa-tester → T-10 재개**(F-09 검증, `docs/qa/T-10.md`). PASS면 pm이 T-09·T-10 done. 이어서 같은 qa-tester가 T-07b 재검증 1회(`docs/qa/T-08.md` append)

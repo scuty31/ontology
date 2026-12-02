@@ -272,3 +272,9 @@ def test_skips_investment_call_when_major_shareholder_013(tmp_path, maps):
     c = FakeClient({"C2": {"hyslrSttus": "013"}})
     rep = collect_ownership(c, ["C2"], 2025, tmp_path, share_class_map=maps[0], holder_role_map=maps[1])
     assert c.calls == [("C2", "hyslrSttus")] and rep["no_data_013"] == 1
+
+
+@pytest.mark.parametrize("name,hint", [("학교법인 명지학원", "ORG"), ("(학)포항공과대학교", "ORG"), ("호성센터", "ORG"),
+                                       ("한진칼 사내근로복지기금", "ORG"), ("김중건", "PERSON"), ("Eugene M. Ohr", None)])
+def test_kind_hint_t16_samples(name, hint):
+    assert ow.guess_kind_hint(name) == hint

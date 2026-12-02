@@ -415,3 +415,170 @@ def test_endpoint_with_json_suffix_same_cache(settings, tmp_path):
         c.get_json("company", {"corp_code": "1"})
         c.get_json("company.json", {"corp_code": "1"})
     assert route.call_count == 1
+
+
+# ---- T-07b 재검증: Windows 잠금 재시도·메모리 카운터 ---------------------------------------
+def _fail_replace(real, plan, calls):
+    """plan: 호출 순번(1부터)마다 던질 예외 팩토리 또는 None(정상)."""
+    def fake(src, dst):
+        calls.append(str(dst))
+        i = len(calls)
+        exc = plan(i) if callable(plan) else None
+        if exc is not None:
+            raise exc
+        return real(src, dst)
+    return fake
+
+
+def _winerr(code, cls=PermissionError):
+    e = cls(13 if cls is PermissionError else 22, "locked")  # OSError(13)는 자동으로 PermissionError 가 되므로 errno 구분
+    e.winerror = code
+    return e
+
+
+@pytest.fixture
+def naps(monkeypatch):
+    out: list[float] = []
+    monkeypatch.setattr(client_mod.time, "sleep", out.append)
+    return out
+
+
+def test_atomic_write_4_failures_then_success(tmp_path, monkeypatch, naps):
+    import os
+    calls: list = []
+    monkeypatch.setattr(client_mod.os, "replace", _fail_replace(os.replace, lambda i: _winerr(32) if i <= 4 else None, calls))
+    DartClient._atomic_write(tmp_path / "f.bin", b"abc")
+    assert (tmp_path / "f.bin").read_bytes() == b"abc" and len(calls) == 5
+    assert naps == [0.05, 0.1, 0.2, 0.4]
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_atomic_write_5_failures_raises_original_and_cleans(tmp_path, monkeypatch, naps):
+    import os
+    calls: list = []
+    monkeypatch.setattr(client_mod.os, "replace", _fail_replace(os.replace, lambda i: _winerr(5), calls))
+    (tmp_path / "f.bin").write_bytes(b"old")
+    with pytest.raises(PermissionError):
+        DartClient._atomic_write(tmp_path / "f.bin", b"new")
+    assert len(calls) == 5 and naps == [0.05, 0.1, 0.2, 0.4]   # 마지막 실패 후에는 sleep 없음
+    assert (tmp_path / "f.bin").read_bytes() == b"old"          # 기존 파일 보존
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+@pytest.mark.parametrize("exc", [
+    OSError(28, "No space left"), FileNotFoundError(2, "gone"), _winerr(1224, OSError), _winerr(87, OSError),
+])
+def test_atomic_write_other_oserror_immediate(tmp_path, monkeypatch, naps, exc):
+    import os
+    calls: list = []
+    monkeypatch.setattr(client_mod.os, "replace", _fail_replace(os.replace, lambda i: exc, calls))
+    with pytest.raises(OSError):
+        DartClient._atomic_write(tmp_path / "f.bin", b"x")
+    assert len(calls) == 1 and naps == [] and not list(tmp_path.glob("*.tmp"))
+
+
+def test_atomic_write_non_permission_oserror_with_winerror_32_retries(tmp_path, monkeypatch, naps):
+    """PermissionError 가 아니어도 winerror 5/32 면 재시도."""
+    import os
+    calls: list = []
+    monkeypatch.setattr(client_mod.os, "replace", _fail_replace(os.replace, lambda i: _winerr(32, OSError) if i == 1 else None, calls))
+    DartClient._atomic_write(tmp_path / "f.bin", b"x")
+    assert len(calls) == 2 and naps == [0.05]
+
+
+def test_atomic_write_tmp_write_failure_is_retried_too(tmp_path, monkeypatch, naps):
+    """tmp.write_bytes 자체의 PermissionError(백신 등)도 재시도 범위."""
+    real = Path.write_bytes
+    n = {"c": 0}
+
+    def flaky(self, data):
+        if self.name.endswith(".tmp"):
+            n["c"] += 1
+            if n["c"] <= 2:
+                raise _winerr(32)
+        return real(self, data)
+    monkeypatch.setattr(Path, "write_bytes", flaky)
+    DartClient._atomic_write(tmp_path / "f.bin", b"x")
+    assert (tmp_path / "f.bin").read_bytes() == b"x" and len(naps) == 2
+
+
+@respx.mock
+def test_memory_counter_blocks_limit_when_usage_file_never_writable(settings, tmp_path, monkeypatch, naps, caplog):
+    """사용량 파일 쓰기가 영구 실패해도 daily_limit 에서 호출이 차단된다(네트워크 호출 수 = limit)."""
+    import os
+    route = respx.get(URL).mock(return_value=httpx.Response(200, json=OK))
+    usage = str(settings.data_dir / "cache" / "dart_usage.json")
+
+    real = os.replace
+
+    def fake(src, dst):
+        if str(dst) == usage:
+            raise _winerr(5)
+        return real(src, dst)
+    monkeypatch.setattr(client_mod.os, "replace", fake)
+    with _mk(settings, tmp_path, [], daily_limit=3) as c:
+        with caplog.at_level(logging.WARNING):
+            for i in range(3):
+                c.get_json("company", {"corp_code": str(i)})
+            with pytest.raises(DartRateLimitError):
+                c.get_json("company", {"corp_code": "9"})
+        assert c.usage_today() == 3
+    assert route.call_count == 3
+    assert "in-memory counter" in caplog.text
+    assert not list((settings.data_dir / "cache").glob("*.tmp"))
+
+
+@respx.mock
+def test_usage_uses_max_of_file_and_memory(settings, tmp_path):
+    respx.get(URL).mock(return_value=httpx.Response(200, json=OK))
+    today = real_date.today().isoformat()
+    with _mk(settings, tmp_path, [], daily_limit=100) as c:
+        c._mem_usage = (today, 7)
+        assert c.usage_today() == 7                      # 파일 없음 -> 메모리
+        _write_usage(settings, today, 50)
+        assert c.usage_today() == 50                     # 파일이 크면 파일(다른 프로세스 사용분)
+        c._mem_usage = ("2000-01-01", 999)
+        assert c.usage_today() == 50                     # 지난 날짜 메모리 무시
+        c._mem_usage = (today, 7)
+        c.get_json("company", {"corp_code": "1"})
+        assert c.usage_today() == 51
+
+
+@respx.mock
+def test_cache_write_failure_leaves_no_partial_state(settings, tmp_path, monkeypatch, naps):
+    """데이터 쓰기 영구 실패: 예외 전파, 데이터·메타·tmp 모두 없음 -> 다음 호출은 재요청."""
+    import os
+    respx.get(URL).mock(return_value=httpx.Response(200, json=OK))
+    real = os.replace
+
+    def fake(src, dst):
+        if str(dst).startswith(str(tmp_path / "raw")):
+            raise _winerr(5)
+        return real(src, dst)
+    monkeypatch.setattr(client_mod.os, "replace", fake)
+    with _mk(settings, tmp_path, []) as c:
+        with pytest.raises(PermissionError):
+            c.get_json("company", {"corp_code": "1"})
+    files = [p.name for p in (tmp_path / "raw").rglob("*") if p.is_file()]
+    assert files == []
+
+
+@respx.mock
+def test_meta_write_failure_data_without_meta(settings, tmp_path, monkeypatch, naps):
+    """메타만 영구 실패: 데이터 파일은 남고 메타 없음(불일치). 다음 호출은 캐시 적중으로 정상 반환해야 한다."""
+    import os
+    route = respx.get(URL).mock(return_value=httpx.Response(200, json=OK))
+    real = os.replace
+
+    def fake(src, dst):
+        if str(dst).endswith(".meta.json"):
+            raise _winerr(5)
+        return real(src, dst)
+    monkeypatch.setattr(client_mod.os, "replace", fake)
+    with _mk(settings, tmp_path, []) as c:
+        with pytest.raises(PermissionError):
+            c.get_json("company", {"corp_code": "1"})
+        files = sorted(p.name for p in (tmp_path / "raw").rglob("*") if p.is_file())
+        assert len(files) == 1 and files[0].endswith(".json") and not files[0].endswith(".meta.json")
+        assert c.get_json("company", {"corp_code": "1"})["status"] == "000"   # 캐시 적중
+    assert route.call_count == 1
