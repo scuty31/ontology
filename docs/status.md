@@ -1,6 +1,6 @@
 # 상태 보고 (status)
 
-- 마지막 점검: 2026-12-03 (pm — D-118: T-17d done, T-42·T-43 review → GPT QA 요청). 이전: (pm — D-110~D-116: T-35·T-17c done, T-34a·T-36 예외 사후 기록, 후속 T-42·T-43·T-44·T-17d 신설, 재적재 전략, 허브 기준 B). 이전: T-34a done, T-35·T-36·T-17c 캔버스 확정
+- 마지막 점검: 2026-12-03 (pm — D-119~D-121: T-42·T-43 done, T-36 review(QA는 T-44 뒤), T-44 착수 조건 충족). 이전: (pm — D-118: T-17d done, T-42·T-43 review → GPT QA 요청). 이전: (pm — D-110~D-116: T-35·T-17c done, T-34a·T-36 예외 사후 기록, 후속 T-42·T-43·T-44·T-17d 신설, 재적재 전략, 허브 기준 B). 이전: T-34a done, T-35·T-36·T-17c 캔버스 확정
 - 현재 마일스톤: **M1 — 최소 그래프 + 경로 탐색** (LLM·UI 없음)
 - 작업 보드: `docs/tasks.md` (M1 작업 60개: T-01~T-44 + T-07a·T-07b·T-09a·T-14b·T-17b·T-17c·**T-17d**·T-18a·T-18b·T-20a·T-21a·T-24a·T-30a·T-31a·T-31b·T-34a)
 
@@ -8,14 +8,14 @@
 
 | 구분 | 값 | 근거 |
 |---|---|---|
-| M1 작업 done | **49 / 60 (82%)** | T-17d(D-118). 이전 48/60: T-35(D-113)·T-17c(D-114) done, 신설 4개(T-42·T-43·T-44·T-17d)로 분모 증가. 이전 46/56(82%, T-34a) |
-| doing | 1 | T-36(GPT, 질문 2건 답 D-111·D-112) |
-| review | 2 | T-42(F-09)·T-43(F-03) — GPT QA 요청(`docs/claude_gpt/2026-12-03_T-42_claude2.md`·`2026-12-03_T-43_claude.md`) |
-| todo | 8 | T-44(T-42·T-43 done + T-36 읽기 종료 뒤), T-32(사용자, 착수 가능), T-33·T-37~T-41 |
+| M1 작업 done | **51 / 60 (85%)** | T-42(D-119)·T-43(D-120). 이전 49/60: T-17d(D-118). 이전 48/60: T-35(D-113)·T-17c(D-114) done, 신설 4개(T-42·T-43·T-44·T-17d)로 분모 증가. 이전 46/56(82%, T-34a) |
+| doing | 0 | - |
+| review | 1 | T-36(GPT, 골든 20개·자체 점검 20/20) — Claude QA는 T-44 재적재 + GPT 기대값 재추출 뒤(D-121) |
+| todo | 8 | T-44(**착수 조건 충족**, D-121), T-32(사용자, 착수 가능), T-33·T-37~T-41 |
 | blocked | 0 | 반려 2회 이상 없음(T-09a·T-31b·T-28 1회 후 통과) |
 | M1 DoD 충족 | 0 / 9 (체크 전) | SC-01 100%·SC-02 FY2025 100%(D-106) 실측 확보(T-34). 체크리스트 판정은 T-39 |
 | 온톨로지 검증 | **통과 (v0.1.3)** | pm 재실행 2026-12-03(T-35 done): `ontology/tools/validate.py` → [PASS] 48, CQ 26/26, 전체 실패 0건 |
-| 테스트(비Neo4j) | **실패 0** | **pm 재실행 2026-12-03(T-35 done, D-113)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(165s, ontology v0.1.3 미커밋 포함). 이전 **pm 재실행 2026-12-03(T-34a done)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(44.53s), 경고 1. 이전 **pm 재실행 2026-12-03(D-107)**: 전체 `-m "not neo4j and not live"` → **713 passed, 1 failed, 249 deselected**(41.37s). 실패 = `tests/store/test_loader_unit.py::test_repo_hub_file_is_empty_list`(허브 빈 목록 가정, D-105로 낡음) → T-34a. 이전 **pm 재실행 2026-12-03(D-104)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(44.35s), 경고 1(Starlette). 작업 트리에 T-34 미커밋 스크립트 포함. 이전 **pm 재실행 2026-12-03(T-31b)**: `tests/resolve tests/common` → **443 passed**(6.79s). 이전 **pm 재실행 2026-12-02 밤**: `.venv/Scripts/python -m pytest -q -m "not neo4j and not live" -p no:cacheprovider` → **705 passed, 248 deselected**(56.2s), 경고 1(Starlette TestClient 사용 중단, 테스트 한정). T-09a QA 재검증의 비Neo4j 수치(705)와 같음 |
+| 테스트(비Neo4j) | **실패 0** | **pm 재실행 2026-12-03(D-119·D-120)**: `tests/store tests/ingest` → 252 passed, 52 deselected(30.95s), 전체 → **739 passed, 249 deselected**(42.48s, 경고 1). 이전 **pm 재실행 2026-12-03(T-35 done, D-113)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(165s, ontology v0.1.3 미커밋 포함). 이전 **pm 재실행 2026-12-03(T-34a done)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(44.53s), 경고 1. 이전 **pm 재실행 2026-12-03(D-107)**: 전체 `-m "not neo4j and not live"` → **713 passed, 1 failed, 249 deselected**(41.37s). 실패 = `tests/store/test_loader_unit.py::test_repo_hub_file_is_empty_list`(허브 빈 목록 가정, D-105로 낡음) → T-34a. 이전 **pm 재실행 2026-12-03(D-104)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(44.35s), 경고 1(Starlette). 작업 트리에 T-34 미커밋 스크립트 포함. 이전 **pm 재실행 2026-12-03(T-31b)**: `tests/resolve tests/common` → **443 passed**(6.79s). 이전 **pm 재실행 2026-12-02 밤**: `.venv/Scripts/python -m pytest -q -m "not neo4j and not live" -p no:cacheprovider` → **705 passed, 248 deselected**(56.2s), 경고 1(Starlette TestClient 사용 중단, 테스트 한정). T-09a QA 재검증의 비Neo4j 수치(705)와 같음 |
 | 테스트(Neo4j) | QA 결과 근거(pm 미실행) | tests/query service 123 passed(T-14b), paths 71 passed(T-22), tests/api·eval 통과(T-25·T-27), tests/store·infra 74 passed·1 failed(T-09a) |
 | 알려진 실패 | **0** (T-34a done) | 직전 1건 `test_repo_hub_file_is_empty_list` → `test_repo_hub_file_is_well_formed`로 교체(T-34a). 이전 0(D-90 해소). 그 전: `tests/infra/test_neo4j_capabilities.py::test_mapping_ddl_runs_twice_and_matches`(`assert 15 == 10`) → T-09a integrator 몫(GPT 수정 중) |
 | F-00 / F-01 / F-02 | done | T-03·T-04 / T-07·T-08(+a·b) / T-11·T-12 |
@@ -41,6 +41,7 @@
 
 ## 2. 완료·차단 작업
 
+- **2026-12-03(D-119~D-121)**: done **T-42**(GPT QA PASS, 7688 72 passed)·**T-43**(GPT QA PASS, relation_id 98,912 유지). T-36 review(QA 보류: T-44 뒤). T-44 착수 가능. 반려 0, blocked 없음
 - **2026-12-03(D-118)**: done **T-17d**(문서만, pm diff·grep, 반려 0). T-42·T-43 review(GPT QA 대기). blocked 없음
 - **2026-12-03(D-110~D-116)**: done **T-35**(pm validate 48/48·CQ 26/26, 714 passed, 반려 0)·**T-17c**(diff·grep, 반려 0). 사후 기록 T-34a done(D-110, 11장 첫 누락)·T-36 CQ-09 as_of 예외(D-111). T-36 질문 2 답(D-112). 신설 **T-42·T-43·T-44·T-17d**(캔버스 확정). 허브 기준 B(D-116). blocked 없음
 - **2026-12-03(T-34a)**: done **T-34a**(QA = pm diff + 재실행 714 passed, D-107). 절차 위반 1: 캔버스 11장 미기입(D-101 첫 누락) → pm 사후 기록, 판정 영향 없음. 캔버스 확정 T-35·T-36·T-17c. blocked 없음
@@ -91,6 +92,13 @@
 - **3일차 첫 일**: 운영 규칙 변경안(우아한형제들 방식 3개, `docs/reports/daily/2026-12-02_plan.md` 3b절) 초안 승인.
 
 ## 5. 다음 액션 (우선순위 순)
+
+**2026-12-03 (D-119~D-121) 기준**
+0. 오케스트레이터: 커밋(commit-keycheck) — QA 판정서 묶음(T-42·T-43), pm 문서 묶음. T-36 GPT 산출물은 별도 묶음(review 상태), `data/`·`__pycache__` 제외
+1. integrator(opus) **T-44**(캔버스 `docs/specs/T-44.md`, 11장 먼저, 7687 쓰기 알림) → qa-tester `docs/qa/T-44.md` → pm done
+2. GPT **T-36** 기대값 재추출·차이 보고(캔버스 9장 2항) → Claude qa-tester T-36 QA → pm done → T-37(사용자)
+3. planner: PRD SC-02 측정 방법 문구(D-114, T-43 done으로 착수 가능) — T-44와 병렬 가능
+4. 사용자 → T-32 → T-33(T-44 뒤 입력)
 
 **2026-12-03 (D-118) 기준**
 0. 오케스트레이터: 커밋(commit-keycheck) — T-42 묶음, T-43 묶음, T-17d 묶음, pm 문서. `data/`·`docs/claude_gpt/2026-12-03_T-36_gpt.md` 제외
@@ -203,6 +211,7 @@
 - **D-101로 이동**: 커밋 절차와 키 검사 3종은 [`.claude/skills/commit-keycheck/SKILL.md`](../.claude/skills/commit-keycheck/SKILL.md)를 따른다.
 
 ## 운영 기록
+- 2026-12-03 pm 운영 메모: GPT 질문에 pm이 답하면 decisions.md·캔버스 수정과 함께 **`docs/claude_gpt/<날짜>_T-xx_claude<n>.md`에 GPT용 답변 글을 같이 남긴다**. 사례: D-112(T-36 CQ-07·09 근거 표기) 답이 채널에 바로 안 올라가 GPT가 같은 질문을 다시 보냄(27ff87d에서 사후 게시).
 - 2026-12-03 **일일 마감 보고 항목**: (1) D-101 캔버스 11장 첫 누락 — T-34a programmer가 착수 전 검수를 했다고 보고했으나 `docs/specs/T-34a.md` 11장 미기입. pm이 보고와 판정 시점 `git status`로 사후 기록. done 판정 영향 없음(AC를 pm이 diff·재실행으로 직접 확인, 범위 밖 변경 0). 재발 방지는 3장 R16. (2) T-34a done의 decisions.md 항목은 T-35 append와 겹치지 않도록 보류 — 마감 전 기록 확인.
 - 2026-12-02 밤: pm 마감 판정 D-88. GPT(D-86)가 T-24·T-26·T-09a·T-28 구현, Claude QA 교차 검증. 일일 보고 `docs/reports/daily/2026-12-02.md`, 3일차 인계 `docs/reports/daily/2026-12-03_handover_from_day2.md`.
 - 2026-12-01 저녁: 에이전트 사용량 한도(5시간 제한, 22:40 KST 해제)에 걸려 T-05(integrator)·T-08(qa-tester)이 중단 → 해제 후 같은 에이전트를 재개해 완료. 중단 중 오케스트레이터가 git init·초기 커밋(5f1113d) 수행.
