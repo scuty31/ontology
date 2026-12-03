@@ -166,9 +166,27 @@ def test_env_example_has_names_only():
         assert l.split("=", 1)[1].strip() == "", f"값이 들어 있음: {l.split('=')[0]}"
 
 
+# 40hex(DART 키 형태)는 잡되, 바로 뒤에 .json/.meta.json 이 붙은 캐시 파일 이름(요청 해시)만 예외
+import re as _re
+_SECRET_PAT = _re.compile(
+    r"(crtfc_key\s*=\s*[0-9a-f]{20,}|sk-ant-[A-Za-z0-9_-]{10,}|\b[0-9a-f]{40}\b(?!(?:\.meta)?\.json\b))")
+
+
+@pytest.mark.parametrize("text,hit", [
+    ("data/raw/dart/list/" + "ab" * 20 + ".json", False),
+    ("data/raw/dart/list/" + "ab" * 20 + ".meta.json", False),
+    ("x " + "ab" * 20 + " y", True),
+    ("crtfc_key=" + "ab" * 20, True),
+    ("sk-ant-" + "api03-abcdefghij", True),
+    ("commit " + "ab" * 20 + ".jsonx", True),
+    ("short sha 1cc30e1", False),
+])
+def test_secret_pattern_units(text, hit):
+    assert bool(_SECRET_PAT.search(text)) is hit
+
+
 def test_no_secret_literals_in_src_and_tests():
-    import re
-    pat = re.compile(r"(crtfc_key\s*=\s*[0-9a-f]{20,}|sk-ant-[A-Za-z0-9_-]{10,}|\b[0-9a-f]{40}\b)")
+    pat = _SECRET_PAT
     hits = []
     for base in (ROOT / "src", ROOT / "tests", ROOT / "docs"):
         for p in base.rglob("*"):
