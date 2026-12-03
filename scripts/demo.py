@@ -21,8 +21,9 @@ def main() -> int:
     except FileNotFoundError:
         parser.exit(1, "Docker CLI is required. Start Docker Desktop and retry.\n")
     if result.returncode == 0 and args.action == "up":
-        print("Fixture API: http://127.0.0.1:8000/api/v1/health")
-        print("OpenAPI docs: http://127.0.0.1:8000/docs")
+        port = os.environ.get("KGRAPH_API_PORT") or "8000"
+        print(f"Fixture API: http://127.0.0.1:{port}/api/v1/health")
+        print(f"OpenAPI docs: http://127.0.0.1:{port}/docs")
     return result.returncode
 
 

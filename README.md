@@ -20,6 +20,7 @@ curl.exe "http://127.0.0.1:8000/api/v1/paths?src=99990005&dst=99990001&as_of=202
 ```
 
 OpenAPI는 [로컬 API 문서](http://127.0.0.1:8000/docs)에서 본다. 데모 종료는 `py -3.11 scripts/demo.py stop`이다.
+8000 포트를 사용 중이면 PowerShell에서 `$env:KGRAPH_API_PORT = "8001"`을 설정한 뒤 데모를 실행한다. 위 요청에도 같은 포트를 쓴다.
 
 ## 개발 환경 준비 (Windows, Git Bash 또는 PowerShell)
 
@@ -31,6 +32,7 @@ OpenAPI는 [로컬 API 문서](http://127.0.0.1:8000/docs)에서 본다. 데모 
    ```
 2. 프로젝트 editable 설치 + dev 의존성(pytest) + UTF-8 출력 설정
    ```
+   .venv/Scripts/python -m pip install -U pip
    .venv/Scripts/python scripts/bootstrap.py
    ```
    - `pip install -e . --group dev`를 실행하고(pip 25.1 이상 필요),
@@ -94,8 +96,7 @@ Docker Desktop이 필요하다(메모리 8GB 할당 기준). 이미지 `neo4j:5.
    | 테스트 DB 완전 초기화 | `.venv/Scripts/python scripts/neo4j.py reset-test` |
    | 로그 | `.venv/Scripts/python scripts/neo4j.py logs data -n 100` |
 
-   PowerShell·cmd에서는 `.venv\Scripts\python scripts
-eo4j.py ...`도 같다.
+   PowerShell·cmd에서는 `.venv\Scripts\python scripts\neo4j.py ...`도 같다.
 3. 비밀번호는 **데이터 볼륨이 비어 있을 때(첫 기동)만** 적용된다. 첫 기동 뒤 `.env` 값을 바꾸면 접속이 실패한다. 바꾸려면 브라우저에서 `ALTER CURRENT USER SET PASSWORD FROM '<old>' TO '<new>'`를 실행하거나, 실데이터가 없을 때 `scripts/neo4j.py down data` 후 `docker volume rm kgraph_neo4j_data kgraph_neo4j_logs`로 초기화한다.
 
 ### Neo4j 테스트

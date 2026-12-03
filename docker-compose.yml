@@ -105,7 +105,7 @@ services:
       NEO4J_USER: "neo4j"
       NEO4J_PASSWORD: "kgraph-fixture-only"
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${KGRAPH_API_PORT:-8000}:8000"
     command:
       - sh
       - -ec
