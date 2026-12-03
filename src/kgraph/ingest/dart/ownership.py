@@ -41,6 +41,18 @@ _TOTAL_NAMES = {"합계", "계", "소계", "총계", "합산"}
 # D-80/2.7: nm 자리에 주식 종류 단어가 들어온 열 어긋남(column_shift) 행은 건너뛴다
 _STOCK_WORD_NAMES = {"보통주", "보통주식", "우선주", "우선주식", "종류주식"}
 _DEFAULT_DITTO: tuple = ()
+# D-108: 실제 피출자 이름이 없는 자리표시 값(scripts/t34_sc02_gap.py PLACEHOLDER 와 같은 집합)
+_INVESTEE_PLACEHOLDERS = {"-", "", "해당사항없음", "해당사항 없음", "없음", "N/A"}
+
+
+def has_actual_investee_row(rows: list[dict]) -> bool:
+    """타법인출자현황 응답에 실제 피출자 이름 행이 1개 이상 있는가(D-108).
+    inv_prm 앞뒤 공백 제거 값이 자리표시 값이 아니고, 공백을 모두 뺀 값이 '합계'가 아닌 행."""
+    for r in rows:
+        n = str(r.get("inv_prm", "")).strip()
+        if n not in _INVESTEE_PLACEHOLDERS and n.replace(" ", "") != "합계":
+            return True
+    return False
 
 
 # --------------------------------------------------------------------------- 모델 (F-08 입력 포맷)
@@ -203,11 +215,13 @@ class OwnershipTally:
         self.anomalies: dict[str, int] = d.get("anomalies", {})
         self.largest_inferred: list[dict] = d.get("largest_inferred", [])   # fallback 적용 보고서(D-80)
         self.column_shift: list[dict] = d.get("column_shift", [])           # column_shift 행을 건너뛴 보고서(T-18b)
+        self.ratio_out_of_range_rows: list[dict] = d.get("ratio_out_of_range_rows", [])   # R-1(D-109): 범위 밖 원문 행
 
     def to_dict(self) -> dict:
         return {"stock_knd": self.stock_knd, "relate": self.relate, "skipped": self.skipped,
                 "dup_investee": self.dup_investee, "anomalies": self.anomalies,
-                "largest_inferred": self.largest_inferred, "column_shift": self.column_shift}
+                "largest_inferred": self.largest_inferred, "column_shift": self.column_shift,
+                "ratio_out_of_range_rows": self.ratio_out_of_range_rows}
 
     def count_value(self, table: str, raw: Any, mapped: str, matched: bool) -> None:
         t = getattr(self, table)
@@ -232,6 +246,7 @@ class OwnershipTally:
             self.anomalies[k] = self.anomalies.get(k, 0) + v
         self.largest_inferred.extend(other.largest_inferred)
         self.column_shift.extend(other.column_shift)
+        self.ratio_out_of_range_rows.extend(other.ratio_out_of_range_rows)
         self.dup_investee["reports"] += other.dup_investee["reports"]
         self.dup_investee["extra_rows"] += other.dup_investee["extra_rows"]
         room = 30 - len(self.dup_investee["examples"])
@@ -278,12 +293,15 @@ def _make_evidence(rcept_no: str, endpoint: str, corp_code: str, bsns_year: int,
     )
 
 
-def _ratio(tally: OwnershipTally, value: Any) -> float | None:
+def _ratio(tally: OwnershipTally, value: Any, ctx: dict | None = None) -> float | None:
+    """지분율 파싱. 0~100 밖이면 None(R-1, D-109: 관계 행은 남기고 값만 null) + 건수·원문 행 목록 기록."""
     r = parse_number(value)
     if value not in (None, "", "-") and r is None:
         tally.anomaly("unparsable_number")
     if r is not None and not (0 <= r <= 100):
         tally.anomaly("ratio_out_of_range")
+        tally.ratio_out_of_range_rows.append({**(ctx or {}), "raw_value": value})
+        return None
     return r
 
 
@@ -342,7 +360,9 @@ def to_raw_relations(rows: list[dict], kind: Kind, corp_code: str, bsns_year: in
                 tally.dup_investee["extra_rows"] += 1
             bv = parse_int(row.get("trmend_blce_acntbk_amount"))
             props = {
-                "share_ratio": _ratio(tally, row.get("trmend_blce_qota_rt")),
+                "share_ratio": _ratio(tally, row.get("trmend_blce_qota_rt"), {
+                    "corp_code": corp_code, "rcept_no": rcept_no, "api": endpoint,
+                    "name_raw": _clean(row.get("inv_prm"))}),
                 "shares": parse_int(row.get("trmend_blce_qy")),
                 "book_value_krw": None if bv is None else bv * book_value_multiplier,
                 "acquisition_purpose": _none_if_dash(_clean(row.get("invstmnt_purps"))),
@@ -392,7 +412,9 @@ def to_raw_relations(rows: list[dict], kind: Kind, corp_code: str, bsns_year: in
             tally.count_value("stock_knd", raw_knd, share_class, sc_ok)
             tally.count_value("relate", raw_rel, role, hr_ok)
             props = {
-                "share_ratio": _ratio(tally, row.get("trmend_posesn_stock_qota_rt")),
+                "share_ratio": _ratio(tally, row.get("trmend_posesn_stock_qota_rt"), {
+                    "corp_code": corp_code, "rcept_no": rcept_no, "api": endpoint,
+                    "name_raw": _clean(row.get("nm"))}),
                 "shares": parse_int(row.get("trmend_posesn_stock_co")),
                 "share_class": share_class,
                 "holder_role": role,
@@ -564,7 +586,7 @@ def collect_ownership(client: Any, corp_codes: list[str], bsns_year: int, out_di
             # shard 를 먼저, meta 를 나중에 쓴다(meta 가 있으면 shard 는 완결).
             _atomic_write_text(meta_path, json.dumps(
                 {"corp_code": cc, "status": status, "inv_rows": len(inv), "sh_rows": len(sh),
-                 "relations": len(rels), "tally": tally.to_dict(), "reports": report_facts(rels)},
+                 "relations": len(rels), "inv_actual": has_actual_investee_row(inv), "tally": tally.to_dict(), "reports": report_facts(rels)},
                 ensure_ascii=False))
     finally:
         report = build_report(parts, targets, bsns_year, reprt_code, sc_map, hr_map, interrupted)
@@ -591,7 +613,7 @@ def build_report(parts: Path, targets: list[str], bsns_year: int, reprt_code: st
     counts = {"data": 0, "013": 0, "error": 0}
     errors: list[dict] = []
     tally = OwnershipTally()
-    relations = inv_corps = sh_corps = 0
+    relations = inv_corps = sh_corps = inv_actual_corps = 0
     zero_largest: list[dict] = []
     largest_dist: dict[str, int] = {}
     out_window: list[dict] = []
@@ -612,6 +634,7 @@ def build_report(parts: Path, targets: list[str], bsns_year: int, reprt_code: st
             continue
         relations += m.get("relations", 0)
         inv_corps += 1 if m.get("inv_rows") else 0
+        inv_actual_corps += 1 if m.get("inv_actual") else 0
         sh_corps += 1 if m.get("sh_rows") else 0
         tally.merge(OwnershipTally(m.get("tally")))
         for rp in m.get("reports", []):
@@ -629,7 +652,12 @@ def build_report(parts: Path, targets: list[str], bsns_year: int, reprt_code: st
         "targets": len(targets), "data_returned": counts["data"], "no_data_013": counts["013"],
         "errors": counts["error"], "pending": len(targets) - counts["data"] - counts["013"] - counts["error"],
         "processed": done, "interrupted": interrupted,
-        "relations": relations, "corps_with_investment_rows": inv_corps, "corps_with_major_shareholder_rows": sh_corps,
+        "relations": relations,
+        # 의미: 타법인출자현황 API 행(자리표시 "-"·"합계" 포함)이 1개 이상인 회사 수. SC-02 분모가 아니다.
+        "corps_with_investment_rows": inv_corps,
+        # D-108: 실제 피출자 이름 행(자리표시·합계 제외)이 1개 이상인 회사 수 = SC-02 분모(D-106)
+        "corps_with_actual_investment_rows": inv_actual_corps,
+        "corps_with_major_shareholder_rows": sh_corps,
         "error_samples": errors[:20],
         "mapping_provisional": {"share_class_map": sc_map.provisional, "holder_role_map": hr_map.provisional},
         "stock_knd": tally.stock_knd, "relate": tally.relate,
@@ -641,6 +669,7 @@ def build_report(parts: Path, targets: list[str], bsns_year: int, reprt_code: st
         "reports_without_largest": zero_largest,
         "largest_inferred_reports": tally.largest_inferred,
         "column_shift_reports": tally.column_shift,
+        "ratio_out_of_range_rows": tally.ratio_out_of_range_rows,
         "out_of_window_count": len(out_window),
         "out_of_window_corps": len({o["corp_code"] for o in out_window}),
         "out_of_window_reports": out_window,
@@ -662,6 +691,10 @@ def render_report_md(r: dict) -> str:
          f"- 오류 회사 수: {r['errors']}",
          f"- 미처리(대기) 회사 수: {r['pending']}" + ("  (한도 등으로 중단됨 - 재실행하면 이어서 수집)" if r["interrupted"] else ""),
          f"- 생성 RawRelation 수: {r['relations']}",
+         f"- corps_with_investment_rows: {r['corps_with_investment_rows']} "
+         "(타법인출자현황 API 행이 1개 이상인 회사 수 - \"-\"·합계 행 포함, SC-02 분모 아님)",
+         f"- corps_with_actual_investment_rows: {r['corps_with_actual_investment_rows']} "
+         "(실제 피출자 이름 행이 1개 이상인 회사 수 - 자리표시·합계 제외, SC-02 분모 D-108)",
          f"- 매핑 임시값 여부: share_class_map={r['mapping_provisional']['share_class_map']}, "
          f"holder_role_map={r['mapping_provisional']['holder_role_map']}", ""]
     L += _freq_table("stock_knd 빈도표 (최대주주현황)", r["stock_knd"])
@@ -672,6 +705,11 @@ def render_report_md(r: dict) -> str:
           "### U-06 같은 보고서 내 같은 피출자 다중 행", "",
           f"- 해당 보고서 수: {r['u06_dup_investee']['reports']}, 추가 행 수: {r['u06_dup_investee']['extra_rows']}",
           f"- 예시: {r['u06_dup_investee']['examples'][:10]}", ""]
+    rows_oor = r.get("ratio_out_of_range_rows", [])
+    L += ["### 범위 밖 지분율 원문 행 (R-1: share_ratio 는 null 로 저장)", "",
+          f"- {len(rows_oor)}건",
+          *[f"  - {x['corp_code']} rcept_no={x['rcept_no']} {x['api']} 이름={x['name_raw']} 원문값={x['raw_value']}"
+            for x in rows_oor[:100]], ""]
     L += ["### 최대주주 0명 보고서 (부록 B 보강 대상)", "",
           f"- 보고서당 LARGEST 인원 분포(인원: 보고서 수): {r.get('largest_count_distribution', {})}",
           f"- 0명 보고서 {len(r.get('reports_without_largest', []))}건: {r.get('reports_without_largest', [])[:50]}",
