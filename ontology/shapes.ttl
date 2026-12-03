@@ -1,5 +1,5 @@
 # =====================================================================
-# kgraph SHACL shapes v0.1.2 (v0.1.1과 내용 동일)
+# kgraph SHACL shapes v0.1.3 (v0.1.3: disclosedAt <= validTo로 완화, T-35 D-109 — 그 밖은 v0.1.1과 내용 동일)
 # 대상: F-10 RDF 내보내기 결과, ontology/examples.ttl
 # 검증 시 데이터 그래프에 ontology/kgraph.ttl을 직접 합친 뒤 검증한다(코드 개념 kg:isListedMarket, rdfs:subClassOf* 사용).
 # pyshacl의 ont_graph 옵션은 inference="none"일 때 섞이지 않으므로 쓰지 말 것.
@@ -180,8 +180,10 @@ kgs:RelationCommonShape a sh:NodeShape ;
         sh:message "관계는 basisDate(xsd:date) 1개 필요, basisDate <= disclosedAt" ] ;
     sh:property [
         sh:path kg:disclosedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:date ;
-        sh:lessThan kg:validTo ;
-        sh:message "관계는 disclosedAt(xsd:date) 1개 필요, disclosedAt < validTo" ] ;
+        # v0.1.3 (T-35): 같음 허용. validTo = disclosedAt = 공시 시점에 이미 다음 보고서로 대체된 스냅샷(빈 구간, 어떤 as_of에도 안 보임).
+        # 실데이터: 정정본이 다음 연도 보고서와 같은 날 또는 뒤에 접수된 FY2022 관계 172건(neo4j_mapping.md 6장).
+        sh:lessThanOrEquals kg:validTo ;
+        sh:message "관계는 disclosedAt(xsd:date) 1개 필요, disclosedAt <= validTo" ] ;
     sh:property [ sh:path kg:validTo ; sh:maxCount 1 ; sh:datatype xsd:date ] ;
     sh:property [
         sh:path kg:method ; sh:minCount 1 ; sh:maxCount 1 ;

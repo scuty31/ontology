@@ -143,7 +143,7 @@ negatives = [
     ("지분율 150%", R3, mutate(remove=[(R3, KG.shareRatio, None)],
                               add=[(R3, KG.shareRatio, Literal(Decimal("150.0")))])),
     ("basisDate 누락", R3, mutate(remove=[(R3, KG.basisDate, None)])),
-    ("validTo <= disclosedAt", R3, mutate(add=[(R3, KG.validTo, Literal("2026-03-01", datatype=XSD.date))])),
+    ("validTo < disclosedAt", R3, mutate(add=[(R3, KG.validTo, Literal("2026-03-01", datatype=XSD.date))])),
     ("disclosedAt < basisDate", R3, mutate(remove=[(R3, KG.disclosedAt, None)],
                                            add=[(R3, KG.disclosedAt, Literal("2025-06-30", datatype=XSD.date))])),
     ("신뢰도 1.5", R3, mutate(remove=[(R3, KG.confidence, None)],
@@ -175,6 +175,11 @@ ok_neg, res_neg = run_shacl(mutate(remove=[(R3, KG.bookValueKrw, None)],
 viol_neg = [r for r in res_neg if r["severity"] == SH.Violation]
 warn_neg = [r for r in res_neg if r["severity"] == SH.Warning and r["focus"] == R3]
 check(ok_neg and not viol_neg and bool(warn_neg), "음수 장부가액 → 위반 없음, 경고만 (v0.1.1)")
+
+# v0.1.3 (T-35): validTo = disclosedAt(공시 시점에 이미 대체된 스냅샷)은 위반이 아니다
+ok_eq, res_eq = run_shacl(mutate(add=[(R3, KG.validTo, Literal("2026-03-18", datatype=XSD.date))]))
+viol_eq = [r for r in res_eq if r["severity"] == SH.Violation]
+check(ok_eq and not viol_eq, "validTo = disclosedAt → 위반 없음 (v0.1.3)")
 
 # ---------------------------------------------------------------------------
 # 5. CQ 질의

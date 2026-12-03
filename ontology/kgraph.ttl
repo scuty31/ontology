@@ -1,5 +1,5 @@
 # =====================================================================
-# kgraph ontology (TBox) v0.1.2
+# kgraph ontology (TBox) v0.1.3
 # 한국 기업 관계 그래프 온톨로지 - 스키마 원본 (single source of truth)
 # 소유자: ontology-architect. 프로그래머는 직접 수정하지 않는다(변경 요청은 docs/04_ontology_spec.md 참조).
 #
@@ -48,13 +48,13 @@
 # ---------------------------------------------------------------------
 <https://w3id.org/kgraph/ontology/>
     a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/kgraph/ontology/0.1.2/> ;
-    owl:versionInfo "0.1.2" ;
-    owl:priorVersion <https://w3id.org/kgraph/ontology/0.1.1/> ;
+    owl:versionIRI <https://w3id.org/kgraph/ontology/0.1.3/> ;
+    owl:versionInfo "0.1.3" ;
+    owl:priorVersion <https://w3id.org/kgraph/ontology/0.1.2/> ;
     dcterms:title "kgraph - Korean corporate relationship ontology"@en , "kgraph - 한국 기업 관계 온톨로지"@ko ;
     dcterms:description "DART 공시 기반 기업 간 지분·계열·보증·거래 관계와 근거(provenance)를 표현하는 온톨로지. FIBO master_2026Q3에 정렬."@ko ;
     dcterms:created "2026-12-01"^^xsd:date ;
-    dcterms:modified "2026-12-02"^^xsd:date ;
+    dcterms:modified "2026-12-03"^^xsd:date ;
     rdfs:comment "FIBO alignment target: EDM Council FIBO release master_2026Q3 (published 2026-10-20). FIBO is referenced, not imported."@en ;
     rdfs:seeAlso <https://github.com/edmcouncil/fibo/releases/tag/master_2026Q3> .
 
@@ -300,7 +300,7 @@ kg:disclosedAt a owl:DatatypeProperty , owl:FunctionalProperty ;
 kg:validTo a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:domain kg:Relation ; rdfs:range xsd:date ;
     rdfs:label "valid to"@en , "효력 종료일(배타)"@ko ;
-    skos:definition "이 스냅샷이 더 이상 '보이지' 않게 되는 날(배타적). 같은 제출인·같은 API의 다음 기준일 보고서 접수일로 적재기가 계산한다(docs/04_ontology_spec.md 6.4). 없으면 열린 구간."@ko ;
+    skos:definition "이 스냅샷이 더 이상 '보이지' 않게 되는 날(배타적). 같은 제출인·같은 API에서 (기준일, 접수번호) 순서로 바로 다음 보고서(더 늦은 기준일, 또는 같은 기준일의 더 늦은 접수본)의 접수일로 적재기가 계산한다. 그 날짜가 disclosedAt보다 이르면 disclosedAt으로 올린다(= 공시 시점에 이미 대체된 스냅샷, 어떤 시점에도 보이지 않음). 없으면 열린 구간. docs/04_ontology_spec.md 6.4, neo4j_mapping.md 6장(v0.1.3)."@ko ;
     kg:milestone "M1" .
 
 kg:method a owl:ObjectProperty , owl:FunctionalProperty ;
