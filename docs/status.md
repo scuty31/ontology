@@ -1,6 +1,6 @@
 # 상태 보고 (status)
 
-- 마지막 점검: 2026-12-03 (pm — D-106 SC-02 분모 (b) 사용자 확정, D-107 T-34 done·T-34a 신설). 이전: D-105(T-34 허브 기준)
+- 마지막 점검: 2026-12-03 (pm — T-34a done(decisions.md 기록은 T-35 append 뒤), T-35·T-36·T-17c 캔버스 확정). 이전: D-106·D-107(SC-02 분모, T-34 done)
 - 현재 마일스톤: **M1 — 최소 그래프 + 경로 탐색** (LLM·UI 없음)
 - 작업 보드: `docs/tasks.md` (M1 작업 56개: T-01~T-41 + T-07a·T-07b·T-09a·T-14b·T-17b·T-18a·T-18b·T-20a·T-21a·T-24a·T-30a·T-31a·T-31b·**T-34a·T-17c**)
 
@@ -8,20 +8,20 @@
 
 | 구분 | 값 | 근거 |
 |---|---|---|
-| M1 작업 done | **45 / 56 (80%)** | D-107 T-34. 신설 2(T-34a·T-17c)로 분모 증가. 이전 44/54(81%, D-104) |
+| M1 작업 done | **46 / 56 (82%)** | T-34a done(pm 2026-12-03). 이전 45/56(80%, D-107) |
 | doing | 0 | — |
 | review | 0 | — |
-| todo | 11 | **T-34a**(programmer, 착수 가능), **T-17c**(planner, 착수 가능), T-32(사용자, 착수 가능), T-33·T-35~T-41 |
+| todo | 10 | **T-35**(architect)·**T-36**(GPT)·**T-17c**(planner) 캔버스 확정·착수 가능(진행 중 보고 있음), T-32(사용자, 착수 가능), T-33·T-37~T-41 |
 | blocked | 0 | 반려 2회 이상 없음(T-09a·T-31b·T-28 1회 후 통과) |
 | M1 DoD 충족 | 0 / 9 (체크 전) | SC-01 100%·SC-02 FY2025 100%(D-106) 실측 확보(T-34). 체크리스트 판정은 T-39 |
 | 온톨로지 검증 | 통과 (v0.1.2) | pm 재실행 2026-12-02 오후. 이번 미실행(`ontology/neo4j_mapping.md` D-87 문구 변경만, TTL 변경 없음) |
-| 테스트(비Neo4j) | **1 failed**(알려진 실패) | **pm 재실행 2026-12-03(D-107)**: 전체 `-m "not neo4j and not live"` → **713 passed, 1 failed, 249 deselected**(41.37s). 실패 = `tests/store/test_loader_unit.py::test_repo_hub_file_is_empty_list`(허브 빈 목록 가정, D-105로 낡음) → T-34a. 이전 **pm 재실행 2026-12-03(D-104)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(44.35s), 경고 1(Starlette). 작업 트리에 T-34 미커밋 스크립트 포함. 이전 **pm 재실행 2026-12-03(T-31b)**: `tests/resolve tests/common` → **443 passed**(6.79s). 이전 **pm 재실행 2026-12-02 밤**: `.venv/Scripts/python -m pytest -q -m "not neo4j and not live" -p no:cacheprovider` → **705 passed, 248 deselected**(56.2s), 경고 1(Starlette TestClient 사용 중단, 테스트 한정). T-09a QA 재검증의 비Neo4j 수치(705)와 같음 |
+| 테스트(비Neo4j) | **실패 0** | **pm 재실행 2026-12-03(T-34a done)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(44.53s), 경고 1. 이전 **pm 재실행 2026-12-03(D-107)**: 전체 `-m "not neo4j and not live"` → **713 passed, 1 failed, 249 deselected**(41.37s). 실패 = `tests/store/test_loader_unit.py::test_repo_hub_file_is_empty_list`(허브 빈 목록 가정, D-105로 낡음) → T-34a. 이전 **pm 재실행 2026-12-03(D-104)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(44.35s), 경고 1(Starlette). 작업 트리에 T-34 미커밋 스크립트 포함. 이전 **pm 재실행 2026-12-03(T-31b)**: `tests/resolve tests/common` → **443 passed**(6.79s). 이전 **pm 재실행 2026-12-02 밤**: `.venv/Scripts/python -m pytest -q -m "not neo4j and not live" -p no:cacheprovider` → **705 passed, 248 deselected**(56.2s), 경고 1(Starlette TestClient 사용 중단, 테스트 한정). T-09a QA 재검증의 비Neo4j 수치(705)와 같음 |
 | 테스트(Neo4j) | QA 결과 근거(pm 미실행) | tests/query service 123 passed(T-14b), paths 71 passed(T-22), tests/api·eval 통과(T-25·T-27), tests/store·infra 74 passed·1 failed(T-09a) |
-| 알려진 실패 | **1** (D-107) | `test_repo_hub_file_is_empty_list` — 적재기 결함 아님(낡은 테스트), T-34a에서 교체. 이전 0(D-90 해소). 그 전: `tests/infra/test_neo4j_capabilities.py::test_mapping_ddl_runs_twice_and_matches`(`assert 15 == 10`) → T-09a integrator 몫(GPT 수정 중) |
+| 알려진 실패 | **0** (T-34a done) | 직전 1건 `test_repo_hub_file_is_empty_list` → `test_repo_hub_file_is_well_formed`로 교체(T-34a). 이전 0(D-90 해소). 그 전: `tests/infra/test_neo4j_capabilities.py::test_mapping_ddl_runs_twice_and_matches`(`assert 15 == 10`) → T-09a integrator 몫(GPT 수정 중) |
 | F-00 / F-01 / F-02 | done | T-03·T-04 / T-07·T-08(+a·b) / T-11·T-12 |
 | F-03 지분 수집 | **done**(T-13·T-18·T-18a·T-18b·T-19) | T-18b로 v0.2.3 완료 조건 잔여(지정 주주명·column_shift 목록) 충족 |
 | F-08 엔터티 해소 | **done**(T-20·T-20a·T-30·T-31·T-30a·T-31a·**T-31b**) | 해소기 **0.2.3**(D-95(b), 보정 5행): 98,912관계(48,669/50,243), 중복 0, 1건 교체. v022 시트 200행 영향 0. SC-03 판정은 T-32·T-33 |
-| F-09 GraphLoader | done(T-09·T-10·T-09a·**T-34**) + T-34a(낡은 테스트) todo | 실데이터 7687: Entity 57,450·Evidence 14,150·HOLDS_SHARES 98,907(rejected 5, D-105)·`:Hub` 49, 적재 103.7s, SC-01 100%, SC-02 FY2025 100%(D-106) |
+| F-09 GraphLoader | done(T-09·T-10·T-09a·**T-34**·**T-34a**) | 실데이터 7687: Entity 57,450·Evidence 14,150·HOLDS_SHARES 98,907(rejected 5, D-105)·`:Hub` 49, 적재 103.7s, SC-01 100%, SC-02 FY2025 100%(D-106) |
 | F-11 GraphService | **done**(T-14·T-15·T-14b) | CR-11 출처 구분 키 반영 |
 | F-12 PathFinder | **done**(T-21·T-22) + 명세 보완 T-21a | SC-05 성능은 T-38 이월 |
 | F-22 REST API | **done**(T-24·T-25·**T-24a**, GPT 구현) | 8 엔드포인트, OpenAPI = 0.4절 모델 |
@@ -41,6 +41,7 @@
 
 ## 2. 완료·차단 작업
 
+- **2026-12-03(T-34a)**: done **T-34a**(QA = pm diff + 재실행 714 passed, D-107). 절차 위반 1: 캔버스 11장 미기입(D-101 첫 누락) → pm 사후 기록, 판정 영향 없음. 캔버스 확정 T-35·T-36·T-17c. blocked 없음
 - **2026-12-03(D-106·D-107)**: done **T-34**(QA 1차 PASS, 반려 0). SC-02 분모 (b) 사용자 확정. 신설 **T-34a**(낡은 허브 테스트)·**T-17c**(PRD SC-02 문구). blocked 없음
 - **2026-12-03(D-104)**: done **T-24a**(T-25 재확인 PASS, 반려 0)·**T-28**·**T-29**(T-29 2차 PASS, 반려 누적 1회). F-22·F-32 완료. blocked 없음
 - **2026-12-03(D-103)**: done **T-31b**(2차 QA PASS, 반려 누적 1회). T-34 캔버스 확정(착수 가능). blocked 없음
@@ -72,7 +73,8 @@
 | R10 | T-18b 재생성이 T-30 입력 jsonl을 덮어쓸 위험 | T-30 결과 오염 | T-18b는 임시 경로 재생성 → md5 동일 확인 → report만 교체(D-85) |
 | R11 | T-34 관계 5건 거부(지분율 0~100 밖, DART 원문 오기) | 98,907/98,912, SC 영향 0(끝점 UNR) | D-105: M1 수용, T-34 기대값 98,907/rejected 5로 대체. null 보존 여부는 T-35 검토 |
 | R12 | ~~SC-02 FY2025 캔버스 정의 85.54% < 98%~~ | — | **해소(D-106)**: 분모 (b) 실제 투자 이름 행 제출 회사 → FY2025 2,318/2,318 = 100%. PRD 문구 수정 T-17c(planner) |
-| R15 | 비Neo4j 회귀에 알려진 실패 1(낡은 허브 테스트) | 다른 작업 QA에서 거짓 FAIL·혼선 | T-34a를 다음 우선순위 1로(15분). 그 전 QA는 이 1건을 기존 실패로 표기 |
+| R15 | ~~비Neo4j 회귀에 알려진 실패 1~~ | — | **해소(T-34a done)**: 714 passed, 실패 0 |
+| R16 | 캔버스 11장(착수 전 검수) 미기입 — D-101 첫 누락(T-34a programmer) | 착수 시점 입력·git 상태 증거 부재, 동시 편집 충돌 탐지 실패 가능 | 이번은 pm 사후 기록. 다음 호출부터 오케스트레이터가 호출 지시에 "11장 기입 후 착수, 미기입 시 review 접수 안 함"을 명시. 2회째 누락이면 pm이 해당 작업 review를 반려 |
 | R13 | U-04 정정 동반 평행 관계 32쌍(FY2022 3사) + 정기 기간 밖 접수 FY2025 532건/277사 | as_of 결과(중복·누락) | T-35 valid_to 규칙 결정(D-105 4항) |
 | R14 | `scripts/neo4j.py`가 scripts/ 안 스크립트의 `import neo4j`를 가림 | T-36·T-39 스크립트 오동작 | M1 이름 유지, sys.path 우회 또는 scripts/ 밖 배치(D-105 7항), M2 이름 변경 후보 |
 
@@ -83,6 +85,12 @@
 - **3일차 첫 일**: 운영 규칙 변경안(우아한형제들 방식 3개, `docs/reports/daily/2026-12-02_plan.md` 3b절) 초안 승인.
 
 ## 5. 다음 액션 (우선순위 순)
+
+**2026-12-03 (T-34a done) 기준**
+0. 오케스트레이터: T-34a done 커밋 + 캔버스 3개·T-36 요청 글·pm 문서(commit-keycheck). T-35·T-17c 진행 중 파일(`ontology/`, `docs/04_ontology_spec.md`, `docs/decisions.md`, `docs/01_prd.md`, `docs/03_milestones.md`) 제외
+1. 진행 중 병렬: architect **T-35**(7687 읽기) / planner **T-17c** / GPT **T-36**(요청 글 `docs/claude_gpt/2026-12-03_T-36_claude.md`, 7687 읽기, T-35와 동시 읽기 허용)
+2. pm: T-35 decisions.md append가 끝난 뒤 T-34a done 결정 항목을 decisions.md에 append(이번에는 동시 편집 회피로 보류)
+3. 사용자 → **T-32** SC-03 검수 → programmer(opus) T-33
 
 **2026-12-03 (D-107) 기준**
 0. 오케스트레이터: T-34 done 커밋(commit-keycheck, `data/` 제외) — `config/hub_nodes.yaml`·`docs/reports/t34_report.md`·`docs/qa/T-34.md`·`docs/specs/T-34.md`·`docs/claude_gpt/2026-12-03_T-34_claude.md`·`scripts/t34_*.py` 6개, 이어서 pm 문서(decisions·tasks·status·`docs/specs/T-34a.md`)
@@ -172,6 +180,7 @@
 - **D-101로 이동**: 커밋 절차와 키 검사 3종은 [`.claude/skills/commit-keycheck/SKILL.md`](../.claude/skills/commit-keycheck/SKILL.md)를 따른다.
 
 ## 운영 기록
+- 2026-12-03 **일일 마감 보고 항목**: (1) D-101 캔버스 11장 첫 누락 — T-34a programmer가 착수 전 검수를 했다고 보고했으나 `docs/specs/T-34a.md` 11장 미기입. pm이 보고와 판정 시점 `git status`로 사후 기록. done 판정 영향 없음(AC를 pm이 diff·재실행으로 직접 확인, 범위 밖 변경 0). 재발 방지는 3장 R16. (2) T-34a done의 decisions.md 항목은 T-35 append와 겹치지 않도록 보류 — 마감 전 기록 확인.
 - 2026-12-02 밤: pm 마감 판정 D-88. GPT(D-86)가 T-24·T-26·T-09a·T-28 구현, Claude QA 교차 검증. 일일 보고 `docs/reports/daily/2026-12-02.md`, 3일차 인계 `docs/reports/daily/2026-12-03_handover_from_day2.md`.
 - 2026-12-01 저녁: 에이전트 사용량 한도(5시간 제한, 22:40 KST 해제)에 걸려 T-05(integrator)·T-08(qa-tester)이 중단 → 해제 후 같은 에이전트를 재개해 완료. 중단 중 오케스트레이터가 git init·초기 커밋(5f1113d) 수행.
 - 2026-12-01 밤: 사용자 요청으로 일시 정지. T-09(F-09)·T-11(F-02)·T-13(F-03 코드) 에이전트를 작업 중 중단 — 산출물은 미완성·미검토 상태로 작업 트리에 남음(커밋 안 함). tasks.md 상태는 doing 유지. T-07a는 QA PASS, PM 판정 대기. T-11 실데이터 수집은 시작 전(DART 사용량 1건). 재개 시 같은 에이전트를 이어서 실행하고, 재개 전 미완성 파일을 점검할 것.
