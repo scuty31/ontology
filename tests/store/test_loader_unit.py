@@ -84,7 +84,7 @@ def _check_hub_file_well_formed(path) -> None:
     assert isinstance(ids, list) and all(isinstance(i, str) for i in ids)
     assert len(ids) == len(set(ids)), "duplicate hub entity_id"
     for i in ids:
-        assert re.fullmatch(r"\d{8}", i), f"not an 8-digit corp_code: {i!r}"
+        assert re.fullmatch(r"\d{8}|UNR:[0-9a-f]{12}", i), f"not an 8-digit corp_code or UNR id: {i!r}"
     raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     for item in raw.get("hubs") or []:
         if isinstance(item, dict):
@@ -97,6 +97,17 @@ def test_repo_hub_file_is_well_formed(tmp_path):
     empty = tmp_path / "hub_nodes.yaml"
     empty.write_text("version: 1\nhubs: []\n", encoding="utf-8")
     _check_hub_file_well_formed(empty)
+
+
+def test_hub_file_unr_allowed_per_and_malformed_rejected(tmp_path):
+    f = tmp_path / "h.yaml"
+    f.write_text("hubs:\n  - {entity_id: 'UNR:0a265d22785c', name: x}\n  - {entity_id: '00126380', name: y}\n",
+                 encoding="utf-8")
+    _check_hub_file_well_formed(f)
+    for bad in ("PER:0a265d22785c", "UNR:XYZ", "UNR:0A265D22785C", "1234567"):
+        f.write_text(f"hubs:\n  - {{entity_id: '{bad}', name: x}}\n", encoding="utf-8")
+        with pytest.raises(AssertionError):
+            _check_hub_file_well_formed(f)
 
 
 def test_ddl_has_no_enterprise_only_constraints():
