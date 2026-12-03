@@ -1,6 +1,6 @@
 # 02. 기능 목록 (Features)
 
-- 문서 버전: **v0.2.4** (2026-12-02, planner — v0.2: 온톨로지 v0.1.0 변경 요청 CR-01~CR-09 반영 / v0.2.1: F-00 구현(T-03) 중 인터페이스 확인 요청 반영 / v0.2.2: 온톨로지 v0.1.1(T-17, D-66~D-71, CR-10) 반영 / v0.2.3: 온톨로지 v0.1.2(T-17 추가, D-75~D-80, CR-11) 반영(T-17b) / v0.2.4: F-12·F-22 명세 보완(T-21a, D-92~D-94). 변경 내역은 아래 "변경 이력")
+- 문서 버전: **v0.2.5** (2026-12-03, planner — v0.2: 온톨로지 v0.1.0 변경 요청 CR-01~CR-09 반영 / v0.2.1: F-00 구현(T-03) 중 인터페이스 확인 요청 반영 / v0.2.2: 온톨로지 v0.1.1(T-17, D-66~D-71, CR-10) 반영 / v0.2.3: 온톨로지 v0.1.2(T-17 추가, D-75~D-80, CR-11) 반영(T-17b) / v0.2.4: F-12·F-22 명세 보완(T-21a, D-92~D-94) / v0.2.5: 스키마 v0.1.3(D-109)·F-03 지표(D-108) 반영(T-17d). 변경 내역은 아래 "변경 이력")
 - 참조: `docs/01_prd.md` (시나리오, 성공 기준 SC-xx, Competency Questions CQ-xx), `docs/04_ontology_spec.md`(온톨로지 명세), `ontology/neo4j_mapping.md`(저장 매핑 — F-09/F-10/F-11/F-12 구현 기준)
 - 기술 스택은 **[제안]** 상태다(PRD Q1~Q3). 아래 시그니처는 제안 스택(Python 3.11 + FastAPI + Neo4j + React/TS)을 전제로 작성했으며, 스택이 바뀌면 planner가 이 문서를 개정한다.
 - 관계 유형 코드(`HOLDS_SHARES` 등)는 **기능 간 교환용 논리 코드**다. 온톨로지 클래스/프로퍼티 IRI와의 매핑은 ontology-architect가 `docs/04_ontology_spec.md`에서 정의하며, 프로그래머는 그 매핑을 따른다.
@@ -37,6 +37,7 @@
 | | | T-14 요청 수용(D-73): `GraphService.get_relation`·`get_industry_peers` 추가, PathEdge 시점 값은 props 유지 확정, 검색 후보 상한 1,000, min_confidence는 스냅샷 선택 후 적용 | F-11 |
 | v0.2.3 | 2026-12-02 | 온톨로지 v0.1.2 반영(T-17b, D-84): share_class는 타법인출자 행도 피출자명에 종류 표기가 있으면 채움(CR-01 좁힘, D-75) / 스냅샷 키에 출처 구분 `holder_role IS NOT NULL`(CR-11) / UNR·PER ID의 이름 인자 = F-08 정리명, 한 보고서 안 동명이인 개인 분리키(D-77·D-78, ID 공식 불변) / F-08 corpCode 이름표 후보(EXACT·ALIAS만, FUZZY는 master만)·`entities/dart_directory.jsonl`·`Resolution.candidate_source`·SC-03 주 수치(D-76), 합산 보완 2건(D-79) / F-09 입력 파일·coverage 이름표 줄 / F-03 전처리(ditto·column_shift·LARGEST fallback)·`largest_inferred_reports`(D-80). F-00 코드 변경 없음 | 0.4 `Entity.entity_id`·`Relation.props` 주석, 0.5, F-03, F-08, F-09, F-11, F-12, PRD SC-03 |
 | v0.2.4 | 2026-12-02 | T-21a(D-92~D-94): F-12 인터페이스 추가 4건 명시(`exclude_persons`, 생성자 `hub_ids`/`hub_file`, `last_query_info`, 대표 엣지 props `alt_relation_ids`/`alt_evidence_ids`) — 현 구현 그대로, 호환 / side = 최소 홉 경로 기준 명문화 / `rel_types=None` = 전 유형, 평행 시 confidence 최대가 대표(현 구현 유지, M2 재검토 — 사용자 확인 필요) / F-22 `/paths`·`/exposure` 응답 헤더 `X-KGraph-Truncated`·`X-KGraph-Rows`(본문 모델 불변), rel_types 기본 정책 OpenAPI 문서화. 0.4 모델·F-12 코드 변경 없음 | F-12, F-22 |
+| v0.2.5 | 2026-12-03 | T-17d(D-108·D-109, 스키마 v0.1.3): U-04 해소 표시(같은 기준일 더 늦은 접수본도 다음 보고서, 정정 판별 불필요, 기간 밖 disclosed_at 유지 — 매핑 6.1) / valid_to 설명을 매핑 6장 v0.1.3 참조로 갱신(다음 보고서 = (basis_date, rcept_no) 순서 바로 다음, `valid_to = max(N.rcept_dt, disclosed_at)`) / F-03 완료 조건 2개: R-1 범위 밖 지분율 None + `ratio_out_of_range_rows`, D-108 `corps_with_actual_investment_rows`(SC-02 분모)·기존 `corps_with_investment_rows` 의미 명시(구현 T-43). 0.4 모델 변경 없음 | 0.5, F-03, F-09, 3장 |
 
 ---
 
@@ -276,7 +277,8 @@ class ImpactResult(BaseModel):
   - 스냅샷 키를 쓰는 모든 구현(F-11 `_SNAPSHOT`, F-12 대표 경로 선택, CQ-01·CQ-08 cypher·rq)은 같은 5개 키를 쓴다.
 - **`valid_to` 계산** [v0.2, CR-03]: 수집·추출 단계는 `valid_to`를 채우지 않고, **F-09 적재기**가 계산한다. 규칙(`neo4j_mapping.md` 6장):
   - 범위 키 `(filer_id, api_endpoint, rel_type)` — 같은 회사가 같은 API로 낸 정기보고서의 연속 스냅샷.
-  - 관계 r의 근거 보고서보다 `basis_date`가 늦고 **데이터가 1행 이상 있는** 보고서 N이 같은 범위 키로 적재되어 있으면, 그중 basis_date가 가장 이른 N의 접수일을 `r.valid_to`로 한다. N에 같은 (src, dst, share_class) 행이 다시 있든(대체) 없든(처분·해소) 같은 규칙.
+  - [v0.2.5, D-109, 매핑 v0.1.3] **다음 보고서 N** = 같은 범위 키에서 **(basis_date, rcept_no) 순서로 바로 다음 보고서**(데이터 1행 이상, **같은 기준일의 더 늦은 접수본 포함** — U-04), `r.valid_to = max(N.rcept_dt, r.disclosed_at)`. 세부(하한·보고서 판정·단위 테스트 기준)는 `neo4j_mapping.md` 6장·6.1이 원본이다. N에 같은 (src, dst, share_class) 행이 다시 있든(대체) 없든(처분·해소) 같은 규칙.
+  - (v0.2.4까지의 문구 "basis_date가 더 늦은 보고서 중 가장 이른 접수일"은 위 규칙으로 대체됨 — 기준일이 다른 경우의 결과는 같다)
   - N이 013(데이터 없음)이면 닫지 않는다(미제출과 0건을 구분할 수 없음).
   - 공시 접수일 기준이므로 백테스트 누수가 없다(N 접수 전 as_of에는 r이 여전히 보인다).
   - 한계: 적재되지 않은 중간 연도(M1은 FY2022와 최신만, D-19)는 알 수 없으므로 r은 "알려진 다음 보고서"까지 열려 있다. M2에서 FY2021~최신 전체 적재로 해소.
@@ -493,6 +495,8 @@ class ImpactResult(BaseModel):
   - [ ] [v0.2.3, D-80] 실행 리포트에 `largest_inferred_reports`(fallback 적용 보고서 목록: rcept_no, corp_code, 지정된 주주명)와 `reports_without_largest`(fallback 후에도 0명인 보고서)를 **둘 다** 기록, `column_shift` 건너뛴 행 수·보고서 목록 기록
   - [ ] [v0.2.3, D-80] 원응답 캐시로 FY2025·FY2022 산출물 재생성 시 architect 재계산 수치 재현: LARGEST 0명 보고서 FY2025 2·FY2022 4, stock_knd 매핑 미적용 16·1행(다르면 차이 원인을 리포트에 기록). 재생성은 DART 호출 0(실행 전후 사용량 기록)
   - [ ] 실행 리포트: 대상 회사 수, 데이터 반환 회사 수, 013(데이터 없음) 회사 수, 오류 수 (SC-02 근거)
+  - [ ] [v0.2.5, D-109 R-1] **범위 밖 지분율**: 원천 지분율이 0~100 밖이면 그 행의 `share_ratio`를 None으로 두고 관계는 그대로 낸다(`neo4j_mapping.md` 2.3 v0.1.3). 실행 리포트에 건수(`anomalies.ratio_out_of_range`)와 행 목록 `ratio_out_of_range_rows`(corp_code, rcept_no, API, 원문 이름, 원문 값)를 기록. 단위 테스트: 범위 밖 값 → None + 목록 1행, 0·100 경계값은 유지 (구현 T-43)
+  - [ ] [v0.2.5, D-108] **SC-02 분모 지표**: 실행 리포트에 `corps_with_actual_investment_rows` = 타법인출자현황에서 **실제 투자 행**(피출자 이름이 "-"·합계·빈 값 등이 아닌 행) 1개 이상 제출한 회사 수(PRD SC-02 분모, 판정 규칙은 `scripts/t34_sc02_gap.py`와 같게). 기존 `corps_with_investment_rows`는 이름을 유지하고 의미를 "API 행 1개 이상 회사 수('-'·합계 행 포함)"로 리포트·코드 주석에 명시 (구현 T-43)
   - [ ] 한도 오류 시 중단 지점부터 재개 가능(진행 상태 파일)
 
 ### F-04 재무 주요계정 수집 (M2, Must)
@@ -627,7 +631,7 @@ class ImpactResult(BaseModel):
       def load_entities(self, items: Iterable[Entity]) -> LoadStats
       def load_evidence(self, items: Iterable[Evidence]) -> LoadStats
       def load_relations(self, items: Iterable[Relation]) -> LoadStats   # evidence 미존재 시 거부
-      def compute_valid_to(self) -> ValidToStats  # [v0.2, CR-03] 0.5절 규칙으로 전체 관계의 valid_to 재계산
+      def compute_valid_to(self) -> ValidToStats  # [v0.2, CR-03 / v0.2.5, D-109] 0.5절·매핑 6장(v0.1.3) 규칙으로 전체 관계의 valid_to 재계산
       def load_events(self, items: Iterable[Event]) -> LoadStats
       def load_financials(self, items: Iterable[FinancialFact]) -> LoadStats
       def coverage(self) -> dict                 # 엔터티 수(시장별), 관계 수(유형·method별), 연도별 관계 수
@@ -640,7 +644,7 @@ class ImpactResult(BaseModel):
   - Evidence는 `:Evidence` 노드로 저장하고 관계 속성 `evidence_ids`(LIST<STRING>)로 참조(D-23 확정)
   - [v0.2] **레이블 규칙**(`neo4j_mapping.md` 1.1): 모든 엔터티에 `:Entity`, kind별 `:Organization`/`:Person`(M2 `:BusinessGroup`/`:AnonymousCounterparty`), market ∈ {KOSPI, KOSDAQ, KONEX}인 ORG에 `:Listed` 추가. `config/hub_nodes.yaml` 노드에 `:Hub`(적재 후 별도 단계). 파생 속성 `search_text`(이름·영문명·별칭 결합), `ksic_div2`(`induty_code[:2]`)를 적재기가 계산
   - [v0.2] **속성 변환**: `basis_date`·`disclosed_at`·`valid_to`·`rcept_dt`는 Neo4j DATE(문자열 금지), `valid_to`가 None이면 속성을 만들지 않음. HOLDS_SHARES props의 `shares`는 `share_count`로 이름 변경(CR-07), `share_class`·`holder_role`·`holder_relation_raw`는 그대로(CR-01). Evidence `filer_id` 저장(CR-05)
-  - [v0.2, CR-03] **valid_to 계산**: 0.5절 규칙. 범위 키 `(filer_id, api_endpoint, rel_type)`는 관계의 primary evidence에서 얻는다. "데이터 1행 이상 있는 보고서"는 해당 범위 키로 적재된 관계가 1개 이상 있는 보고서(rcept_no)로 판정한다(013 응답은 관계·근거를 만들지 않으므로 자연히 제외). 재적재·연도 추가 시 전체 재계산(멱등). M1은 STRUCTURED_API 관계만 대상
+  - [v0.2, CR-03] **valid_to 계산**: 0.5절 규칙. 범위 키 `(filer_id, api_endpoint, rel_type)`는 관계의 primary evidence에서 얻는다. "데이터 1행 이상 있는 보고서"는 해당 범위 키로 적재된 관계가 1개 이상 있는 보고서(rcept_no)로 판정한다(013 응답은 관계·근거를 만들지 않으므로 자연히 제외). 재적재·연도 추가 시 전체 재계산(멱등). M1은 STRUCTURED_API 관계만 대상. [v0.2.5, D-109] 보고서 순서 (basis_date, rcept_no)·`max(N.rcept_dt, disclosed_at)` 하한은 `neo4j_mapping.md` 6장 v0.1.3을 따른다(구현 T-42)
   - APOC 사용 여부는 integrator(F-32) 결정. 미사용 시 kind별 질의로 레이블 부여 — [v0.2.2] D-55로 미사용 확정, 적재는 `neo4j_mapping.md` 4.2 kind·market별 고정 레이블 질의(D-71)
   - [v0.2.2, D-71] **DDL v0.1.1**: `ensure_schema()`는 `neo4j_mapping.md` 4장 v0.1.1 DDL(첫 문장 `DROP INDEX holds_shares_relation_id IF EXISTS`, `relation_id` 관계 유니크 제약 5종 포함 15문장)을 그대로 실행한다. 기대 제약 7·인덱스 14. Enterprise 전용 제약 금지, 필수 속성은 Python에서 검사(4.1)
   - [v0.2.2, D-68] **입력 내 relation_id 중복 거부**: 한 번의 적재 입력 전체에서 같은 relation_id가 2개 이상이면 덮어쓰지 않고 전부 거부(`rejected`, 사유 `duplicate_relation_id`, 리포트에 ID 목록). 재적재(이전 실행과 같은 ID)는 기존대로 MERGE
@@ -1151,18 +1155,18 @@ class ImpactResult(BaseModel):
 
 ---
 
-## 3. 미결정 사항 (기능 수준, v0.2 / v0.2.2 갱신)
+## 3. 미결정 사항 (기능 수준, v0.2 / v0.2.2 / v0.2.5 갱신)
 
 PRD 9장(Q1~Q12)과 별개로, 구현 착수 전·중에 확인해야 하는 기능 수준의 질문이다.
 
-[v0.2.2] 해소 현황: **U-01 해소(D-67)** `relate` 완전 일치 {본인, 최대주주, 최대주주본인, 최대주주의본인} → LARGEST, 보고서당 복수 허용(spec 부록 B) / **U-02 해소(D-66)** `stock_knd` 순서 규칙(spec 부록 A) / **U-06 해소(D-68)** F-08 합산(`neo4j_mapping.md` 2.5), relation_id 공식 불변 / **U-07 해소(D-69)** 원 단위, 환산 없음 / **U-04 미해소(메모 D-70)** — 아래 표 참조. 미해소: U-03, U-04, U-05.
+[v0.2.2] 해소 현황: **U-01 해소(D-67)** `relate` 완전 일치 {본인, 최대주주, 최대주주본인, 최대주주의본인} → LARGEST, 보고서당 복수 허용(spec 부록 B) / **U-02 해소(D-66)** `stock_knd` 순서 규칙(spec 부록 A) / **U-06 해소(D-68)** F-08 합산(`neo4j_mapping.md` 2.5), relation_id 공식 불변 / **U-07 해소(D-69)** 원 단위, 환산 없음 / ~~U-04 미해소(메모 D-70)~~ → [v0.2.5] **U-04 해소(T-35, D-109, 매핑 6.1 v0.1.3)** — 아래 표 참조. 미해소: U-03, U-05.
 
 | ID | 질문 | 관련 | 결정 주체 | 결정 필요 시점 |
 |---|---|---|---|---|
 | ~~U-01~~ **해소(D-67)** | 최대주주현황 `relate` 값 중 무엇을 LARGEST_SHAREHOLDER로 볼 것인가? ("본인"만인가, 법인 최대주주 행 표기는 무엇인가) | F-03, CQ-02 | F-03 담당이 실데이터 빈도표 제시 → architect 확인 | F-03 완료 전 |
 | ~~U-02~~ **해소(D-66)** | `stock_knd` 변형값("의결권 있는 주식", "종류주식" 등) → COMMON/PREFERRED/OTHER 매핑 표는? | F-03, CR-01 | F-03 담당 → architect 확인 | F-03 완료 전 |
 | U-03 | `Event.event_id`, `FinancialFact` ID 형식은? (내용 해시 규칙, 정정공시 시 ID 유지 여부) | F-04, F-06, F-10, CR-09 | planner + architect | F-04 착수 전(M2), F-06 착수 전(M3) |
-| U-04 | 같은 기준일의 정정보고서(기재정정)가 적재되면 원보고서 행 중 정정본에 없는 행을 어떻게 닫는가? (현재 valid_to 규칙은 "basis_date가 더 늦은 보고서"만 봄) | F-03, F-09, CR-03 | architect | M1 실데이터 적재 중 정정보고서 존재 여부 확인 후 — [v0.2.2 메모, D-70] API는 최종본 1개만 반환하므로 같은 (filer, API, basis_date) 2개는 M1에서 생기지 않음 → valid_to 규칙 변경 없음. 표본 13%가 정기 기간 밖 접수(정정본 추정): F-03 리포트(T-18) → integrator 확인(T-34) → **T-35에서 확정**(미해소 유지) |
+| ~~U-04~~ **해소(T-35, D-109, 매핑 6.1 v0.1.3)** — 같은 기준일의 더 늦은 접수본도 "다음 보고서"로 보아 앞 접수본 관계를 닫는다(0.5절, 매핑 6장). 정정 여부 판별 불필요(DART 호출 0). 정기 기간 밖 접수(최종본만 응답)는 `disclosed_at` = 받은 보고서 접수일 유지(당기지 않음). 구현 F-09 T-42 | 같은 기준일의 정정보고서(기재정정)가 적재되면 원보고서 행 중 정정본에 없는 행을 어떻게 닫는가? (현재 valid_to 규칙은 "basis_date가 더 늦은 보고서"만 봄) | F-03, F-09, CR-03 | architect | M1 실데이터 적재 중 정정보고서 존재 여부 확인 후 — [v0.2.2 메모, D-70] API는 최종본 1개만 반환하므로 같은 (filer, API, basis_date) 2개는 M1에서 생기지 않음 → valid_to 규칙 변경 없음. 표본 13%가 정기 기간 밖 접수(정정본 추정): F-03 리포트(T-18) → integrator 확인(T-34) → **T-35에서 확정**(v0.2.5: 확정됨 — D-109. 전제 "API는 최종본 1개만 반환"은 T-34 실측으로 정정: 같은 stlm_dt 접수본 2개 응답 6건/3사) |
 | U-05 | 해외 법인 표시 필드(`is_foreign` 등)가 필요한가? 0.4 `Entity`에 없음. M1 CQ에는 불필요 | F-08, F-13(해외 노출 표시), F-24(노드 모양) | planner (필요 시 architect에 요청, v0.1.x 추가 가능) | **M2 검토** |
 | ~~U-06~~ **해소(D-68)** | 타법인출자현황 한 보고서 안에 같은 피출자 회사가 여러 행(취득 건별 등)으로 나오는 경우가 있는가? 있으면 relation_id가 충돌한다(share_class 없음) | F-03, F-08, CR-02 | F-03 담당이 실데이터 확인 → 있으면 planner/architect가 합산 또는 행 번호 해시 추가 결정 | F-03 완료 전 |
 | ~~U-07~~ **해소(D-69)** | 장부가액(`trmend_blce_acntbk_amount`) 단위가 회사별로 다른가? | F-03 | F-03 담당 실데이터 확인 | F-03 완료 전 |
