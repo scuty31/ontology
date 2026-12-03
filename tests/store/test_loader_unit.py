@@ -75,9 +75,28 @@ def test_hub_file_format(tmp_path, ):
         load_hub_ids(f)
 
 
-def test_repo_hub_file_is_empty_list():
+def _check_hub_file_well_formed(path) -> None:
+    import re
+
+    import yaml
+
+    ids = load_hub_ids(path)
+    assert isinstance(ids, list) and all(isinstance(i, str) for i in ids)
+    assert len(ids) == len(set(ids)), "duplicate hub entity_id"
+    for i in ids:
+        assert re.fullmatch(r"\d{8}", i), f"not an 8-digit corp_code: {i!r}"
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    for item in raw.get("hubs") or []:
+        if isinstance(item, dict):
+            assert item.get("entity_id") and item.get("name"), f"missing entity_id/name: {item!r}"
+
+
+def test_repo_hub_file_is_well_formed(tmp_path):
     from pathlib import Path
-    assert load_hub_ids(Path(__file__).resolve().parents[2] / "config" / "hub_nodes.yaml") == []
+    _check_hub_file_well_formed(Path(__file__).resolve().parents[2] / "config" / "hub_nodes.yaml")
+    empty = tmp_path / "hub_nodes.yaml"
+    empty.write_text("version: 1\nhubs: []\n", encoding="utf-8")
+    _check_hub_file_well_formed(empty)
 
 
 def test_ddl_has_no_enterprise_only_constraints():
