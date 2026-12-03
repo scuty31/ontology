@@ -37,13 +37,13 @@ GPT 인계 `docs/claude_gpt/2026-12-04_handover_gpt.md`. 요약:
 
 | 작업 | 내용 | 자료 |
 |---|---|---|
-| **T-37**(첫 작업) | 골든 20개의 기대 결과를 DART 원문으로 확인하고 `verified_by` 기입. 판단 4건: 동명 법인 선택(CQ-03_1·CQ-05_2), 별칭 동일 회사 여부(CQ-08_1·CQ-08_2), 시점 경계(CQ-03_1·CQ-05_2), 정정 여부(CQ-01_1). CQ-05_2의 0주·"-" 관계는 (a)로 결정됨(D-127) | `eval/cq_golden/t37_checklist.md`, `docs/reports/t37_precheck.md`(사전 대조 35/35 일치, 사용자 확인 대체 아님) |
+| **T-37**(첫 작업) | 골든 20개의 기대 결과를 DART 원문으로 확인하고 `verified_by` 기입. ~~판단 4건~~ → **3일차 마감 후 사용자 결정 완료(D-134)**: 동명 법인 = 상장사 쪽, 별칭 2건 = 같은 회사, 20261201000350 근거 포함, CQ-01_1 근거 = 기재정정본(기대값 유지). CQ-05_2 0주·"-" 관계는 (a)(D-127). **판단 대기 0 — 뷰어 확인·`verified_by`·"사용자 확인" 칸 기입만 남음** | `eval/cq_golden/t37_checklist.md`, `docs/reports/t37_precheck.md`(사전 대조 35/35 일치, 사용자 확인 대체 아님) |
 | **T-32** | SC-03 200건 검수. 진행 상황을 세션 시작 때 알려 주기 | `eval/sc03/sc03_sheet_20261202_v022.csv`(D-100: No.11·No.24 같은 판정) |
 | 푸시 | 시점 결정 | — |
 
 ## 5. 4일차 순서 (D-129)
 
-(갱신 D-131~D-133. PRD SC-02 문구는 D-130으로 완료, SC-05·SC-06은 T-38a로 완료.)
+(갱신 D-131~D-135. PRD SC-02 문구는 D-130으로 완료, SC-05·SC-06은 T-38a로 완료, T-37 판단 4건은 D-134로 완료 — 2번은 뷰어 확인·`verified_by` 기입만.)
 1. 미커밋 묶음 3·4 커밋(위 2장).
 2. **사용자 T-37**.
 3. T-37 끝(골든 20개 `verified_by` 채움, 수정 골든 있으면 GPT 수정·재확인 끝) → pm이 **T-38b 캔버스** 작성 → qa-tester(sonnet) **T-38b**: `.venv/Scripts/python -m eval.cq_golden.run --milestone M1 --verified-receipts <사용자 확인 접수번호 파일>` 7687 읽기, SC-04(20개 중 19개 이상), 실패 원인 분류(데이터/질의/골든), 하네스 종료 코드 기록(D-126 경미 2) + **SC-05 재측정 1회**(`PYTHONPATH=src .venv/Scripts/python -m eval.cq_golden.tools.t38a_perf`, 같은 시드·규칙, D-133 (b)) → `docs/qa/T-38b.md`, `eval/reports/cq_{date}.md` → pm 판정. 재측정 노출·경로 p95 중 하나라도 2,000 ms 초과면 SC-05 FAIL → 개선 행 + 사용자 확인(D-133 (c)).

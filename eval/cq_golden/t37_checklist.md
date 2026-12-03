@@ -12,6 +12,7 @@
 - 결과 근거 rel:341ee021bf271bf4 · 타법인출자현황 · 20230714000080 · https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20230714000080 · data/raw/dart/otrCprInvstmntSttus/a0833afbcee51d04a9d9748fff25479584b3ce8e.json · (주)강원이솔루션 · 지분율/주식 수/장부가액/기준일 대조 일치
 - 결과 근거 rel:34f1e9c4650e4151 · 타법인출자현황 · 20230714000080 · https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20230714000080 · data/raw/dart/otrCprInvstmntSttus/a0833afbcee51d04a9d9748fff25479584b3ce8e.json · (주)에코프로비엠 · 지분율/주식 수/장부가액/기준일 대조 일치
 - 결과 근거 rel:b52d19568a20984f · 타법인출자현황 · 20230714000080 · https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20230714000080 · data/raw/dart/otrCprInvstmntSttus/a0833afbcee51d04a9d9748fff25479584b3ce8e.json · 자본재공제조합 · 지분율/주식 수/장부가액/기준일 대조 일치
+- 비고(pm, D-134 (4)): 근거 20230714000080은 **기재정정본**(사용자가 DART 뷰어에서 확인). 캐시 접수본 = 이 정정본, U-04(D-109) 최신 접수본 우선 규칙상 근거로 맞음. 기대값 유지, 원본(3월본)은 캐시에 없음·DART 호출 안 함
 - 사용자 확인: __________
 
 ## CQ-01_2.yaml · CQ-01
@@ -86,6 +87,7 @@
 - 결과 근거 rel:6b64d11084e2d14a · 타법인출자현황 · 20260323001476 · https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260323001476 · data/raw/dart/otrCprInvstmntSttus/335974b47845288295e7fb195d0c31c535a1dd23.json · 주식회사 에이프로젠바이오로직스 · 지분율/주식 수/장부가액/기준일 대조 일치
 - 결과 근거 rel:7040a36deae07380 · 최대주주현황 · 20261201000350 · https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261201000350 · data/raw/dart/hyslrSttus/5a3f5da0d725b491dd785412e3e84219815465f8.json · ㈜에이프로젠 · 지분율/주식 수/장부가액/기준일 대조 일치
 - 결과 근거 rel:c14cab600ff22b6d · 타법인출자현황 · 20261201000350 · https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261201000350 · data/raw/dart/otrCprInvstmntSttus/5a3f5da0d725b491dd785412e3e84219815465f8.json · ㈜앱토크롬 · 지분율/주식 수/장부가액/기준일 대조 일치
+- 비고(pm, D-134 (1)·(3)): ㈜에이프로젠 = 00152385, ㈜에이프로젠바이오로직스 = 00101044 상장사 쪽이 맞음(사용자 판단). as_of 당일 접수본 20261201000350 근거 포함(사용자 판단)
 - 사용자 확인: __________
 
 ## CQ-03_2.yaml · CQ-03
@@ -141,6 +143,7 @@
 - 결과 근거 rel:6b64d11084e2d14a · 타법인출자현황 · 20260323001476 · https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260323001476 · data/raw/dart/otrCprInvstmntSttus/335974b47845288295e7fb195d0c31c535a1dd23.json · 주식회사 에이프로젠바이오로직스 · 지분율/주식 수/장부가액/기준일 대조 일치
 - 결과 근거 rel:7040a36deae07380 · 최대주주현황 · 20261201000350 · https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261201000350 · data/raw/dart/hyslrSttus/5a3f5da0d725b491dd785412e3e84219815465f8.json · ㈜에이프로젠 · 지분율/주식 수/장부가액/기준일 대조 일치
 - 결과 근거 rel:c14cab600ff22b6d · 타법인출자현황 · 20261201000350 · https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261201000350 · data/raw/dart/otrCprInvstmntSttus/5a3f5da0d725b491dd785412e3e84219815465f8.json · ㈜앱토크롬 · 지분율/주식 수/장부가액/기준일 대조 일치
+- 비고(pm, D-134 (1)·(3), D-127 (a)): ㈜에이프로젠·㈜에이프로젠바이오로직스 상장사 쪽이 맞음, 20261201000350 근거 포함, 앱토크롬 0주·"-" 관계 노출 포함(사용자 판단)
 - 사용자 확인: __________
 
 ## CQ-06_1.yaml · CQ-06
@@ -195,6 +198,7 @@
 - 기대 1행 · 첫 행 [['00120021', '(주)LG', 'KOSPI', 'UNSPECIFIED', 100.0, 106097000000, '2025-12-31', 1.0, 'rel:5e2408944d6b701c']]
 - 허브/변경 예정: 별도 사례 없음 · 회피 대상 없음
 - 결과 근거 rel:5e2408944d6b701c · 타법인출자현황 · 20260318001025 · https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318001025 · data/raw/dart/otrCprInvstmntSttus/b350807bfa8e8bc8dd0cc15d61464d48d81c8306.json · (주)엘지스포츠 · 지분율/주식 수/장부가액/기준일 대조 일치
+- 비고(pm, D-134 (2)): 원문 "(주)엘지스포츠" = 00100090 "LG스포츠" 같은 회사, ALIAS 연결 맞음(사용자 판단)
 - 사용자 확인: __________
 
 ## CQ-08_2.yaml · CQ-08
@@ -205,6 +209,7 @@
 - 기대 1행 · 첫 행 [['00114765', '케이비아이동국실업(주)', 'KOSPI', 'UNSPECIFIED', 14.7, None, '2025-12-31', 1.0, 'rel:8bc6642f09847409']]
 - 허브/변경 예정: 별도 사례 없음 · 회피 대상 없음
 - 결과 근거 rel:8bc6642f09847409 · 타법인출자현황 · 20260317000470 · https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260317000470 · data/raw/dart/otrCprInvstmntSttus/1fe8efcb6c6b2067080e886445a58b8a511bca69.json · KBI정무산업㈜ · 지분율/주식 수/장부가액/기준일 대조 일치
+- 비고(pm, D-134 (2)): 원문 "KBI정무산업㈜" = 00100294 "케이비아이정무산업" 같은 회사(사용자 판단, 사용자 표기 "케이바이아이"는 "케이비아이" 오타로 기록)
 - 사용자 확인: __________
 
 ## CQ-09_1.yaml · CQ-09
