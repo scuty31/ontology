@@ -1,0 +1,11 @@
+cq: CQ-04
+input:
+  src: '00351427'
+  dst: 00104856
+  max_hops: 1
+  as_of: '2026-12-01'
+expect:
+  type: path_exists
+  must_include_relation_evidence:
+  - '20260312001379'
+verified_by: ''

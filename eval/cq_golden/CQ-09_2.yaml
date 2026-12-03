@@ -1,0 +1,19 @@
+cq: CQ-09
+input:
+  entity_id: '00101044'
+  limit: 2
+expect:
+  type: rows
+  must_include_relation_evidence: []
+  rows:
+  - - 00380429
+    - (주)CMG제약
+    - KOSDAQ
+    - '212'
+    - '21'
+  - - '00101664'
+    - (주)경보제약
+    - KOSPI
+    - '211'
+    - '21'
+verified_by: ''

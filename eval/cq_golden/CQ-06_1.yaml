@@ -1,0 +1,29 @@
+cq: CQ-06
+input:
+  relation_id: rel:ebbd7a01e19aa543
+  as_of: '2026-12-01'
+expect:
+  type: rows
+  must_include_relation_evidence:
+  - '20260320000921'
+  rows:
+  - - HOLDS_SHARES
+    - '00100601'
+    - 01717897
+    - '2025-12-31'
+    - '2026-03-20'
+    - null
+    - STRUCTURED_API
+    - 1.0
+    - ev:6ae27fc3c900aec9
+    - DART_API
+    - '20260320000921'
+    - 사업보고서 (2025.12)
+    - 2025
+    - '2026-03-20'
+    - otrCprInvstmntSttus
+    - null
+    - null
+    - https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260320000921
+    - '00100601'
+verified_by: ''

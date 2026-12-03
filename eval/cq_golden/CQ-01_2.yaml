@@ -1,0 +1,19 @@
+cq: CQ-01
+input:
+  entity_id: '00104120'
+  as_of: '2026-12-01'
+expect:
+  type: rows
+  must_include_relation_evidence:
+  - '20260313000859'
+  rows:
+  - - UNR:8a8ee12efa3a
+    - 광진모터스(주)
+    - UNKNOWN
+    - UNSPECIFIED
+    - 100.0
+    - 50000
+    - 3763000000
+    - '2025-12-31'
+    - rel:842f254f563f1f66
+verified_by: ''

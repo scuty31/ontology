@@ -1,0 +1,19 @@
+cq: CQ-09
+input:
+  entity_id: '00100601'
+  limit: 2
+expect:
+  type: rows
+  must_include_relation_evidence: []
+  rows:
+  - - 01020269
+    - (주) 탈로스
+    - KONEX
+    - '28202'
+    - '28'
+  - - 00101488
+    - (주)경동나비엔
+    - KOSPI
+    - '28520'
+    - '28'
+verified_by: ''

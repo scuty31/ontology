@@ -1,0 +1,54 @@
+cq: CQ-02
+input:
+  entity_id: '00104120'
+  as_of: '2026-12-01'
+expect:
+  type: rows
+  must_include_relation_evidence:
+  - '20260313000859'
+  rows:
+  - - PER:22c67b804ddf
+    - 이수진
+    - PERSON
+    - RELATED_PARTY
+    - 특수관계인
+    - COMMON
+    - 2.52
+    - 161554
+    - '2025-12-31'
+    - rel:c3738cf6b1220760
+    - 42.69
+  - - PER:343450b68db5
+    - 허순임
+    - PERSON
+    - RELATED_PARTY
+    - 특수관계인
+    - COMMON
+    - 4.36
+    - 279000
+    - '2025-12-31'
+    - rel:41b3cfb980e0fbf3
+    - 42.69
+  - - PER:5606dc64e940
+    - 허정도
+    - PERSON
+    - LARGEST_SHAREHOLDER
+    - 본인
+    - COMMON
+    - 35.65
+    - 2283294
+    - '2025-12-31'
+    - rel:a96596ff2f542c7d
+    - 42.69
+  - - PER:a385c3c70bc1
+    - 박세철
+    - PERSON
+    - RELATED_PARTY
+    - 특수관계인
+    - COMMON
+    - 0.16
+    - 10000
+    - '2025-12-31'
+    - rel:85951b34ee9cee93
+    - 42.69
+verified_by: ''

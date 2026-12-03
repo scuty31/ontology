@@ -1,0 +1,16 @@
+cq: CQ-05
+input:
+  entity_id: '00100601'
+  as_of: '2026-12-01'
+  max_hops: 1
+expect:
+  type: rows
+  must_include_relation_evidence:
+  - '20260320000921'
+  rows:
+  - - 00620868
+    - (주)아이티센글로벌
+    - 1
+    - DOWNSTREAM
+    - 00100601|00620868
+verified_by: ''

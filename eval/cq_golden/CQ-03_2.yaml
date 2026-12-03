@@ -1,0 +1,15 @@
+cq: CQ-03
+input:
+  entity_id: 00107598
+  as_of: '2026-12-01'
+  max_hops: 1
+expect:
+  type: rows
+  must_include_relation_evidence:
+  - '20260318001648'
+  rows:
+  - - '00155452'
+    - 풍국주정공업(주)
+    - 1
+    - 00155452|00107598
+verified_by: ''

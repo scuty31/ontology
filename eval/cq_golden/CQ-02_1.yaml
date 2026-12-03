@@ -1,0 +1,65 @@
+cq: CQ-02
+input:
+  entity_id: '00103015'
+  as_of: '2024-06-30'
+expect:
+  type: rows
+  must_include_relation_evidence:
+  - '20230309000851'
+  rows:
+  - - PER:22f8e904ded8
+    - 박상훈
+    - PERSON
+    - LARGEST_SHAREHOLDER
+    - 본인
+    - COMMON
+    - 38.84
+    - 4273330
+    - '2022-12-31'
+    - rel:2efdb3883118635c
+    - 50.19000000000001
+  - - PER:662e57917593
+    - 박선영
+    - PERSON
+    - RELATED_PARTY
+    - 남매
+    - COMMON
+    - 0.45
+    - 48970
+    - '2022-12-31'
+    - rel:ab148a44ea9a2945
+    - 50.19000000000001
+  - - PER:9a3fc86a0f4f
+    - 박우진
+    - PERSON
+    - RELATED_PARTY
+    - 자
+    - COMMON
+    - 0.45
+    - 50000
+    - '2022-12-31'
+    - rel:ec364b363ecd17c6
+    - 50.19000000000001
+  - - PER:ad3c2ad450a1
+    - 박순주
+    - PERSON
+    - RELATED_PARTY
+    - 남매
+    - COMMON
+    - 0.45
+    - 48970
+    - '2022-12-31'
+    - rel:5370c4f80bb7044e
+    - 50.19000000000001
+  - - PER:b8b29152d522
+    - 박해룡
+    - PERSON
+    - RELATED_PARTY
+    - 부
+    - COMMON
+    - 10.0
+    - 1100000
+    - '2022-12-31'
+    - rel:5d625bdf8f0ca619
+    - 50.19000000000001
+verified_by: ''

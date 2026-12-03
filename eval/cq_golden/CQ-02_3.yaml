@@ -1,0 +1,21 @@
+cq: CQ-02
+input:
+  entity_id: '00104573'
+  as_of: '2026-12-01'
+expect:
+  type: rows
+  must_include_relation_evidence:
+  - '20260320000352'
+  rows:
+  - - 00874098
+    - 삼라마이다스
+    - ORG
+    - LARGEST_SHAREHOLDER
+    - 본인
+    - COMMON
+    - 89.14
+    - 1005000000
+    - '2025-12-31'
+    - rel:9dadcceaf11c2bcb
+    - 89.14
+verified_by: ''

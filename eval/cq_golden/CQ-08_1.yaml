@@ -1,0 +1,19 @@
+cq: CQ-08
+input:
+  entity_id: 00100090
+  as_of: '2026-12-01'
+expect:
+  type: rows
+  must_include_relation_evidence:
+  - '20260318001025'
+  rows:
+  - - '00120021'
+    - (주)LG
+    - KOSPI
+    - UNSPECIFIED
+    - 100.0
+    - 106097000000
+    - '2025-12-31'
+    - 1.0
+    - rel:5e2408944d6b701c
+verified_by: ''

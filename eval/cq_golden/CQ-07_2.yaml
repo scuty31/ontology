@@ -1,0 +1,18 @@
+cq: CQ-07
+input:
+  entity_id: '00101044'
+  as_of: '2026-12-01'
+expect:
+  type: rows
+  must_include_relation_evidence: []
+  rows:
+  - - '00101044'
+    - (주)에이프로젠바이오로직스
+    - KOSPI
+    - true
+    - '003060'
+    - '212'
+    - '21'
+    - '1101110036396'
+    - true
+verified_by: ''

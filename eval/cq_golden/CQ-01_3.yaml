@@ -1,0 +1,55 @@
+cq: CQ-01
+input:
+  entity_id: '00104573'
+  as_of: '2026-12-01'
+expect:
+  type: rows
+  must_include_relation_evidence:
+  - '20260320000352'
+  rows:
+  - - 00150590
+    - 진영지업
+    - UNLISTED
+    - UNSPECIFIED
+    - 30.0
+    - 5460
+    - 3710570000
+    - '2025-12-31'
+    - rel:9530943bf21408db
+  - - 00501970
+    - 퀀타피아(주)
+    - UNKNOWN
+    - UNSPECIFIED
+    - 2.01
+    - 1066002
+    - 31980000
+    - '2025-12-31'
+    - rel:bdefba2a7062b332
+  - - '00753643'
+    - (주)주성코퍼레이션
+    - KOSPI
+    - UNSPECIFIED
+    - 0.01
+    - 7176
+    - 5683000
+    - '2025-12-31'
+    - rel:f7fc2ed1732c1117
+  - - 01821048
+    - 국일그래핀
+    - UNLISTED
+    - UNSPECIFIED
+    - 100.0
+    - 18000000
+    - 1234599000
+    - '2025-12-31'
+    - rel:e819742d8b9fb634
+  - - UNR:e0965ba87cc5
+    - 소재의맥
+    - UNKNOWN
+    - UNSPECIFIED
+    - 11.76
+    - 12000
+    - 300000000
+    - '2025-12-31'
+    - rel:c64a5139ca162dad
+verified_by: ''

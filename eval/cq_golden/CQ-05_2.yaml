@@ -1,0 +1,23 @@
+cq: CQ-05
+input:
+  entity_id: '00101044'
+  as_of: '2026-12-01'
+  max_hops: 1
+expect:
+  type: rows
+  must_include_relation_evidence:
+  - '20260320000910'
+  - '20260323001476'
+  - '20261201000350'
+  rows:
+  - - 00152385
+    - (주)에이프로젠
+    - 1
+    - UPSTREAM
+    - 00101044|00152385
+  - - 00653194
+    - (주)앱토크롬
+    - 1
+    - DOWNSTREAM
+    - 00101044|00653194
+verified_by: ''

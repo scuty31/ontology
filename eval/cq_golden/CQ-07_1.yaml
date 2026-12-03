@@ -1,0 +1,18 @@
+cq: CQ-07
+input:
+  entity_id: '00100601'
+  as_of: '2026-12-01'
+expect:
+  type: rows
+  must_include_relation_evidence: []
+  rows:
+  - - '00100601'
+    - (주)강원에너지
+    - KOSDAQ
+    - true
+    - '114190'
+    - '289'
+    - '28'
+    - '1101110191398'
+    - true
+verified_by: ''

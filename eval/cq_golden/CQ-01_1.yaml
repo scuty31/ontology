@@ -1,0 +1,37 @@
+cq: CQ-01
+input:
+  entity_id: '00100601'
+  as_of: '2024-06-30'
+expect:
+  type: rows
+  must_include_relation_evidence:
+  - '20230714000080'
+  rows:
+  - - '01160363'
+    - (주)에코프로비엠
+    - KOSDAQ
+    - UNSPECIFIED
+    - 0.01
+    - 10444
+    - 962000000
+    - '2022-12-31'
+    - rel:34f1e9c4650e4151
+  - - 01717897
+    - 강원이솔루션
+    - UNLISTED
+    - UNSPECIFIED
+    - 60.0
+    - 60000
+    - 6000000000
+    - '2022-12-31'
+    - rel:341ee021bf271bf4
+  - - UNR:6933f49a3d90
+    - 자본재공제조합
+    - UNKNOWN
+    - UNSPECIFIED
+    - 0.161
+    - 1850
+    - 462000000
+    - '2022-12-31'
+    - rel:b52d19568a20984f
+verified_by: ''
