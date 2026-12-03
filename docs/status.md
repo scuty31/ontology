@@ -1,6 +1,6 @@
 # 상태 보고 (status)
 
-- 마지막 점검: 2026-12-03 (pm — D-123~D-125: T-44·T-34b done, 비밀값 검사 테스트 보정 기록, GPT T-36 재추출 요청). 이전: (pm — D-122: T-44 허브 기준 B 9개 채택·허브 58, T-34b 신설, T-37 사전 대조 링크, 0주 관계 정책 질문 사용자 확인 필요). 이전: (pm — D-119~D-121: T-42·T-43 done, T-36 review(QA는 T-44 뒤), T-44 착수 조건 충족). 이전: (pm — D-118: T-17d done, T-42·T-43 review → GPT QA 요청). 이전: (pm — D-110~D-116: T-35·T-17c done, T-34a·T-36 예외 사후 기록, 후속 T-42·T-43·T-44·T-17d 신설, 재적재 전략, 허브 기준 B). 이전: T-34a done, T-35·T-36·T-17c 캔버스 확정
+- 마지막 점검: 2026-12-03 3일차 마감 (pm — D-126~D-129: T-36 done, 사용자 결정 CQ-05_2 (a)·4일차 일정, 일일 보고·인계). 이전: (pm — D-123~D-125: T-44·T-34b done, 비밀값 검사 테스트 보정 기록, GPT T-36 재추출 요청). 이전: (pm — D-122: T-44 허브 기준 B 9개 채택·허브 58, T-34b 신설, T-37 사전 대조 링크, 0주 관계 정책 질문 사용자 확인 필요). 이전: (pm — D-119~D-121: T-42·T-43 done, T-36 review(QA는 T-44 뒤), T-44 착수 조건 충족). 이전: (pm — D-118: T-17d done, T-42·T-43 review → GPT QA 요청). 이전: (pm — D-110~D-116: T-35·T-17c done, T-34a·T-36 예외 사후 기록, 후속 T-42·T-43·T-44·T-17d 신설, 재적재 전략, 허브 기준 B). 이전: T-34a done, T-35·T-36·T-17c 캔버스 확정
 - 현재 마일스톤: **M1 — 최소 그래프 + 경로 탐색** (LLM·UI 없음)
 - 작업 보드: `docs/tasks.md` (M1 작업 61개: T-01~T-44 + T-07a·T-07b·T-09a·T-14b·T-17b·T-17c·**T-17d**·T-18a·T-18b·T-20a·T-21a·T-24a·T-30a·T-31a·T-31b·T-34a·**T-34b**)
 
@@ -8,14 +8,14 @@
 
 | 구분 | 값 | 근거 |
 |---|---|---|
-| M1 작업 done | **53 / 61 (87%)** | T-44(D-123)·T-34b(D-124) done. 이전 51/61: T-34b 신설(D-122)로 분모 61. 이전 51/60: T-42(D-119)·T-43(D-120). 이전 49/60: T-17d(D-118). 이전 48/60: T-35(D-113)·T-17c(D-114) done, 신설 4개(T-42·T-43·T-44·T-17d)로 분모 증가. 이전 46/56(82%, T-34a) |
+| M1 작업 done | **54 / 61 (89%)** | T-36(D-126) done. 이전 53/61: T-44(D-123)·T-34b(D-124) done. 이전 51/61: T-34b 신설(D-122)로 분모 61. 이전 51/60: T-42(D-119)·T-43(D-120). 이전 49/60: T-17d(D-118). 이전 48/60: T-35(D-113)·T-17c(D-114) done, 신설 4개(T-42·T-43·T-44·T-17d)로 분모 증가. 이전 46/56(82%, T-34a) |
 | doing | 0 | - |
-| review | 1 | T-36(GPT) — T-44 done으로 기대값 1회 재추출 요청(`docs/claude_gpt/2026-12-03_T-36_claude4.md`), 그 뒤 Claude QA(D-121·D-123) |
-| todo | 7 | T-32(사용자, 착수 가능), T-33·T-37~T-41 |
+| review | 0 | T-36 done(D-126). T-35 행 상태 칸 표기 오류(review → done, D-113) 정리 |
+| todo | 7 | T-37(사용자, 착수 가능, 4일차 첫 작업 D-128)·T-32(사용자, 진행 상황 미보고), T-33·T-38~T-41 |
 | blocked | 0 | 반려 2회 이상 없음(T-09a·T-31b·T-28 1회 후 통과) |
 | M1 DoD 충족 | 0 / 9 (체크 전) | SC-01 100%·SC-02 FY2025 100%(D-106) 실측 확보(T-34). 체크리스트 판정은 T-39 |
 | 온톨로지 검증 | **통과 (v0.1.3)** | pm 재실행 2026-12-03(T-35 done): `ontology/tools/validate.py` → [PASS] 48, CQ 26/26, 전체 실패 0건 |
-| 테스트(비Neo4j) | **실패 0** | **pm 재실행 2026-12-03(D-123·D-124, 58개 yaml)**: 전체 → **747 passed, 249 deselected**(57.44s, 경고 1), `tests/store/test_loader_unit.py` 22 passed, `tests/common/test_config_qa.py` 38 passed. 이전 **pm 재실행 2026-12-03(D-119·D-120)**: `tests/store tests/ingest` → 252 passed, 52 deselected(30.95s), 전체 → **739 passed, 249 deselected**(42.48s, 경고 1). 이전 **pm 재실행 2026-12-03(T-35 done, D-113)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(165s, ontology v0.1.3 미커밋 포함). 이전 **pm 재실행 2026-12-03(T-34a done)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(44.53s), 경고 1. 이전 **pm 재실행 2026-12-03(D-107)**: 전체 `-m "not neo4j and not live"` → **713 passed, 1 failed, 249 deselected**(41.37s). 실패 = `tests/store/test_loader_unit.py::test_repo_hub_file_is_empty_list`(허브 빈 목록 가정, D-105로 낡음) → T-34a. 이전 **pm 재실행 2026-12-03(D-104)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(44.35s), 경고 1(Starlette). 작업 트리에 T-34 미커밋 스크립트 포함. 이전 **pm 재실행 2026-12-03(T-31b)**: `tests/resolve tests/common` → **443 passed**(6.79s). 이전 **pm 재실행 2026-12-02 밤**: `.venv/Scripts/python -m pytest -q -m "not neo4j and not live" -p no:cacheprovider` → **705 passed, 248 deselected**(56.2s), 경고 1(Starlette TestClient 사용 중단, 테스트 한정). T-09a QA 재검증의 비Neo4j 수치(705)와 같음 |
+| 테스트(비Neo4j) | **실패 0** | **pm 재실행 2026-12-03 마감(D-126)**: 전체 → **747 passed, 249 deselected**(56.50s, 경고 1). 이전 **pm 재실행 2026-12-03(D-123·D-124, 58개 yaml)**: 전체 → **747 passed, 249 deselected**(57.44s, 경고 1), `tests/store/test_loader_unit.py` 22 passed, `tests/common/test_config_qa.py` 38 passed. 이전 **pm 재실행 2026-12-03(D-119·D-120)**: `tests/store tests/ingest` → 252 passed, 52 deselected(30.95s), 전체 → **739 passed, 249 deselected**(42.48s, 경고 1). 이전 **pm 재실행 2026-12-03(T-35 done, D-113)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(165s, ontology v0.1.3 미커밋 포함). 이전 **pm 재실행 2026-12-03(T-34a done)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(44.53s), 경고 1. 이전 **pm 재실행 2026-12-03(D-107)**: 전체 `-m "not neo4j and not live"` → **713 passed, 1 failed, 249 deselected**(41.37s). 실패 = `tests/store/test_loader_unit.py::test_repo_hub_file_is_empty_list`(허브 빈 목록 가정, D-105로 낡음) → T-34a. 이전 **pm 재실행 2026-12-03(D-104)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(44.35s), 경고 1(Starlette). 작업 트리에 T-34 미커밋 스크립트 포함. 이전 **pm 재실행 2026-12-03(T-31b)**: `tests/resolve tests/common` → **443 passed**(6.79s). 이전 **pm 재실행 2026-12-02 밤**: `.venv/Scripts/python -m pytest -q -m "not neo4j and not live" -p no:cacheprovider` → **705 passed, 248 deselected**(56.2s), 경고 1(Starlette TestClient 사용 중단, 테스트 한정). T-09a QA 재검증의 비Neo4j 수치(705)와 같음 |
 | 테스트(Neo4j) | QA 결과 근거(pm 미실행) | tests/query service 123 passed(T-14b), paths 71 passed(T-22), tests/api·eval 통과(T-25·T-27), tests/store·infra 74 passed·1 failed(T-09a) |
 | 알려진 실패 | **0** (T-34a done) | 직전 1건 `test_repo_hub_file_is_empty_list` → `test_repo_hub_file_is_well_formed`로 교체(T-34a). 이전 0(D-90 해소). 그 전: `tests/infra/test_neo4j_capabilities.py::test_mapping_ddl_runs_twice_and_matches`(`assert 15 == 10`) → T-09a integrator 몫(GPT 수정 중) |
 | F-00 / F-01 / F-02 | done | T-03·T-04 / T-07·T-08(+a·b) / T-11·T-12 |
@@ -25,7 +25,7 @@
 | F-11 GraphService | **done**(T-14·T-15·T-14b) | CR-11 출처 구분 키 반영 |
 | F-12 PathFinder | **done**(T-21·T-22) + 명세 보완 T-21a | SC-05 성능은 T-38 이월 |
 | F-22 REST API | **done**(T-24·T-25·**T-24a**, GPT 구현) | 8 엔드포인트, OpenAPI = 0.4절 모델 |
-| F-28 골든 하네스 | **done**(T-26·T-27, GPT 구현) | 실데이터 골든 T-36 |
+| F-28 골든 하네스 | **done**(T-26·T-27, GPT 구현) + 실데이터 골든 **T-36 done**(D-126) | 골든 20개(verified_by 빈 값, T-37 대기), T-44 뒤 변경 0/20. 판정 T-38 |
 | F-32 실행 환경 | **done**(T-28·T-29, GPT 구현) | T-29 2차: 새 venv README 그대로 bootstrap 성공, 686 passed, 데모 8000·8001 health ok |
 
 ### 실데이터 현황
@@ -37,10 +37,11 @@
 | 리포트 | LARGEST 0명 2·4(fallback 적용 67·89), stock_knd 미적용 8(+column_shift 8)·1행, relate 미적용 794·751종, 기한 밖 532·684 | `ownership_*.report.json`(pm 확인) |
 | F-08 해소 산출물(0.2.2) | relations 98,912(FY2025 48,669 / FY2022 50,243), 중복 0, 끝점·evidence 누락 0 | `docs/qa/T-31.md` 5장 3항 |
 | SC-03 시트 | 0.2.1 `eval/sc03/sc03_sheet_20261202.csv`(200행) 존재. **사용자용 0.2.2 `sc03_sheet_20261202_v022.csv`는 T-30a에서 생성 예정** | D-88 |
-| DART 사용량(2026-12-02) | **11,941 / 19,000** | `data/cache/dart_usage.json`(최종 수정 11:26, pm 테스트 실행 뒤에도 불변) |
+| DART 사용량(2026-12-02 기록) | **11,941 / 19,000** | `data/cache/dart_usage.json` — 3일차 호출 0(파일 날짜 2026-12-02 그대로, 3일차 마감 pm 확인) |
 
 ## 2. 완료·차단 작업
 
+- **2026-12-03 마감(D-126~D-129)**: done **T-36**(Claude QA 1차 PASS, 반려 0, pm 재실행 747 passed). 3일차 done 14건, QA FAIL 0, blocked 0. 사용자 결정 D-127(CQ-05_2 (a))·D-128(T-37 직접·4일차 첫 작업, 푸시 보류). 일일 보고 `docs/reports/daily/2026-12-03.md`
 - **2026-12-03(D-123~D-125)**: done **T-44**(QA 1차 PASS, valid_to 98,912 전수 재계산 불일치 0, 허브 58)·**T-34b**(pm 재실행 747 passed). 비밀값 검사 테스트 보정 기록(D-125, 문서는 짧은 SHA). T-36 review(GPT 재추출 대기). 반려 0, blocked 없음
 - **2026-12-03(D-119~D-121)**: done **T-42**(GPT QA PASS, 7688 72 passed)·**T-43**(GPT QA PASS, relation_id 98,912 유지). T-36 review(QA 보류: T-44 뒤). T-44 착수 가능. 반려 0, blocked 없음
 - **2026-12-03(D-118)**: done **T-17d**(문서만, pm diff·grep, 반려 0). T-42·T-43 review(GPT QA 대기). blocked 없음
@@ -86,15 +87,24 @@
 
 ## 4. 사용자 확인 필요
 
-- **(2026-12-03, T-37 사전 대조) 정책 질문 — "0주·`-` 행" 관계를 노출 경로로 볼지**: CQ-05_2의 앱토크롬 DOWNSTREAM 근거 원문 2행이 "0주·0.00%"(앱토크롬 최대주주현황, 계열회사)와 "-"(바이오로직스 타법인출자현황, 수량·지분율·장부가 없음)뿐이다. 인정하면 CQ-05_2 기대 2행 유지, 인정하지 않으면 1행이 되고 이는 골든이 아니라 데이터 정책(F-03/F-09에서 0주·수량 없는 행을 관계로 만들지) 문제라 planner·architect 후속이 생긴다. 근거 `docs/reports/t37_precheck.md` 2장 B·B' 행. 나머지 사용자 판단 4건(CQ-03_1 동명 tiebreak, CQ-08_1·08_2 별칭 동일 회사 여부, as_of 같은 날 접수)은 T-37 확인 때 함께.
+- **(2026-12-03 마감) 남은 사용자 확인**: (1) **T-37** 4일차 첫 작업(D-128) — 판단 4건: 동명 법인 선택(CQ-03_1·CQ-05_2), 별칭 동일 회사 여부(CQ-08_1·CQ-08_2), 시점 경계(CQ-03_1·CQ-05_2), 정정 여부(CQ-01_1). (2) **T-32 진행 상황** 보고(미보고). (3) **원격 푸시** 시점(보류 중, origin 대비 ahead 30 + 마감 커밋). (4) T-33 결과로 relation_id가 바뀌면 reset 재적재 1회(D-115, 사용자 작업량 변화 없음 — 알림만).
+- ~~**(2026-12-03, T-37 사전 대조) 정책 질문 — "0주·`-` 행" 관계를 노출 경로로 볼지**: CQ-05_2의 앱토크롬 DOWNSTREAM 근거 원문 2행이 "0주·0.00%"(앱토크롬 최대주주현황, 계열회사)와 "-"(바이오로직스 타법인출자현황, 수량·지분율·장부가 없음)뿐이다. 인정하면 CQ-05_2 기대 2행 유지, 인정하지 않으면 1행이 되고 이는 골든이 아니라 데이터 정책(F-03/F-09에서 0주·수량 없는 행을 관계로 만들지) 문제라 planner·architect 후속이 생긴다. 근거 `docs/reports/t37_precheck.md` 2장 B·B' 행. 나머지 사용자 판단 4건(CQ-03_1 동명 tiebreak, CQ-08_1·08_2 별칭 동일 회사 여부, as_of 같은 날 접수)은 T-37 확인 때 함께.~~ → **해소(D-127, 사용자 (a))**: 공시 기재 출자 관계는 노출 경로에 포함, 0주와 "-"는 구분 보존하되 양수 지분 근거로 해석하지 않음, CQ-05_2 2행 유지.
 - (2026-12-03 D-122) 허브 기준 B 9개 채택은 pm 소관(D-105·D-116)이라 올리지 않음. 참고: 허브 58이 되면 CQ-05 결과 행 수가 줄고 CQ-04_2(허브 의존 0행)는 T-36 재추출 뒤 다시 봐야 함.
 - (2026-12-03 D-110~D-116) 새로 올릴 항목 없음. T-35 U-04 (c) 정정 판별은 DART 호출 불필요(D-109 (5)), 허브 기준 B는 pm 소관(D-116). M2 이후 Evidence 보고서명이 필요해지면 DART 617~3,062회 — 그때 사용자 확인.
-- **T-37 확인 주체**(사용자 직접 vs 범위 변경) 여전히 미정 — T-44 뒤 골든으로 진행(D-115).
+- ~~**T-37 확인 주체**(사용자 직접 vs 범위 변경) 여전히 미정~~ → **해소(D-128)**: 사용자 직접, 4일차 첫 작업.
 - ~~**SC-02 분모 정의**~~ → **해소(D-106, 2026-12-03 사용자 확정 (b))**. 이전 내용: T-34 실측 — FY2025(판정) 캔버스 정의(리포트 `corps_with_investment_rows`, `-`·합계 행만 낸 회사 포함) **85.54%(2,318/2,710)**, 실제 투자 행 제출 회사 기준 **100%(2,318/2,318)**. FY2022 83.24%(2,274/2,732) / 실출자 기준 2,274/2,275(누락 1 = 네오이뮨텍 자기 해소, R-3). 분모를 실출자 기준으로 바꾸면 F-03 지표(R-2) 수정 여부도 함께 정해야 함. 근거 `docs/reports/t34_report.md` 7절. (T-34 done D-107)
 - **T-32 SC-03 검수(3일차, 3~4시간 추정)**: 시트 `eval/sc03/sc03_sheet_20261202_v022.csv` 준비됨(D-89). 단 T-31b QA에서 0.2.3 기준 시트 행 불변이 확인돼야 결과를 그대로 쓴다(D-99).
 - **3일차 첫 일**: 운영 규칙 변경안(우아한형제들 방식 3개, `docs/reports/daily/2026-12-02_plan.md` 3b절) 초안 승인.
 
 ## 5. 다음 액션 (우선순위 순)
+
+**2026-12-03 마감(D-126~D-129) — 4일차 순서** (인계 `docs/reports/daily/2026-12-04_handover_from_day3.md`)
+0. 오케스트레이터: 마감 커밋(commit-keycheck) — T-36 QA·done 묶음 / pm 마감 문서 묶음. `data/` 제외. 푸시 보류(D-128)
+1. **사용자 T-37**(첫 작업): `eval/cq_golden/t37_checklist.md` + `docs/reports/t37_precheck.md`, 판단 4건, `verified_by` 기입. 골든 오류 발견 시 GPT(T-36 소유)가 고치고 Claude 재확인
+   - 병렬: planner D-114 PRD SC-02 측정 방법 문구(D-129 (3), 문서만)
+2. qa-tester(sonnet) **T-38**(캔버스 필요): 실데이터 `--milestone M1`, SC-04(20 중 19)·SC-05(p95 2초, 50회)·SC-06(100%), 7687 읽기, 하네스 종료 코드 기록(D-126 경미 2)
+3. 사용자 T-32 진행 확인 → programmer(opus) **T-33**(캔버스 필요, GPT QA). relation_id 변경 시 reset 재적재 행 + T-38 재실행
+4. integrator **T-39**(GPT E2E 시나리오, D-91) → **T-40**(evaluator/GPT, D-86) → pm **T-41**
 
 **2026-12-03 (D-123~D-125) 기준**
 0. 오케스트레이터: 커밋(commit-keycheck) — T-44 QA·채널 / T-34b / 비밀값 테스트·노트 / 허브 yaml / T-44 보고서·캔버스 / pm 문서·GPT 요청 글. `data/` 제외
