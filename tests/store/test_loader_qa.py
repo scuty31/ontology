@@ -51,8 +51,9 @@ def base(loader, mini):
 
 # ---------------------------------------------------------------- valid_to 엣지 케이스
 @pytest.mark.parametrize("reverse", [False, True])
-def test_same_basis_date_two_reports_uses_earliest_rcept(base, neo4j_driver, reverse):
-    """같은 기준일 보고서 2개(원본 + 정정): 이전 스냅샷은 더 이른 접수일에 닫히고, 같은 기준일끼리는 서로 닫지 않는다."""
+def test_same_basis_date_later_rcept_closes_earlier_report(base, neo4j_driver, reverse):
+    """같은 기준일 보고서 2개(원본 25a + 나중 접수본 25b, v0.1.3 6장): 보고서 순서 (basis_date, rcept_no)에서 22 -> 25a -> 25b.
+    22는 25a 접수일, 25a는 같은 기준일의 더 늦은 접수본 25b 접수일에 닫히고, 마지막 25b만 열려 있다."""
     evs = [ev("ev:r22", date(2023, 3, 20), year=2022), ev("ev:r25a", date(2026, 3, 18)), ev("ev:r25b", date(2026, 4, 10))]
     rels = [rel("rel:22", "ev:r22", date(2022, 12, 31), date(2023, 3, 20)),
             rel("rel:25a", "ev:r25a", date(2025, 12, 31), date(2026, 3, 18)),
@@ -62,7 +63,7 @@ def test_same_basis_date_two_reports_uses_earliest_rcept(base, neo4j_driver, rev
     base.load_evidence(evs)
     base.load_relations(rels)
     base.compute_valid_to()
-    assert vt_map(neo4j_driver) == {"rel:22": date(2026, 3, 18), "rel:25a": None, "rel:25b": None}
+    assert vt_map(neo4j_driver) == {"rel:22": date(2026, 3, 18), "rel:25a": date(2026, 4, 10), "rel:25b": None}
 
 
 def test_disposal_then_reacquire(base, neo4j_driver):

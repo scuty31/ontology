@@ -130,3 +130,54 @@ def test_duplicate_relation_id_across_batches(monkeypatch):
     assert (stats.inserted, stats.updated, stats.rejected) == (1, 0, 1)
     assert stats.reject_reasons == {"duplicate_relation_id": 1}
     assert len(writes) == 1 and writes[0]["props"]["share_count"] is None
+
+
+# --- T-42: valid_to v0.1.3 순수 함수 (매핑 6장 단위 테스트 기준) ---------------------
+from kgraph.store.loader import next_valid_to  # noqa: E402
+
+_K = ("F1", "majorstock", "HOLDS_SHARES")
+
+
+def _it(rid, basis, rcept_no, rcept_dt, disc=None, key=_K):
+    d = date.fromisoformat
+    return (rid, key, d(basis), rcept_no, d(rcept_dt), d(disc or rcept_dt))
+
+
+def test_valid_to_next_report_chain_a():
+    out = next_valid_to([
+        _it("A", "2022-12-31", "r1", "2023-03-23"),
+        _it("B", "2022-12-31", "r2", "2023-08-25"),
+        _it("C", "2025-12-31", "r3", "2026-03-26"),
+    ])
+    assert out == {"A": date(2023, 8, 25), "B": date(2026, 3, 26), "C": None}
+
+
+def test_valid_to_same_basis_same_day_b():
+    out = next_valid_to([_it("X", "2022-12-31", "r1", "2023-03-23"), _it("Y", "2022-12-31", "r2", "2023-03-23")])
+    assert out == {"X": date(2023, 3, 23), "Y": None}
+
+
+def test_valid_to_lower_bound_disclosed_at_c():
+    out = next_valid_to([
+        _it("D", "2022-12-31", "r1", "2026-12-01"),
+        _it("E", "2025-12-31", "r2", "2026-03-20"),
+    ])
+    assert out["D"] == date(2026, 12, 1) and out["E"] is None
+    # 하한: N.rcept_dt(2026-03-20) < disclosed_at(2026-12-01) -> disclosed_at
+    assert out["D"] == date(2026, 12, 1)
+
+
+def test_valid_to_idempotent_d():
+    items = [_it("A", "2022-12-31", "r1", "2023-03-23"), _it("B", "2023-12-31", "r2", "2024-03-20")]
+    assert next_valid_to(items) == next_valid_to(items)
+
+
+def test_valid_to_multi_basis_in_one_rcept_e():
+    out = next_valid_to([_it("P", "2025-09-30", "r1", "2025-11-14"), _it("Q", "2025-12-31", "r1", "2025-11-14")])
+    assert out == {"P": date(2025, 11, 14), "Q": None}
+
+
+def test_valid_to_scope_keys_are_separate():
+    other = ("F2", "majorstock", "HOLDS_SHARES")
+    out = next_valid_to([_it("A", "2022-12-31", "r1", "2023-03-23"), _it("Z", "2023-12-31", "r2", "2024-03-01", key=other)])
+    assert out == {"A": None, "Z": None}

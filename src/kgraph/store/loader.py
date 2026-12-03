@@ -110,6 +110,30 @@ def _to_int(v: Any) -> int:
     raise ValueError(type(v).__name__)
 
 
+def next_valid_to(
+    items: Iterable[tuple[str, tuple, date, str, date, date]],
+) -> dict[str, date | None]:
+    """valid_to 계산(순수 함수, v0.1.3). items = (relation_id, 범위 키, basis_date, rcept_no, rcept_dt, disclosed_at).
+
+    범위 키 안 (basis_date, rcept_no) 쌍을 정렬해 관계 쌍 R의 바로 다음 쌍 N이 있으면
+    max(N.rcept_dt, disclosed_at), 없으면 None. 관계가 하나도 없는 보고서는 items에 없으므로 N이 되지 않는다.
+    """
+    items = list(items)
+    pairs: dict[tuple, dict[tuple[date, str], date]] = defaultdict(dict)
+    for _rid, key, basis, rcept_no, rcept_dt, _disc in items:
+        pairs[key][(basis, rcept_no)] = rcept_dt
+    order = {k: sorted(v) for k, v in pairs.items()}
+    pos = {k: {p: i for i, p in enumerate(v)} for k, v in order.items()}
+    out: dict[str, date | None] = {}
+    for rid, key, basis, rcept_no, _rcept_dt, disc in items:
+        i = pos[key][(basis, rcept_no)] + 1
+        if i >= len(order[key]):
+            out[rid] = None
+        else:
+            out[rid] = max(pairs[key][order[key][i]], disc)
+    return out
+
+
 class GraphLoader:
     def __init__(self, settings: Settings, driver: Driver | None = None, database: str | None = None):
         settings.require("neo4j_uri", "neo4j_user", "neo4j_password")
@@ -363,41 +387,40 @@ class GraphLoader:
 
     # ------------------------------------------------------------------ valid_to (CR-03, neo4j_mapping 6장)
     def compute_valid_to(self) -> ValidToStats:
-        """전체 관계의 valid_to 재계산(멱등).
+        """전체 관계의 valid_to 재계산(멱등, 스키마 v0.1.3 규칙).
 
         범위 키 (filer_id, api_endpoint, rel_type)는 관계의 primary evidence(evidence_ids[0])에서 얻는다.
-        같은 범위 키에서 basis_date가 더 늦고 관계가 1개 이상 적재된 보고서(= 013 제외)가 있으면,
-        그중 basis_date가 가장 이른 보고서의 접수일(evidence.rcept_dt)이 valid_to. 없으면 valid_to 없음.
+        범위 키 안 (basis_date, rcept_no) 쌍을 정렬해 바로 다음 쌍 N이 있으면
+        valid_to = max(N.rcept_dt, r.disclosed_at), 없으면 valid_to 없음(`next_valid_to` 참조).
         M1은 STRUCTURED_API 관계만 대상(그 외는 valid_to를 건드리지 않는다).
         """
         rows = self._run(
             "MATCH (:Entity)-[r]->(:Entity) WHERE type(r) IN $types "
             "OPTIONAL MATCH (e:Evidence {evidence_id: r.evidence_ids[0]}) "
             "RETURN type(r) AS rel_type, r.relation_id AS rid, r.method AS method, r.basis_date AS basis_date, "
+            "r.disclosed_at AS disclosed_at, "
             "r.valid_to AS valid_to, e.filer_id AS filer_id, e.api_endpoint AS api_endpoint, "
             "e.rcept_dt AS rcept_dt, e.rcept_no AS rcept_no",
             types=list(REL_TYPES),
         )
-        # 범위 키별 {basis_date: 가장 이른 접수일}
-        reports: dict[tuple, dict[date, date]] = defaultdict(dict)
-        targets: list[tuple[str, str, tuple, date, date | None]] = []
+        items: list[tuple[str, tuple, date, str, date, date]] = []
+        meta: dict[str, tuple[str, date | None]] = {}
         for r in rows:
             if r["method"] != "STRUCTURED_API":
                 continue
             basis, rcept = _native_date(r["basis_date"]), _native_date(r["rcept_dt"])
-            if not (r["filer_id"] and r["api_endpoint"] and basis and rcept):
+            disclosed = _native_date(r["disclosed_at"])
+            if not (r["filer_id"] and r["api_endpoint"] and r["rcept_no"] and basis and rcept and disclosed):
                 continue
             key = (r["filer_id"], r["api_endpoint"], r["rel_type"])
-            cur = reports[key].get(basis)
-            reports[key][basis] = rcept if cur is None else min(cur, rcept)
-            targets.append((r["rel_type"], r["rid"], key, basis, _native_date(r["valid_to"])))
+            items.append((r["rid"], key, basis, r["rcept_no"], rcept, disclosed))
+            meta[r["rid"]] = (r["rel_type"], _native_date(r["valid_to"]))
 
-        sorted_basis = {k: sorted(v) for k, v in reports.items()}
         stats = ValidToStats()
         set_rows: dict[str, list[dict[str, Any]]] = defaultdict(list)
         clear_rows: dict[str, list[str]] = defaultdict(list)
-        for rel_type, rid, key, basis, old in targets:
-            new = next((reports[key][b] for b in sorted_basis[key] if b > basis), None)
+        for rid, new in next_valid_to(items).items():
+            rel_type, old = meta[rid]
             if new == old:
                 stats.unchanged += 1
             elif new is None:
