@@ -1,10 +1,10 @@
 # T-44 보고서 — 실데이터 7687 재적재 + 허브 기준 B(D-116)
 
 - 담당: integrator(Claude) / 일자: 2026-12-03 / 기준: `docs/specs/T-44.md`(확정 캔버스, D-121 착수 조건 충족)
-- 상태: **review — 허브 기준 B는 멈춤 조건 해당(9개 ≠ 6개), `config/hub_nodes.yaml` 미변경, pm 확정 대기**
+- 상태: **review** — 허브 기준 B 9개(≠ D-116 6개, 멈춤 조건)는 pm이 전부 채택(D-122) → `config/hub_nodes.yaml` A 49 + B 9 = 58 반영, `:Hub` 58
 - 코드: main `21db79f`(T-42·T-43 done 이후). 코드·스키마·테스트 변경 0. DART 호출 0(`data/cache/dart_usage.json` count 11,941 전후 동일). 7688 미사용. `.env` 값 미출력. 커밋 없음.
-- 7687 쓰기 알림: `docs/claude_gpt/2026-12-03_T-44_claude.md` 시작 14:35:31 · 종료 14:39:19
-- 증거 파일(git 무시 경로 `data/work/t44/`): `backup_normalized/`(교체 전 8파일), `load_all_1.{json,log}`(재적재), `load_all_2_idem.{json,log}`(멱등), `valid_to_before.jsonl`·`valid_to_after1.jsonl`(relation_id별 valid_to 전후), `valid_to_changed.json`(바뀐 80건 목록), `hubs_AB.txt`(허브 A·B 질의 결과), `analysis.json`(UNLISTED·SC-01·SC-02), `sc02_gap.json`
+- 7687 쓰기 알림: `docs/claude_gpt/2026-12-03_T-44_claude.md` 1차 시작 14:35:31 · 종료 14:39:19, 2차(허브 B 반영, D-122) 시작·종료 줄 별도
+- 증거 파일(git 무시 경로 `data/work/t44/`): `backup_normalized/`(교체 전 8파일), `load_all_1.{json,log}`(재적재), `load_all_2_idem.{json,log}`(멱등), `load_all_3_hubB.{json,log}`(허브 B 반영), `load_all_4_idem.{json,log}`(허브 반영 뒤 멱등), `valid_to_before.jsonl`·`valid_to_after1.jsonl`(relation_id별 valid_to 전후), `valid_to_changed.json`(바뀐 80건 목록), `hubs_AB.txt`(허브 A·B 질의 결과), `analysis.json`(UNLISTED·SC-01·SC-02), `sc02_gap.json`
 - 새 스크립트 없음(기존 `scripts/t34_query.py`·`t34_timed_load.py`·`t34_analyze.py`·`t34_sc02_gap.py` 실행만, 모두 `PYTHONPATH=src .venv/Scripts/python ...`).
 
 ## 0. 요약
@@ -28,8 +28,9 @@
 | (사) 적재 시간 | ≤ 10분 | 59.9초(재적재), 47.8초(멱등) | OK |
 | 알림 01N51/01N52/01N50 | 기록 | 0 / 0 / 2 (각 회차) | 기록 |
 | 허브 A | 49 = 현행 yaml | **49, 집합 동일** | OK |
-| 허브 B | 정확히 6개 | **9개**(6개 + 3개 추가) | **멈춤 — pm 확정 대기** |
-| 멱등 | inserted 0, valid_to 변경 0 | inserted 0(세 단계 모두), closed 0 / opened 0 / unchanged 98,912 | OK |
+| 허브 B | 정확히 6개 | **9개**(6개 + 3개 추가) | 멈춤 → pm 9개 채택(D-122) → 반영 |
+| 최종 `:Hub` | 55(6개였다면) | **58**(A 49 + B 9, missing 0) | OK(D-122) |
+| 멱등 | inserted 0, valid_to 변경 0 | 2회 모두(허브 B 전·후) inserted 0(세 단계 모두), closed 0 / opened 0 / unchanged 98,912 | OK |
 
 ## 1. 착수 전 검수 (캔버스 11장에 기록)
 
@@ -136,12 +137,17 @@ relation_id는 T-34 거부 목록과 같다(relation_id 불변 전제 성립). �
 - 경계 근처(들어옴 30~39, 비상장, 참고): 채널에이 00927008 39/나감 0, 기계설비건설공제조합 UNR:c660bb644bd8 37/0, 한국예탁결제원 00159652 31/0, (주)셀트리온헬스케어 00554024 31/나감 34(B 아님).
 - pm 선택지(제안, 결정은 pm): (1) 기준 B 그대로 9개 채택 → A ∪ B = 58, (2) "공제조합 6개만"으로 기준 문구 변경 → 55(단 자본재공제조합이 빠지는 이유가 필요), (3) 임계값 조정. 결정되면 yaml 기입 + `--all` 1회(약 1분) + 멱등 1회로 반영 가능.
 
-### 5.3 최종 허브 수
-`:Hub` **49**(기준 A, yaml 미변경). B 반영 시 58(9개 채택) 또는 55(6개)가 된다.
+- **pm 결정(D-122)**: 선택지 (1) 9개 모두 채택 → 허브 = A 49 + B 9 = 58.
+
+### 5.3 최종 허브 수 (D-122 반영)
+- `config/hub_nodes.yaml`: 기존 49개 앞에 `# 기준 A (D-105)` 주석, 그 뒤 `# 기준 B (D-116, D-122): 비상장, 열린 들어옴 >= 40, 열린 나감 0` 주석 아래 9개를 `{entity_id, name, note: "기준 B, 열린 들어옴 N, 나감 0 (2026-12-03)"}`로 추가(N = 5.2 표 값, UNR ID는 따옴표 문자열). `load_hub_ids` 파싱 58개·중복 0.
+- 명령: `PYTHONPATH=src .venv/Scripts/python scripts/t34_timed_load.py --all > data/work/t44/load_all_3_hubB.json 2> data/work/t44/load_all_3_hubB.log` → entities/evidence/relations inserted 0·0·0, rejected 0, valid_to closed 0 / opened 0 / unchanged 98,912, **apply_hubs hubs 58, missing []**, coverage hub 58, 관계 98,912, 열림/닫힘 56,095/42,817, listed 2,770, 60.0s, 01N51 0 / 01N52 0.
+- 읽기 확인: `MATCH (n:Hub) RETURN count(n)` → **58**(그중 `:Listed` 35 — 기준 A 상장사, 기준 B 9개는 모두 비상장), HOLDS_SHARES 98,912.
+- 최종 `:Hub` **58**.
 
 ## 6. 멱등 (AC 7)
 
-`PYTHONPATH=src .venv/Scripts/python scripts/t34_timed_load.py --all > data/work/t44/load_all_2_idem.json 2> ...log` → entities/evidence/relations inserted 0·0·0(rejected 0), valid_to closed 0 / opened 0 / unchanged 98,912, hubs 49 missing [], 관계 98,912, 열림/닫힘 56,095/42,817, 47.8s. 허브 B 반영 뒤 다시 하는 `--all`도 멱등이 확인돼야 한다(그때 1회 더).
+`PYTHONPATH=src .venv/Scripts/python scripts/t34_timed_load.py --all > data/work/t44/load_all_2_idem.json 2> ...log` → entities/evidence/relations inserted 0·0·0(rejected 0), valid_to closed 0 / opened 0 / unchanged 98,912, hubs 49 missing [], 관계 98,912, 열림/닫힘 56,095/42,817, 47.8s. 허브 B 반영 뒤 멱등: `... t34_timed_load.py --all > data/work/t44/load_all_4_idem.json 2> ...log` → inserted 0·0·0, rejected 0, valid_to closed 0 / opened 0 / unchanged 98,912, hubs 58 missing [], 관계 98,912, 57.9s, 01N51 0 / 01N52 0.
 
 ## 7. SC-01 · SC-02 · UNLISTED (`scripts/t34_analyze.py --out data/work/t44/analysis.json`, `scripts/t34_sc02_gap.py`)
 
@@ -152,16 +158,16 @@ relation_id는 T-34 거부 목록과 같다(relation_id 불변 전제 성립). �
 
 ## 8. CQ 영향 메모 (T-36 갱신용)
 
-- 허브: **변경 없음(49 그대로)**. 기준 B 반영은 pm 확정 뒤 → 그때 CQ-03/04/05 기대값이 바뀔 수 있음(D-116). 지금 시점 T-36 기대값 재추출은 허브 B 확정·반영 뒤에 한 번에 하는 것이 중복이 적다(제안).
+- 허브: **49 → 58**(기준 B 9개 추가, D-122). 9개는 경로 중간 노드에서 제외되므로 CQ-03/04/05 기대값이 바뀔 수 있음(D-116, 예: CQ-05 현대건설·삼성전자 공동 출자처 경로 감소). 데이터·허브 모두 최종 상태이므로 T-36 기대값 재추출을 지금 할 수 있다.
 - valid_to가 바뀐 relation_id 목록: `data/work/t44/valid_to_changed.json`(80건, old/new/disclosed_at). 모두 FY2022 관계의 닫힘 날짜 이동이라 기본 as_of(2026-12-03)에서는 이미 닫혀 있어 결과 불변, 과거 as_of(2023-08-25~2026-06-02 사이) 질의만 영향.
 - 새 관계 5개(R-1, 열림, share_ratio null): 기본 as_of에서 보임. 신한은행·00309831·00366438·00539274의 나감 목록/CQ-01·02류 결과에 1행씩 늘 수 있음(신한은행은 허브라 경로 중간 노드로는 제외).
 
 ## 9. 이슈·요청
 
-1. **허브 기준 B 9개 ≠ 6개(멈춤)** — pm 확정 필요(5.2절). tasks.md T-44 비고에 표시.
+1. 허브 기준 B 9개 ≠ 6개(멈춤) → pm 9개 채택(D-122)으로 해소, 반영 완료(5.3절).
 2. 코드 결함 발견 없음. 기능 수정 요청 없음.
 3. 정보: 01N50 2건은 coverage의 M2 레이블 조회(Event·FinancialFact)로 정상. 조치 불필요.
 
 ## 10. 변경 파일
 
-`git status --porcelain`: `docs/specs/T-44.md`(11장), `docs/tasks.md`(T-44 행), `docs/claude_gpt/2026-12-03_T-44_claude.md`(새), `docs/reports/t44_report.md`(새). `data/normalized/` 8파일 교체·`data/work/t44/`는 git 무시. `config/hub_nodes.yaml` 미변경.
+`git status --porcelain`: `docs/specs/T-44.md`(11장), `docs/tasks.md`(T-44 행), `docs/claude_gpt/2026-12-03_T-44_claude.md`(새), `docs/reports/t44_report.md`(새), `config/hub_nodes.yaml`(기준 A/B 주석 + B 9개 추가, D-122). `data/normalized/` 8파일 교체·`data/work/t44/`는 git 무시.
