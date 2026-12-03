@@ -25,10 +25,14 @@ def test_openapi_matches_models():
         schema = response["200"]["content"]["application/json"]["schema"]
         assert (schema["items"] if array else schema)["$ref"] == f"#/components/schemas/{model}"
         assert response["422"]["content"]["application/json"]["schema"]["$ref"].endswith("/ErrorBody")
+    for path in ("/paths", "/entities/{id}/exposure"):
+        operation = paths[PREFIX + path]["get"]
+        assert set(operation["responses"]["200"]["headers"]) == {"X-KGraph-Rows", "X-KGraph-Truncated"}
+        assert next(p for p in operation["parameters"] if p["name"] == "rel_types")["description"]
 
 
 @pytest.mark.neo4j
-def test_fixture_api(neo4j_empty_db, neo4j_settings):
+def test_fixture_api(neo4j_empty_db, neo4j_settings, monkeypatch):
     settings = Settings(_env_file=None, neo4j_uri=neo4j_settings.uri, neo4j_user=neo4j_settings.user,
                         neo4j_password=neo4j_settings.password)
     root = Path(__file__).resolve().parents[2]
@@ -46,7 +50,23 @@ def test_fixture_api(neo4j_empty_db, neo4j_settings):
         assert relations.json()[0]["props"]["basis_date"] == "2022-12-31"
         paths = get("/paths", src="99990005", dst="99990001", as_of="2026-12-01", rel_types="HOLDS_SHARES")
         assert paths.json()[0]["hops"] == 4
-        assert get("/entities/99990008/exposure", as_of="2026-12-01").json()[0]["paths"]
+        exposure = get("/entities/99990008/exposure", as_of="2026-12-01")
+        assert exposure.json()[0]["paths"]
+        for result in (paths, exposure):
+            assert result.headers["X-KGraph-Truncated"] == "false"
+            assert int(result.headers["X-KGraph-Rows"]) > 0
+        for route, params in (("/paths", {"src": "99990005", "dst": "99990001"}),
+                              ("/entities/99990008/exposure", {})):
+            empty = get(route, as_of="1999-01-01", **params)
+            assert empty.json() == []
+            assert empty.headers["X-KGraph-Rows"] == "0"
+            assert empty.headers["X-KGraph-Truncated"] == "false"
+        with monkeypatch.context() as patch:
+            patch.setattr("kgraph.query.paths.MAX_PATH_ROWS", 1)
+            capped = get("/entities/99990008/exposure", as_of="2026-12-01")
+            assert isinstance(capped.json(), list)
+            assert capped.headers["X-KGraph-Truncated"] == "true"
+            assert capped.headers["X-KGraph-Rows"] == "1"
         assert get("/evidence/ev:f012025100000000").json()["rcept_no"] == "20260318990101"
         assert get("/meta/coverage").status_code == 200
 

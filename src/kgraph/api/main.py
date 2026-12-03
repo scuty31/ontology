@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager, ExitStack
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, FastAPI, Query, Request
+from fastapi import APIRouter, FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from neo4j import GraphDatabase
@@ -19,7 +19,24 @@ from kgraph.query.paths import PathFinder
 from kgraph.query.service import GraphService
 from kgraph.store.loader import GraphLoader
 
-RelTypes = Annotated[list[RelType] | None, Query()]
+RelTypes = Annotated[list[RelType] | None, Query(description="미지정 시 전 관계 유형을 조회합니다.")]
+PathRelTypes = Annotated[list[RelType] | None, Query(description=(
+    "미지정 시 전 관계 유형을 조회합니다. 평행 관계 중 confidence가 가장 높은 관계가 대표이며 "
+    "다른 유형을 포함한 나머지는 props.alt_relation_ids와 props.alt_evidence_ids에 표시합니다."
+))]
+PATH_HEADERS = {
+    "X-KGraph-Truncated": {"description": "Cypher 행 상한(20,000)을 초과해 결과가 잘리면 true입니다.",
+                           "schema": {"type": "boolean"}},
+    "X-KGraph-Rows": {"description": "상한 적용 후 처리한 Cypher 행 수입니다.", "schema": {"type": "integer"}},
+}
+
+
+def set_path_headers(response: Response, finder: PathFinder) -> None:
+    info = finder.last_query_info
+    response.headers["X-KGraph-Truncated"] = str(info.get("truncated", False)).lower()
+    response.headers["X-KGraph-Rows"] = str(info.get("rows", 0))
+
+
 Confidence = Annotated[float, Query(ge=0, le=1)]
 Hops = Annotated[int, Query(ge=1, le=6)]
 
@@ -118,21 +135,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         get_entity_or_404(graph, id)
         return graph.get_relations(id, rel_types, direction, as_of, min_confidence)
 
-    @router.get("/paths", responses=missing)
-    def paths(request: Request, src: str, dst: str, max_hops: Hops = 4,
-              rel_types: RelTypes = None, as_of: AsOf | None = None) -> list[Path]:
+    path_responses = {**missing, 200: {"headers": PATH_HEADERS}}
+    @router.get("/paths", responses=path_responses)
+    def paths(request: Request, response: Response, src: str, dst: str, max_hops: Hops = 4,
+              rel_types: PathRelTypes = None, as_of: AsOf | None = None) -> list[Path]:
         graph = request.app.state.graph
         get_entity_or_404(graph, src)
         get_entity_or_404(graph, dst)
         # PathFinder keeps query diagnostics on the instance.
-        return PathFinder(graph).find_paths(src, dst, max_hops, rel_types, as_of)
+        finder = PathFinder(graph)
+        result = finder.find_paths(src, dst, max_hops, rel_types, as_of)
+        set_path_headers(response, finder)
+        return result
 
-    @router.get("/entities/{id}/exposure", responses=missing)
-    def exposure(request: Request, id: str, max_hops: Hops = 3, rel_types: RelTypes = None,
+    @router.get("/entities/{id}/exposure", responses=path_responses)
+    def exposure(request: Request, response: Response, id: str, max_hops: Hops = 3, rel_types: PathRelTypes = None,
                  as_of: AsOf | None = None, listed_only: bool = True) -> list[ExposureItem]:
         graph = request.app.state.graph
         get_entity_or_404(graph, id)
-        return PathFinder(graph).exposure(id, max_hops, rel_types, as_of, listed_only)
+        finder = PathFinder(graph)
+        result = finder.exposure(id, max_hops, rel_types, as_of, listed_only)
+        set_path_headers(response, finder)
+        return result
 
     @router.get("/evidence/{id}", responses=missing)
     def evidence(request: Request, id: str) -> Evidence:
