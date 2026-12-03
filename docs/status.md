@@ -1,6 +1,6 @@
 # 상태 보고 (status)
 
-- 마지막 점검: 2026-12-03 (pm — D-103: T-31b done, T-34 캔버스 확정). 이전: D-99(2026-12-02 밤 최종)
+- 마지막 점검: 2026-12-03 (pm — D-104: T-24a·T-28·T-29 done). 이전: D-103(T-31b done, T-34 캔버스 확정)
 - 현재 마일스톤: **M1 — 최소 그래프 + 경로 탐색** (LLM·UI 없음)
 - 작업 보드: `docs/tasks.md` (M1 작업 54개: T-01~T-41 + T-07a·T-07b·T-09a·T-14b·T-17b·T-18a·T-18b·T-20a·**T-21a·T-24a·T-30a·T-31a·T-31b**)
 
@@ -8,14 +8,14 @@
 
 | 구분 | 값 | 근거 |
 |---|---|---|
-| M1 작업 done | **41 / 54 (76%)** | D-103 T-31b. 이전 점검 40/54(74%, D-99) |
-| doing | 0 | — |
-| review | 2 | T-24a(GPT, Claude QA 재확인 중), T-28(GPT 수정 후, T-29 재검증 대기) — 둘 다 이번 판정 대상 아님 |
-| todo | 11 | T-29, T-32(사용자, 착수 가능), **T-34(착수 가능, 캔버스 확정)**, T-33·T-35~T-41 |
-| blocked | 0 | 반려 2회 이상 없음(T-09a·T-31b 1회 후 통과, T-28 1회째) |
+| M1 작업 done | **44 / 54 (81%)** | D-104 T-24a·T-28·T-29. 이전 점검 41/54(76%, D-103) |
+| doing | 1 | T-34(integrator, 7687 적재 진행 중) |
+| review | 0 | — |
+| todo | 9 | T-32(사용자, 착수 가능), T-33·T-35~T-41 |
+| blocked | 0 | 반려 2회 이상 없음(T-09a·T-31b·T-28 1회 후 통과) |
 | M1 DoD 충족 | 0 / 9 | `docs/03_milestones.md` M1 DoD 미체크. 판정은 T-34·T-38·T-39 |
 | 온톨로지 검증 | 통과 (v0.1.2) | pm 재실행 2026-12-02 오후. 이번 미실행(`ontology/neo4j_mapping.md` D-87 문구 변경만, TTL 변경 없음) |
-| 테스트(비Neo4j) | 통과 | **pm 재실행 2026-12-03(T-31b)**: `tests/resolve tests/common` → **443 passed**(6.79s). 이전 **pm 재실행 2026-12-02 밤**: `.venv/Scripts/python -m pytest -q -m "not neo4j and not live" -p no:cacheprovider` → **705 passed, 248 deselected**(56.2s), 경고 1(Starlette TestClient 사용 중단, 테스트 한정). T-09a QA 재검증의 비Neo4j 수치(705)와 같음 |
+| 테스트(비Neo4j) | 통과 | **pm 재실행 2026-12-03(D-104)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(44.35s), 경고 1(Starlette). 작업 트리에 T-34 미커밋 스크립트 포함. 이전 **pm 재실행 2026-12-03(T-31b)**: `tests/resolve tests/common` → **443 passed**(6.79s). 이전 **pm 재실행 2026-12-02 밤**: `.venv/Scripts/python -m pytest -q -m "not neo4j and not live" -p no:cacheprovider` → **705 passed, 248 deselected**(56.2s), 경고 1(Starlette TestClient 사용 중단, 테스트 한정). T-09a QA 재검증의 비Neo4j 수치(705)와 같음 |
 | 테스트(Neo4j) | QA 결과 근거(pm 미실행) | tests/query service 123 passed(T-14b), paths 71 passed(T-22), tests/api·eval 통과(T-25·T-27), tests/store·infra 74 passed·1 failed(T-09a) |
 | 알려진 실패 | 0 (D-90 해소) | 이전: `tests/infra/test_neo4j_capabilities.py::test_mapping_ddl_runs_twice_and_matches`(`assert 15 == 10`) → T-09a integrator 몫(GPT 수정 중) |
 | F-00 / F-01 / F-02 | done | T-03·T-04 / T-07·T-08(+a·b) / T-11·T-12 |
@@ -24,9 +24,9 @@
 | F-09 GraphLoader | done(T-09·T-10·T-09a) | 실데이터 AC는 T-34 |
 | F-11 GraphService | **done**(T-14·T-15·T-14b) | CR-11 출처 구분 키 반영 |
 | F-12 PathFinder | **done**(T-21·T-22) + 명세 보완 T-21a | SC-05 성능은 T-38 이월 |
-| F-22 REST API | **done**(T-24·T-25, GPT 구현) + 경미 T-24a(review) | 8 엔드포인트, OpenAPI = 0.4절 모델 |
+| F-22 REST API | **done**(T-24·T-25·**T-24a**, GPT 구현) | 8 엔드포인트, OpenAPI = 0.4절 모델 |
 | F-28 골든 하네스 | **done**(T-26·T-27, GPT 구현) | 실데이터 골든 T-36 |
-| F-32 실행 환경 | T-28 review(GPT 수정분), T-29 todo | T-29 재검증 대기 |
+| F-32 실행 환경 | **done**(T-28·T-29, GPT 구현) | T-29 2차: 새 venv README 그대로 bootstrap 성공, 686 passed, 데모 8000·8001 health ok |
 
 ### 실데이터 현황
 | 항목 | 값 | 근거 |
@@ -41,6 +41,7 @@
 
 ## 2. 완료·차단 작업
 
+- **2026-12-03(D-104)**: done **T-24a**(T-25 재확인 PASS, 반려 0)·**T-28**·**T-29**(T-29 2차 PASS, 반려 누적 1회). F-22·F-32 완료. blocked 없음
 - **2026-12-03(D-103)**: done **T-31b**(2차 QA PASS, 반려 누적 1회). T-34 캔버스 확정(착수 가능). blocked 없음
 - **2026-12-02 밤 최종(D-89·D-90·D-99)**: done T-30a·T-09a·T-21a·T-23·T-31a. T-28 review → doing. T-31b review. blocked 없음
 - **2026-12-02 밤(D-88)**: done **T-14b·T-18b·T-20·T-20a·T-21·T-22·T-24·T-25·T-26·T-27·T-30·T-31**. T-09a review → **doing**(QA FAIL). T-28 review 유지. 신설 T-21a·T-24a·T-30a·T-31a·T-31b. blocked 없음
@@ -76,7 +77,14 @@
 
 ## 5. 다음 액션 (우선순위 순)
 
-**2026-12-03 (D-103) 기준**
+**2026-12-03 (D-104) 기준**
+0. 오케스트레이터: T-24a·T-28·T-29 done 커밋(commit-keycheck). T-34 파일·tasks.md T-34 행 변경은 integrator 몫이라 별도
+1. integrator(opus) → **T-34** 계속(7687 단독) → qa-tester `docs/qa/T-34.md` → pm done
+2. 사용자: **T-32** 검수(병렬, v022 시트) → programmer T-33
+3. T-34 종료 뒤 → T-35(architect)·T-36(GPT, 7687 읽기 전용)
+4. 경미 후속(D-104, 행 신설 없음): T-24a 헤더 설명 20,000 하드코딩 → T-39 전 API 손볼 때 MAX_PATH_ROWS로 대체 / T-28 compose 프로젝트명 고정 → README 주의 한 줄, doc-writer 또는 다음 T-28 계열 수정 때
+
+**이력 — 2026-12-03 (D-103) 기준**
 0. 오케스트레이터: T-31b done·T-34 캔버스·pm 문서 커밋(commit-keycheck). GPT T-24a·T-28 파일 제외
 1. integrator(opus) → **T-34** 캔버스 `docs/specs/T-34.md` 11장 검수 → 7687 적재(단독). 허브 기준 제안 시 pm 확정
 2. 사용자: **T-32** 검수(병렬, v022 시트 그대로) → programmer T-33
