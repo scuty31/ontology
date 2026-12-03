@@ -29,6 +29,9 @@ DART 공시 데이터로 기업 지분·관계 그래프(Neo4j)를 만들고, "A
 | 8 | DART API 호출 금지(캐시 `data/raw/dart/`만). 필요하면 멈추고 보고 |
 | 9 | 결정은 `docs/decisions.md`에 append(`- [날짜] [GPT-역할] [확정/제안] D-번호 내용 — 근거`). 번호는 마지막 번호 다음 |
 | 10 | **동시 작업 금지**: 착수 전 `git status`와 tasks.md를 보고, 같은 파일을 다른 쪽(Claude)이 `doing`으로 잡고 있으면 시작하지 않는다 |
+| 11 | **작업 명세 캔버스(D-101, 2026-12-03~)**: 요청 글에 `docs/specs/T-xx.md`가 링크돼 있으면 그것이 기준이다. 코드·데이터를 만지기 전에 11장(착수 전 검수)을 채우고, 빈칸·모순이 있으면 구현하지 않고 질문을 남긴 뒤 `docs/claude_gpt/`로 알린다 |
+| 12 | **중단·상한(D-101)**: 같은 실패를 3번 고쳐도 안 되면 멈추고 보고. QA FAIL 2회면 작업은 `blocked`(pm 결정), 3회째 수정은 사용자 승인 후. Claude↔GPT 같은 쟁점 왕복은 2라운드까지, 그 뒤는 pm 판정. QA는 `.claude/skills/qa-verdict/SKILL.md` 절차·양식을 따른다 |
+| 13 | Claude 소유 문서(일일 계획·인계서 `docs/reports/daily/`, `docs/status.md`, `docs/tasks.md` 상태 외 내용)는 고치지 않는다. 반영이 필요하면 `docs/claude_gpt/`에 요청한다 |
 
 ## 4. 분담 원칙
 

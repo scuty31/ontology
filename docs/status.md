@@ -131,30 +131,9 @@
 
 **실행 순서**: 보류 파일 unstage → C19 → C20 → C21. 끝나면 `git status --porcelain`에 6.1a 파일(+그사이 GPT가 고친 파일)만 남아야 한다.
 
-### 6.2 API 키 검사 명령 (커밋마다, 스테이징 후)
+### 6.2 API 키 검사 명령
 
-```
-# (1) .env·data 스테이징 금지 — 출력 없어야 함
-git diff --cached --name-only | grep -E '(^|/)\.env' | grep -v '\.env\.example$'
-git diff --cached --name-only | grep -E '^data/'
-
-# (2) 형식 패턴 — 출력 없어야 함(키 값을 몰라도 되는 검사)
-git diff --cached -U0 | grep -nE 'crtfc_key=[0-9A-Za-z]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|(DART_API_KEY|ANTHROPIC_API_KEY|NEO4J_PASSWORD)[[:space:]]*=[[:space:]]*[^<"$[:space:]]{6,}'
-
-# (3) 실제 키 값 대조 — 값은 출력하지 않고 항목별 0/HIT만 출력(.env는 get_settings()로만 읽음, tasks 1장 5항)
-.venv/Scripts/python - <<'PY'
-import subprocess
-from kgraph.common.config import get_settings
-s = get_settings()
-diff = subprocess.run(["git", "diff", "--cached"], capture_output=True, text=True, encoding="utf-8").stdout
-for name in ("dart_api_key", "anthropic_api_key", "neo4j_password"):
-    v = getattr(s, name)
-    v = v.get_secret_value() if v is not None else ""
-    print(name, "HIT" if len(v) >= 6 and v in diff else "0")
-PY
-```
-- (3)에서 HIT가 나오면 커밋하지 말고 `git restore --staged <파일>` 후 해당 파일을 고친 에이전트에게 반려.
-- 참고: (2)의 `crtfc_key=` 패턴은 마스킹된 값(`crtfc_key=***`)에는 걸리지 않는다. 테스트 픽스처의 가짜 키(예: `KEY = "x"*40` 같은 상수)가 걸리면 내용 확인 후 진행.
+- **D-101로 이동**: 커밋 절차와 키 검사 3종은 [`.claude/skills/commit-keycheck/SKILL.md`](../.claude/skills/commit-keycheck/SKILL.md)를 따른다.
 
 ## 운영 기록
 - 2026-12-02 밤: pm 마감 판정 D-88. GPT(D-86)가 T-24·T-26·T-09a·T-28 구현, Claude QA 교차 검증. 일일 보고 `docs/reports/daily/2026-12-02.md`, 3일차 인계 `docs/reports/daily/2026-12-03_handover_from_day2.md`.
