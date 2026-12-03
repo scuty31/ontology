@@ -1,6 +1,6 @@
 # 상태 보고 (status)
 
-- 마지막 점검: 2026-12-03 (pm — D-122: T-44 허브 기준 B 9개 채택·허브 58, T-34b 신설, T-37 사전 대조 링크, 0주 관계 정책 질문 사용자 확인 필요). 이전: (pm — D-119~D-121: T-42·T-43 done, T-36 review(QA는 T-44 뒤), T-44 착수 조건 충족). 이전: (pm — D-118: T-17d done, T-42·T-43 review → GPT QA 요청). 이전: (pm — D-110~D-116: T-35·T-17c done, T-34a·T-36 예외 사후 기록, 후속 T-42·T-43·T-44·T-17d 신설, 재적재 전략, 허브 기준 B). 이전: T-34a done, T-35·T-36·T-17c 캔버스 확정
+- 마지막 점검: 2026-12-03 (pm — D-123~D-125: T-44·T-34b done, 비밀값 검사 테스트 보정 기록, GPT T-36 재추출 요청). 이전: (pm — D-122: T-44 허브 기준 B 9개 채택·허브 58, T-34b 신설, T-37 사전 대조 링크, 0주 관계 정책 질문 사용자 확인 필요). 이전: (pm — D-119~D-121: T-42·T-43 done, T-36 review(QA는 T-44 뒤), T-44 착수 조건 충족). 이전: (pm — D-118: T-17d done, T-42·T-43 review → GPT QA 요청). 이전: (pm — D-110~D-116: T-35·T-17c done, T-34a·T-36 예외 사후 기록, 후속 T-42·T-43·T-44·T-17d 신설, 재적재 전략, 허브 기준 B). 이전: T-34a done, T-35·T-36·T-17c 캔버스 확정
 - 현재 마일스톤: **M1 — 최소 그래프 + 경로 탐색** (LLM·UI 없음)
 - 작업 보드: `docs/tasks.md` (M1 작업 61개: T-01~T-44 + T-07a·T-07b·T-09a·T-14b·T-17b·T-17c·**T-17d**·T-18a·T-18b·T-20a·T-21a·T-24a·T-30a·T-31a·T-31b·T-34a·**T-34b**)
 
@@ -8,20 +8,20 @@
 
 | 구분 | 값 | 근거 |
 |---|---|---|
-| M1 작업 done | **51 / 61 (84%)** | T-34b 신설(D-122)로 분모 61. 이전 51/60: T-42(D-119)·T-43(D-120). 이전 49/60: T-17d(D-118). 이전 48/60: T-35(D-113)·T-17c(D-114) done, 신설 4개(T-42·T-43·T-44·T-17d)로 분모 증가. 이전 46/56(82%, T-34a) |
+| M1 작업 done | **53 / 61 (87%)** | T-44(D-123)·T-34b(D-124) done. 이전 51/61: T-34b 신설(D-122)로 분모 61. 이전 51/60: T-42(D-119)·T-43(D-120). 이전 49/60: T-17d(D-118). 이전 48/60: T-35(D-113)·T-17c(D-114) done, 신설 4개(T-42·T-43·T-44·T-17d)로 분모 증가. 이전 46/56(82%, T-34a) |
 | doing | 0 | - |
-| review | 1 | T-36(GPT, 골든 20개·자체 점검 20/20) — Claude QA는 T-44 재적재 + GPT 기대값 재추출 뒤(D-121) |
-| todo | 8 | T-44(**착수 조건 충족**, D-121), T-32(사용자, 착수 가능), T-33·T-37~T-41 |
+| review | 1 | T-36(GPT) — T-44 done으로 기대값 1회 재추출 요청(`docs/claude_gpt/2026-12-03_T-36_claude4.md`), 그 뒤 Claude QA(D-121·D-123) |
+| todo | 7 | T-32(사용자, 착수 가능), T-33·T-37~T-41 |
 | blocked | 0 | 반려 2회 이상 없음(T-09a·T-31b·T-28 1회 후 통과) |
 | M1 DoD 충족 | 0 / 9 (체크 전) | SC-01 100%·SC-02 FY2025 100%(D-106) 실측 확보(T-34). 체크리스트 판정은 T-39 |
 | 온톨로지 검증 | **통과 (v0.1.3)** | pm 재실행 2026-12-03(T-35 done): `ontology/tools/validate.py` → [PASS] 48, CQ 26/26, 전체 실패 0건 |
-| 테스트(비Neo4j) | **실패 0** | **pm 재실행 2026-12-03(D-119·D-120)**: `tests/store tests/ingest` → 252 passed, 52 deselected(30.95s), 전체 → **739 passed, 249 deselected**(42.48s, 경고 1). 이전 **pm 재실행 2026-12-03(T-35 done, D-113)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(165s, ontology v0.1.3 미커밋 포함). 이전 **pm 재실행 2026-12-03(T-34a done)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(44.53s), 경고 1. 이전 **pm 재실행 2026-12-03(D-107)**: 전체 `-m "not neo4j and not live"` → **713 passed, 1 failed, 249 deselected**(41.37s). 실패 = `tests/store/test_loader_unit.py::test_repo_hub_file_is_empty_list`(허브 빈 목록 가정, D-105로 낡음) → T-34a. 이전 **pm 재실행 2026-12-03(D-104)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(44.35s), 경고 1(Starlette). 작업 트리에 T-34 미커밋 스크립트 포함. 이전 **pm 재실행 2026-12-03(T-31b)**: `tests/resolve tests/common` → **443 passed**(6.79s). 이전 **pm 재실행 2026-12-02 밤**: `.venv/Scripts/python -m pytest -q -m "not neo4j and not live" -p no:cacheprovider` → **705 passed, 248 deselected**(56.2s), 경고 1(Starlette TestClient 사용 중단, 테스트 한정). T-09a QA 재검증의 비Neo4j 수치(705)와 같음 |
+| 테스트(비Neo4j) | **실패 0** | **pm 재실행 2026-12-03(D-123·D-124, 58개 yaml)**: 전체 → **747 passed, 249 deselected**(57.44s, 경고 1), `tests/store/test_loader_unit.py` 22 passed, `tests/common/test_config_qa.py` 38 passed. 이전 **pm 재실행 2026-12-03(D-119·D-120)**: `tests/store tests/ingest` → 252 passed, 52 deselected(30.95s), 전체 → **739 passed, 249 deselected**(42.48s, 경고 1). 이전 **pm 재실행 2026-12-03(T-35 done, D-113)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(165s, ontology v0.1.3 미커밋 포함). 이전 **pm 재실행 2026-12-03(T-34a done)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(44.53s), 경고 1. 이전 **pm 재실행 2026-12-03(D-107)**: 전체 `-m "not neo4j and not live"` → **713 passed, 1 failed, 249 deselected**(41.37s). 실패 = `tests/store/test_loader_unit.py::test_repo_hub_file_is_empty_list`(허브 빈 목록 가정, D-105로 낡음) → T-34a. 이전 **pm 재실행 2026-12-03(D-104)**: 전체 `-m "not neo4j and not live"` → **714 passed, 249 deselected**(44.35s), 경고 1(Starlette). 작업 트리에 T-34 미커밋 스크립트 포함. 이전 **pm 재실행 2026-12-03(T-31b)**: `tests/resolve tests/common` → **443 passed**(6.79s). 이전 **pm 재실행 2026-12-02 밤**: `.venv/Scripts/python -m pytest -q -m "not neo4j and not live" -p no:cacheprovider` → **705 passed, 248 deselected**(56.2s), 경고 1(Starlette TestClient 사용 중단, 테스트 한정). T-09a QA 재검증의 비Neo4j 수치(705)와 같음 |
 | 테스트(Neo4j) | QA 결과 근거(pm 미실행) | tests/query service 123 passed(T-14b), paths 71 passed(T-22), tests/api·eval 통과(T-25·T-27), tests/store·infra 74 passed·1 failed(T-09a) |
 | 알려진 실패 | **0** (T-34a done) | 직전 1건 `test_repo_hub_file_is_empty_list` → `test_repo_hub_file_is_well_formed`로 교체(T-34a). 이전 0(D-90 해소). 그 전: `tests/infra/test_neo4j_capabilities.py::test_mapping_ddl_runs_twice_and_matches`(`assert 15 == 10`) → T-09a integrator 몫(GPT 수정 중) |
 | F-00 / F-01 / F-02 | done | T-03·T-04 / T-07·T-08(+a·b) / T-11·T-12 |
 | F-03 지분 수집 | **done**(T-13·T-18·T-18a·T-18b·T-19) + 재작업 T-43(R-1·D-108 지표) 대기 | T-18b로 v0.2.3 완료 조건 잔여(지정 주주명·column_shift 목록) 충족 |
 | F-08 엔터티 해소 | **done**(T-20·T-20a·T-30·T-31·T-30a·T-31a·**T-31b**) | 해소기 **0.2.3**(D-95(b), 보정 5행): 98,912관계(48,669/50,243), 중복 0, 1건 교체. v022 시트 200행 영향 0. SC-03 판정은 T-32·T-33 |
-| F-09 GraphLoader | done(T-09·T-10·T-09a·**T-34**·**T-34a**) + 재작업 T-42(valid_to v0.1.3)·재적재 T-44 대기 | 실데이터 7687: Entity 57,450·Evidence 14,150·HOLDS_SHARES 98,907(rejected 5, D-105)·`:Hub` 49, 적재 103.7s, SC-01 100%, SC-02 FY2025 100%(D-106) |
+| F-09 GraphLoader | done(T-09·T-10·T-09a·T-34·T-34a·T-42·**T-44**·**T-34b**) | 실데이터 7687(T-44, D-123): Entity 57,450·Evidence 14,150·HOLDS_SHARES **98,912**(rejected 0)·valid_to 변경 80·평행 쌍 0·`:Hub` **58**(A 49 + B 9), 적재 ≤60.0s, SC-01 100%, SC-02 FY2025 100% |
 | F-11 GraphService | **done**(T-14·T-15·T-14b) | CR-11 출처 구분 키 반영 |
 | F-12 PathFinder | **done**(T-21·T-22) + 명세 보완 T-21a | SC-05 성능은 T-38 이월 |
 | F-22 REST API | **done**(T-24·T-25·**T-24a**, GPT 구현) | 8 엔드포인트, OpenAPI = 0.4절 모델 |
@@ -41,6 +41,7 @@
 
 ## 2. 완료·차단 작업
 
+- **2026-12-03(D-123~D-125)**: done **T-44**(QA 1차 PASS, valid_to 98,912 전수 재계산 불일치 0, 허브 58)·**T-34b**(pm 재실행 747 passed). 비밀값 검사 테스트 보정 기록(D-125, 문서는 짧은 SHA). T-36 review(GPT 재추출 대기). 반려 0, blocked 없음
 - **2026-12-03(D-119~D-121)**: done **T-42**(GPT QA PASS, 7688 72 passed)·**T-43**(GPT QA PASS, relation_id 98,912 유지). T-36 review(QA 보류: T-44 뒤). T-44 착수 가능. 반려 0, blocked 없음
 - **2026-12-03(D-118)**: done **T-17d**(문서만, pm diff·grep, 반려 0). T-42·T-43 review(GPT QA 대기). blocked 없음
 - **2026-12-03(D-110~D-116)**: done **T-35**(pm validate 48/48·CQ 26/26, 714 passed, 반려 0)·**T-17c**(diff·grep, 반려 0). 사후 기록 T-34a done(D-110, 11장 첫 누락)·T-36 CQ-09 as_of 예외(D-111). T-36 질문 2 답(D-112). 신설 **T-42·T-43·T-44·T-17d**(캔버스 확정). 허브 기준 B(D-116). blocked 없음
@@ -74,11 +75,11 @@
 | R9b | T-09a 반려 누적(1회) | T-34·T-29 지연 | GPT 수정 중. 2회째 FAIL이면 integrator(Claude)로 재배정 검토 |
 | R9 | 미커밋 변경 누적(점검 2 기준 수정 20 + 신규 12, 79c7776 이후 — T-14b·T-21 진행분 포함) | 작업 손실·추적 불가 | C1~C6 커밋 완료(a127b34~79c7776). 남은 것 C9→C10→C11→C7(6장). T-14b·T-21 파일 제외 |
 | R10 | T-18b 재생성이 T-30 입력 jsonl을 덮어쓸 위험 | T-30 결과 오염 | T-18b는 임시 경로 재생성 → md5 동일 확인 → report만 교체(D-85) |
-| R11 | T-34 관계 5건 거부(지분율 0~100 밖, DART 원문 오기) | 98,907/98,912, SC 영향 0(끝점 UNR) | D-109 (나) 채택 → T-43(F-03 None) → T-44 재적재로 98,912. 그 전까지 D-105 한계 유지 |
+| R11 | ~~T-34 관계 5건 거부~~ **해소(D-123: 98,912·rejected 0)**(지분율 0~100 밖, DART 원문 오기) | 98,907/98,912, SC 영향 0(끝점 UNR) | D-109 (나) 채택 → T-43(F-03 None) → T-44 재적재로 98,912. 그 전까지 D-105 한계 유지 |
 | R12 | ~~SC-02 FY2025 캔버스 정의 85.54% < 98%~~ | — | **해소(D-106)**: 분모 (b) 실제 투자 이름 행 제출 회사 → FY2025 2,318/2,318 = 100%. PRD 문구 수정 T-17c(planner) |
 | R15 | ~~비Neo4j 회귀에 알려진 실패 1~~ | — | **해소(T-34a done)**: 714 passed, 실패 0 |
 | R16 | 캔버스 11장(착수 전 검수) 미기입 — D-101 첫 누락(T-34a programmer) | 착수 시점 입력·git 상태 증거 부재, 동시 편집 충돌 탐지 실패 가능 | 이번은 pm 사후 기록. 다음 호출부터 오케스트레이터가 호출 지시에 "11장 기입 후 착수, 미기입 시 review 접수 안 함"을 명시. 2회째 누락이면 pm이 해당 작업 review를 반려 |
-| R13 | U-04 정정 동반 평행 관계 32쌍(FY2022 3사) + valid_to < disclosed_at 48건(SHACL v0.1.3 위반) | 과거 as_of 중복 엣지, F-10 내보내기 실패 | D-109 규칙 확정 → T-42 → T-44(평행 쌍 0·위반 0 확인). 기본 as_of CQ 결과는 불변 |
+| R13 | **해소(D-123: 평행 쌍 0·valid_to < disclosed_at 0)** ~~U-04 정정 동반 평행 관계 32쌍(FY2022 3사) + valid_to < disclosed_at 48건(SHACL v0.1.3 위반) | 과거 as_of 중복 엣지, F-10 내보내기 실패 | D-109 규칙 확정 → T-42 → T-44(평행 쌍 0·위반 0 확인). 기본 as_of CQ 결과는 불변 |
 | R17 | 7687 쓰기(T-44)와 T-36 GPT 읽기·T-33 재적재 순서 | 읽는 중 데이터 변경, 골든 재작업 2회 | D-115: T-44는 T-36 읽기 종료 뒤, T-37은 T-44 뒤 골든으로만. T-33이 relation_id를 바꾸면 reset 재적재 1회 더(불가피) |
 | R18 | 허브 기준 B(D-116)로 CQ-03/04/05 결과 변화 | T-36 골든 갱신 | T-44에서 정확히 6개일 때만 자동 반영, 다르면 pm 확정. T-36 갱신(9장 2항)에 포함 |
 | R14 | `scripts/neo4j.py`가 scripts/ 안 스크립트의 `import neo4j`를 가림 | T-36·T-39 스크립트 오동작 | M1 이름 유지, sys.path 우회 또는 scripts/ 밖 배치(D-105 7항), M2 이름 변경 후보 |
@@ -94,6 +95,13 @@
 - **3일차 첫 일**: 운영 규칙 변경안(우아한형제들 방식 3개, `docs/reports/daily/2026-12-02_plan.md` 3b절) 초안 승인.
 
 ## 5. 다음 액션 (우선순위 순)
+
+**2026-12-03 (D-123~D-125) 기준**
+0. 오케스트레이터: 커밋(commit-keycheck) — T-44 QA·채널 / T-34b / 비밀값 테스트·노트 / 허브 yaml / T-44 보고서·캔버스 / pm 문서·GPT 요청 글. `data/` 제외
+1. GPT **T-36** 기대값 1회 재추출·자체 점검(`docs/claude_gpt/2026-12-03_T-36_claude4.md`, 7687 읽기, 바뀐 골든 목록) → Claude qa-tester T-36 QA → pm done
+2. 사용자: CQ-05_2 0주 관계 정책 답(4장) / T-37 확인 주체 → T-37(사전 대조 `docs/reports/t37_precheck.md`)
+3. planner: PRD SC-02 문구(D-114) — 병렬 가능
+4. 사용자 → T-32 → programmer(opus) T-33(T-44 입력 기준)
 
 **2026-12-03 (D-122) 기준**
 0. 오케스트레이터: 커밋(commit-keycheck) — T-44 review 문서·채널 묶음, T-37 사전 대조 묶음, pm 문서 묶음. `data/` 제외
