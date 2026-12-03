@@ -98,6 +98,11 @@
 
 ## 5. 다음 액션 (우선순위 순)
 
+**2026-12-03 추가 작업(D-131) — T-38 분할, 작업 62개**
+0. 오케스트레이터: planner D-130(PRD v0.1.5 SC-02 문구) 작업 종료 확인 → pm diff·grep 판정(D-129 (3) 완료 조건). 그다음 커밋(commit-keycheck): planner 묶음 / pm 묶음(`docs/tasks.md`·`docs/decisions.md` D-131·`docs/status.md`·`docs/specs/T-38a.md`). 푸시 보류(D-128)
+1. **qa-tester(sonnet) T-38a — 지금 착수 가능**(의존 T-35·T-44 done): 캔버스 `docs/specs/T-38a.md`(확정, 11장 먼저). 7687 **단독 읽기** — 측정 시간 동안 다른 7687 작업(GPT 포함)·7688 테스트·적재 호출 금지. 약 1~1.5시간(추정), 60분 초과 시 중단 보고. 산출물 `eval/reports/sc05_sc06_{date}.md`·`docs/qa/T-38a.md` → pm 판정(SC-05 FAIL이면 원인 분류 보고로 개선 작업 행 신설 판단)
+2. 4일차: 사용자 **T-37** → pm **T-38b 캔버스** 작성(`--verified-receipts` 형식 포함) → qa-tester T-38b → 이하 D-129 순서(T-32 확인 → T-33 → T-39 → T-40 → T-41). T-33으로 7687이 바뀌면 T-38a·T-38b 재실행
+
 **2026-12-03 마감(D-126~D-129) — 4일차 순서** (인계 `docs/reports/daily/2026-12-04_handover_from_day3.md`)
 0. 오케스트레이터: 마감 커밋(commit-keycheck) — T-36 QA·done 묶음 / pm 마감 문서 묶음. `data/` 제외. 푸시 보류(D-128)
 1. **사용자 T-37**(첫 작업): `eval/cq_golden/t37_checklist.md` + `docs/reports/t37_precheck.md`, 판단 4건, `verified_by` 기입. 골든 오류 발견 시 GPT(T-36 소유)가 고치고 Claude 재확인
