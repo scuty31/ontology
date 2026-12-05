@@ -1,0 +1,2 @@
+2026-12-05T14:43:22.9739362+09:00 [evaluator Claude] T-40 7687 단독 읽기 시작 (KST). docker port 127.0.0.1:7687 확인, 열린 7687 알림 없음(T-39 GPT·integrator·qa, pm_verify 모두 종료 줄 있음). API 8010 기동 후 데모·추가 질의(GET만). 쓰기·reset·restart 0, DART 0, 7688 미사용.
+2026-12-05T14:52:40.8570134+09:00 [evaluator Claude] T-40 7687 단독 읽기 종료 (KST). API 8010 GET 87건(uvicorn 로그 기준, openapi·헤더 확인 포함 — 데모 1~6, 노출 5개 기업, 경로 5쌍, 검색 30여 건, 이상 입력 12건), 골든 하네스 미실행. API 8010 종료 확인(LISTEN 0, health 무응답). 쓰기·reset·restart 0, DART 0, 7688 미사용, .env 미열람.
