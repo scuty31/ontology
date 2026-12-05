@@ -5,6 +5,7 @@ Git Bash / PowerShell / cmd 공통 (프로젝트 루트에서):
     .venv/Scripts/python scripts/neo4j.py down [test|data|all]     중지 (컨테이너 제거, 데이터 볼륨은 유지. 기본 all)
     .venv/Scripts/python scripts/neo4j.py status                   컨테이너 상태·health·메모리 사용량
     .venv/Scripts/python scripts/neo4j.py reset-test               테스트 인스턴스 볼륨 삭제 후 재기동(빈 DB)
+    .venv/Scripts/python scripts/neo4j.py reset-data --yes         실데이터 7687 볼륨 초기화 후 재기동
     .venv/Scripts/python scripts/neo4j.py logs [test|data] [-n N]  최근 로그
 
 인스턴스(docker-compose.yml):
@@ -13,7 +14,7 @@ Git Bash / PowerShell / cmd 공통 (프로젝트 루트에서):
 
 data 비밀번호는 셸 환경변수 NEO4J_PASSWORD 또는 프로젝트 루트 .env의 NEO4J_PASSWORD 에서 온다
 (docker compose가 .env를 직접 읽는다). 이 스크립트는 값이 있는지·8자 이상인지만 확인하고 값을 출력하지 않는다.
-실데이터 볼륨 삭제 기능은 일부러 두지 않았다(실수 방지). 필요하면 docker volume rm kgraph_neo4j_data 를 직접 실행.
+reset-data는 지정된 실데이터 서비스의 컨테이너·포트·볼륨을 확인한다.
 """
 from __future__ import annotations
 
@@ -153,6 +154,25 @@ def cmd_logs(which: str, n: int) -> int:
     return 0
 
 
+def cmd_reset_data(timeout: int) -> int:
+    service = SERVICES["data"]
+    volume = "kgraph_neo4j_data"
+    container = "kgraph-neo4j"
+    state = _container_state(service) or {}
+    if state.get("Name") != container or not _data_password_ok()[0]:
+        print("[중단] 실데이터 컨테이너 또는 재기동 자격 설정을 확인하세요.")
+        return 2
+    port = _run(["docker", "port", container, "7687"], capture=True).stdout.strip()
+    mounts = _run(["docker", "inspect", container, "--format", "{{json .Mounts}}"], capture=True)
+    data_mounts = [m for m in json.loads(mounts.stdout) if m["Destination"] == "/data"]
+    if port != "127.0.0.1:7687" or len(data_mounts) != 1 or data_mounts[0].get("Name") != volume:
+        print("[중단] 실데이터 7687 포트 또는 /data 볼륨 불일치.")
+        return 2
+    _compose("rm", "--stop", "--force", service)
+    _run(["docker", "volume", "rm", volume])
+    return cmd_up("data", timeout)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="scripts/neo4j.py", description="kgraph Neo4j 인스턴스 관리")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -164,6 +184,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("status", help="상태·메모리")
     rt = sub.add_parser("reset-test", help="테스트 DB 볼륨 삭제 후 재기동")
     rt.add_argument("--timeout", type=int, default=180)
+    rd = sub.add_parser("reset-data", help="실데이터 7687 볼륨 초기화 후 재기동")
+    rd.add_argument("--yes", required=True, action="store_true")
+    rd.add_argument("--timeout", type=int, default=180)
     lg = sub.add_parser("logs", help="최근 로그")
     lg.add_argument("which", nargs="?", default="test", choices=["test", "data"])
     lg.add_argument("-n", type=int, default=50)
@@ -177,6 +200,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_status()
         if a.cmd == "reset-test":
             return cmd_reset_test(a.timeout)
+        if a.cmd == "reset-data":
+            return cmd_reset_data(a.timeout)
         return cmd_logs(a.which, a.n)
     except FileNotFoundError:
         print("[실패] docker 명령을 찾을 수 없습니다. Docker Desktop을 설치·실행하세요.", file=sys.stderr)
