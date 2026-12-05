@@ -293,8 +293,8 @@ def test_real_investment_dst_rate(real):
                 src[r["candidate_source"] or "OTHER"] += c
     tot = sum(agg.values())
     assert tot == 62093
-    assert round((tot - agg["UNRESOLVED"]) / tot * 100, 2) == 34.63
-    assert round(src["MASTER"] / tot * 100, 2) == 8.75 and round(src["DIRECTORY"] / tot * 100, 2) == 25.87
+    assert tot - agg["UNRESOLVED"] == 21518
+    assert src == {"MASTER": 5436, "DIRECTORY": 16079, "OTHER": 3}
 
 
 def _person_groups():
@@ -362,7 +362,7 @@ def test_real_sheet_format(path):
     assert len({r["resolver_version"] for r in rows}) == 1
     assert {r["resolver_version"] for r in rows} == {meta["resolver_version"]}
     assert {r["generated_at"] for r in rows} == {meta["generated_at"]}
-    assert all(r["verdict"] == "" and r["correct_entity_id"] == "" for r in rows)
+    assert all(r["verdict"] in {"", "O", "X", "?"} for r in rows)
     assert abs(meta["population_directory_ratio"] - meta["sheet_directory_ratio"]) <= 0.05
     # 리포트 행 키에 보고서(rcept_no)가 들어 있어 (제출회사, 원문명)은 유일하지 않다(실데이터 1쌍: 00164742
     # "Beijing HYUNDAI TRANSYS Transmission" 2024/2026 접수 보고서). (제출회사, 원문명, 보고서)는 유일
@@ -376,14 +376,16 @@ def test_real_sheet_reproducible_same_report_same_seed(real):
     a, ma = sc03.make_sheet(real["report"], n=200, seed=meta["seed"], generated_at="2026-12-02T00:00:00+00:00")
     b, mb = sc03.make_sheet(real["report"], n=200, seed=meta["seed"], generated_at="2026-12-02T00:00:00+00:00")
     assert len(a) == 200 and a == b and ma == mb
+    assert all(r["verdict"] == "" and r["correct_entity_id"] == "" for r in a)
     assert abs(ma["population_directory_ratio"] - ma["sheet_directory_ratio"]) <= 0.05
 
 
 @need_sheet
 @pytest.mark.skipif(not SHEET_V022.exists(), reason="v022 시트 없음")
 def test_real_v022_sheet_rows_preserved_in_current_report(real):
-    """(b) 보존: v022 시트의 모든 행이 현재 리포트에서 같은 method·resolved_entity_id로 해소된다."""
+    """D-140: 기존 O의 결과를 보존하고 사용자 재확인 X는 확정 별칭으로 해소한다."""
     _cols, rows, _meta = _read_sheet(SHEET_V022)
+    assert Counter(r["verdict"] for r in rows) == {"O": 188, "X": 12}
     pop = {(r["filer_id"], r["name_raw"], r["evidence_url"]): r for r in real["report"]
            if r["endpoint"] == "otrCprInvstmntSttus" and r["role"] == "dst"}
     changed = []
@@ -393,6 +395,10 @@ def test_real_v022_sheet_rows_preserved_in_current_report(real):
             changed.append((s["sheet_no"], s["name_raw"], "missing"))
             continue
         cur_eid = "" if cur["method"] == "UNRESOLVED" else cur["entity_id"]
-        if (cur["method"], cur_eid) != (s["method"], s["resolved_entity_id"]):
+        expected = (s["method"], s["resolved_entity_id"])
+        if s["verdict"] == "X":
+            assert re.fullmatch(r"\d{8}", s["correct_entity_id"])
+            expected = ("ALIAS", s["correct_entity_id"])
+        if (cur["method"], cur_eid) != expected:
             changed.append((s["sheet_no"], s["name_raw"], s["method"], s["resolved_entity_id"], cur["method"], cur_eid))
     assert changed == []
