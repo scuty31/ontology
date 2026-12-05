@@ -1,0 +1,631 @@
+{
+ "seed": 38,
+ "population_size": 2701,
+ "fixed_pair_ids": {
+  "삼성물산": [
+   {
+    "id": "00149655",
+    "nm": "삼성물산(주)"
+   }
+  ],
+  "삼성전자": [
+   {
+    "id": "00126380",
+    "nm": "삼성전자(주)"
+   }
+  ],
+  "카카오": [
+   {
+    "id": "00258801",
+    "nm": "(주)카카오"
+   }
+  ]
+ },
+ "reachable_attempts": 33,
+ "reachable_found": 24,
+ "prep_seconds": 47.2,
+ "exposure": [
+  {
+   "entity_id": "00101044",
+   "degree": 15,
+   "in_population": true,
+   "route": "1:fixed_golden"
+  },
+  {
+   "entity_id": "00107598",
+   "degree": 13,
+   "in_population": true,
+   "route": "1:fixed_golden"
+  },
+  {
+   "entity_id": "00100601",
+   "degree": 18,
+   "in_population": true,
+   "route": "1:fixed_golden"
+  },
+  {
+   "entity_id": "00126380",
+   "degree": 444,
+   "in_population": true,
+   "route": "2:worst_degree"
+  },
+  {
+   "entity_id": "00258801",
+   "degree": 340,
+   "in_population": true,
+   "route": "2:worst_degree"
+  },
+  {
+   "entity_id": "00760971",
+   "degree": 330,
+   "in_population": true,
+   "route": "2:worst_degree"
+  },
+  {
+   "entity_id": "00181712",
+   "degree": 329,
+   "in_population": true,
+   "route": "2:worst_degree"
+  },
+  {
+   "entity_id": "00120562",
+   "degree": 262,
+   "in_population": true,
+   "route": "2:worst_degree"
+  },
+  {
+   "entity_id": "00413046",
+   "degree": 243,
+   "in_population": true,
+   "route": "2:worst_degree"
+  },
+  {
+   "entity_id": "00152880",
+   "degree": 236,
+   "in_population": true,
+   "route": "2:worst_degree"
+  },
+  {
+   "entity_id": "00159023",
+   "degree": 215,
+   "in_population": true,
+   "route": "2:worst_degree"
+  },
+  {
+   "entity_id": "00500254",
+   "degree": 206,
+   "in_population": true,
+   "route": "2:worst_degree"
+  },
+  {
+   "entity_id": "00126256",
+   "degree": 198,
+   "in_population": true,
+   "route": "2:worst_degree"
+  },
+  {
+   "entity_id": "01817249",
+   "degree": 1,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00860332",
+   "degree": 32,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00876643",
+   "degree": 3,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00142661",
+   "degree": 44,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00128412",
+   "degree": 29,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00602279",
+   "degree": 26,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "01020524",
+   "degree": 10,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00616290",
+   "degree": 29,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00119007",
+   "degree": 14,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "01540903",
+   "degree": 2,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00185046",
+   "degree": 26,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "01461730",
+   "degree": 2,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00543204",
+   "degree": 31,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00522007",
+   "degree": 53,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00366517",
+   "degree": 22,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00525642",
+   "degree": 31,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "01639508",
+   "degree": 6,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00447575",
+   "degree": 16,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "01046391",
+   "degree": 16,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "01424261",
+   "degree": 1,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00756163",
+   "degree": 10,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00269241",
+   "degree": 23,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "01573284",
+   "degree": 27,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00136165",
+   "degree": 14,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "01218299",
+   "degree": 19,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "01095722",
+   "degree": 27,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00159731",
+   "degree": 13,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00918222",
+   "degree": 30,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "01215618",
+   "degree": 9,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00341314",
+   "degree": 10,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00105952",
+   "degree": 128,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00629212",
+   "degree": 18,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00614593",
+   "degree": 29,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "01251595",
+   "degree": 9,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "01579020",
+   "degree": 20,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "01140837",
+   "degree": 19,
+   "in_population": true,
+   "route": "3:random"
+  },
+  {
+   "entity_id": "00111838",
+   "degree": 47,
+   "in_population": true,
+   "route": "3:random"
+  }
+ ],
+ "pairs": [
+  {
+   "src": "00126380",
+   "dst": "00149655",
+   "route": "1:fixed_T35",
+   "note": "삼성전자-삼성물산"
+  },
+  {
+   "src": "00258801",
+   "dst": "00126380",
+   "route": "1:fixed_T35",
+   "note": "카카오-삼성전자"
+  },
+  {
+   "src": "01042775",
+   "dst": "00126937",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "00347716",
+   "dst": "00124805",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "00153524",
+   "dst": "00153126",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "00136402",
+   "dst": "00104856",
+   "route": "2:reachable",
+   "note": "hop <=2"
+  },
+  {
+   "src": "00665676",
+   "dst": "00545929",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "00203582",
+   "dst": "00216498",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "00974927",
+   "dst": "00379229",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "01082348",
+   "dst": "00154718",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "01780608",
+   "dst": "00136721",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "00877819",
+   "dst": "00156895",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "00306162",
+   "dst": "01563667",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "01357765",
+   "dst": "00156956",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "00439965",
+   "dst": "00110893",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "00161125",
+   "dst": "01015160",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "00306454",
+   "dst": "00390365",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "00128111",
+   "dst": "00102858",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "00116301",
+   "dst": "00155212",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "00616290",
+   "dst": "00323868",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "00924931",
+   "dst": "01782183",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "01954832",
+   "dst": "00131054",
+   "route": "2:reachable",
+   "note": "hop <=2"
+  },
+  {
+   "src": "00171636",
+   "dst": "00547583",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "01423916",
+   "dst": "00114808",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "01261893",
+   "dst": "00364847",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "00103644",
+   "dst": "00136165",
+   "route": "2:reachable",
+   "note": "hop 3-4"
+  },
+  {
+   "src": "00397191",
+   "dst": "01023822",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "00144252",
+   "dst": "00335076",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "00663289",
+   "dst": "00158219",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "01365825",
+   "dst": "00356389",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "01851650",
+   "dst": "00549891",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "00939687",
+   "dst": "01319808",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "01168383",
+   "dst": "00117708",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "01335930",
+   "dst": "01179866",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "01305869",
+   "dst": "00624509",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "00231707",
+   "dst": "01934935",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "00161976",
+   "dst": "00475985",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "00111704",
+   "dst": "01350869",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "00357935",
+   "dst": "00179489",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "01199189",
+   "dst": "01146220",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "00220622",
+   "dst": "00220613",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "01091054",
+   "dst": "00101628",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "01310773",
+   "dst": "00527002",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "00109718",
+   "dst": "01267170",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "01423916",
+   "dst": "00349732",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "00127802",
+   "dst": "01026616",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "00550994",
+   "dst": "01515864",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "01214743",
+   "dst": "00149646",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "00809429",
+   "dst": "00797364",
+   "route": "3:random",
+   "note": ""
+  },
+  {
+   "src": "01137383",
+   "dst": "00305668",
+   "route": "3:random",
+   "note": ""
+  }
+ ]
+}
