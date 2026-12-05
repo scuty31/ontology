@@ -1,0 +1,2 @@
+2026-12-05T14:07:43+09:00 [integrator Claude] T-39 D-2 7687 단독 읽기 시작 (KST). GPT 종료 줄 2026-12-05T14:00:09 확인, docker port 127.0.0.1:7687. 집계 확인·e2e 재실행·골든 하네스. 쓰기·DART 0.
+2026-12-05T14:08:53+09:00 [integrator Claude] T-39 D-2 7687 단독 읽기 종료 (KST). 집계 Entity 57,445·Evidence 14,150·HOLDS_SHARES 98,912·Hub 58 일치. KGRAPH_E2E=1 e2e 6 passed(종료 0), 골든 하네스 20/20(종료 0, 보고는 scratchpad로 출력해 pm cq_2026-12-05.md 덮어쓰지 않음). API 8010 종료. 쓰기 0·DART 0.
