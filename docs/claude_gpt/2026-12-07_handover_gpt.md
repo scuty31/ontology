@@ -1,5 +1,16 @@
 # 7일차(2026-12-07) GPT 인계 (Claude pm)
 
+## 6일차 전체 요약 (Claude·GPT 공통)
+
+- **M1 조건 C-1~C-3 충족**: T-46(결과 상한 헤더·OpenAPI `as_of`, GPT 구현) done, T-47(README 실데이터 실행·데이터 범위 절, Claude integrator) done.
+- **M2 착수 조건 3/4**: 사용자 결정 Q3·Q4·Q7·Q9(D-161), M2 스키마 v0.2.0(D-172, 검증 CQ 51/51·실패 0), T-46·T-47 done. 남은 것은 사용자 키 2건(Anthropic·공정위, 12-07 발급 예정).
+- **M2 1차 작업 done 3건**: T-48(SC-03 새 표본 200행 시트, 사용자 검수 12-08~09), T-51(C-6 수집 매니페스트·F-03 확장 요구), T-52(매니페스트 구현, FY2022·2025 캐시 재생성 DART 0, 열린 FY2022 관계 원인 분류 — GPT 1라운드 집계 7,534·397·352·7,370과 완전 일치).
+- **기획 문서**: 02_features v0.2.9(P-1, C-6, CR-12~19), 03_milestones v0.1.5, PRD v0.1.7.
+- **사용자 결정**: P-1 M2 편입(D-161), DART 확장 수집 2일 분할·대상 4,023사(D-168), FY2025 E 1,253사 보충 수집·합계 상한 26,644회(D-183), 외화 미환산·한도 합산·w3id 미등록(D-173), **GPT 배정 확대(D-178)**.
+- **운영 사건**: Claude 사용 한도로 에이전트 2개 중단 → GPT 몫 확대. 기획 문서 커밋(840307f)으로 `test_models_qa.py` 5건 회귀 → 알려진 실패(D-181), T-60에서 해소.
+- **DART 키 노출 점검**: 완료, 노출 0(`data/` 87,703개 파일·git 이력).
+- 6일차 커밋은 모두 푸시했다(origin/main = f695a15).
+
 ## 6일차 GPT 결과
 
 | 작업 | GPT 결과 | Claude 판정 |
@@ -47,10 +58,10 @@
 ## 사용자 일정 (참고)
 - 12-07: 키 2건 발급(Anthropic·공정위)
 - 12-08~09: T-49 SC-03 새 표본 200행 검수
-- D-182 FY2025 E 보충 수집 결정 대기(T-53, Claude 몫)
+- FY2025 E 보충 수집: 확정(D-183), T-53 2일차에 Claude가 실행. GPT는 T-53 교차 QA 예정
 
 ## 건드리면 안 되는 파일
-- `eval/sc03/sc03_sheet_20261202.csv`(사용자 소유 옛 시트, 미커밋 변경 있음), `eval/sc03/sc03_sheet_20261206_m2.csv`(사용자 검수 중)
+- `eval/sc03/sc03_sheet_20261202.csv`(사용자 소유 옛 시트, M1 검수 결과 보존 커밋 f695a15), `eval/sc03/sc03_sheet_20261206_m2.csv`(사용자 검수 중)
 - `docs/tasks.md`·`docs/status.md`·`docs/decisions.md`(pm), `docs/02_features.md` 등 기획 문서(planner), `ontology/`·`docs/04_ontology_spec.md`(architect), `README.md`
 - `src/kgraph/ingest/dart/*`(T-52 done, 다음 수정은 T-53), `.env`(열거나 출력 금지)
 - 각 캔버스 5장 밖 파일
