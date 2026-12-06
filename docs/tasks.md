@@ -1,7 +1,7 @@
 # 작업 보드 (tasks)
 
 - 작성: pm, 2026-12-01 / 기준 문서: `docs/02_features.md` v0.2, `docs/03_milestones.md` v0.1.1, `docs/04_ontology_spec.md`·`ontology/` v0.1.0
-- 현재 마일스톤: **M1** (최소 그래프 + 경로 탐색, LLM·UI 없음)
+- 현재 마일스톤: **M1** (최소 그래프 + 경로 탐색, LLM·UI 없음) — 조건부 Go 확정(D-154). M2 1차 분해(키 없는 작업 T-48~T-58)는 2M2절(D-163·D-164)
 - 상태 값: `todo` / `doing` / `review` / `done` / `blocked`. `done`은 pm만 지정한다(CLAUDE.md).
 - 담당 `사용자`인 행은 사람이 해야 하는 작업이다. 에이전트가 대신하지 않는다.
 
@@ -120,6 +120,42 @@
 | T-39 | M1 | **M1 E2E·DoD 증거 수집**: `tests/e2e/`에 데모 시나리오 1~6(curl/OpenAPI) 실데이터 실행, DoD 체크리스트 항목별 증거(SC-01~06, 전 기능 QA PASS, 새 환경 기동, 키 grep) 정리 | integrator (+GPT 데모) | opus | done | T-29, T-33, T-38a, T-38b | `tests/e2e/*`, E2E 결과 | 데모 5번에 valid_to 한계(03_milestones) 설명 포함. D-133: 고차수 입력(삼성전자 등) 노출 3~4초·4홉 최대 약 9초를 M1 알려진 한계로 DoD 증거에 적음 캔버스: docs/specs/T-39.md (D-147, GPT 데모 → integrator 증거표) **integrator 2026-12-05: review** — DoD 9항목 증거표 [t39_report](reports/t39_report.md): 대조상 9항목 충족(SC-03은 같은 표본 재측정 한계, 키 grep 형식 패턴은 테스트 가짜 값 8줄·값 대조 0/0/0 → pm 확인). 재실행: 7687 집계 일치, E2E 6 passed, 골든 20/20, 비DB 752 passed·6 skipped. README 충돌 표식 4줄 삭제. 데모 3·5 단건 2.6~2.7초 관찰은 pm 판정 pm 2026-12-05(D-148·D-149): done |
 | T-40 | M1 | M1 독립 평가 | evaluator | opus | done | T-39 | `docs/eval/eval_M1.md` | D-133: SC-05 고차수 지연을 평가 관찰 항목으로 pm 2026-12-05: 평가서 완료(bf1ef07, 조건부 Go·C-1~C-5), GPT 교차 검토 요청 docs/claude_gpt/2026-12-05_T-40_claude.md pm 2026-12-05(D-150): done — GPT 1라운드 권고 동의, 사실 보정 2건 pm 판정 |
 | T-41 | M1 | M1 Go / 조건부 Go / No-Go 판정 | pm | opus | done | T-40 | `docs/status.md`, `docs/decisions.md` | pm 2026-12-05(D-151): **조건부 Go(잠정)**, 조건 C-1~C-6. 사용자 확인 D-152 (a)~(f) 후 확정·done pm 2026-12-05(D-153·D-154): done — 조건부 Go 확정 |
+
+### 2a. M1 조건 C-1~C-3 (M2 착수 전, D-154·D-156)
+
+C-1~C-3은 파일 기준으로 두 작업에 나눈다(D-156). T-46과 T-47은 소유 파일이 겹치지 않아 **병렬**로 진행한다. 다만 T-47 done 판정은 T-46 done 뒤에 한다. 조건 충족 대응: C-1 = T-46 done, C-2 = T-47 done, C-3 = T-46 done + T-47 done.
+
+| 작업ID | 기능ID | 작업 내용 | 담당 에이전트 | 모델 권장 | 상태 | 의존 | 산출물 | 비고 |
+|---|---|---|---|---|---|---|---|---|
+| T-46 | F-12, F-22 | **C-1 결과 상한 구별(최소안) + C-3 OpenAPI `as_of` 설명** — `last_query_info.result_limited`, 헤더 `X-KGraph-Result-Limited`·`X-KGraph-Result-Limit`, OpenAPI 상한·정렬·`as_of` 데이터 범위 설명, 단위 테스트·`KGRAPH_E2E=1` e2e | GPT(programmer 대행, D-86) → QA qa-tester | GPT(대체 시 sonnet) | todo | - | `src/kgraph/query/paths.py`, `src/kgraph/api/main.py`, 새 테스트 3개, `docs/reports/t46_report.md` | [캔버스](specs/T-46.md) · 요청 `docs/claude_gpt/2026-12-06_T-46_claude.md` |
+| T-47 | F-32 | **C-2 README 실데이터 실행 절 + C-3 README 데이터 범위·시점 절** | integrator → QA qa-tester(작성자와 다른 새 세션이 데모 3 재현) | opus | todo | - (done은 T-46 done 뒤) | `README.md`, `docs/reports/t47_report.md` | [캔버스](specs/T-47.md) |
+
+---
+
+## 2M2. 작업 표 (M2 1차 분해 — 키 없는 작업, D-163·D-164)
+
+- 키(Anthropic·공정위)는 2026-12-07 발급 예정(D-163). 이 표는 **키가 필요 없는 작업**만 담는다. 키 의존 작업은 아래 "다음 분해"에 둔다.
+- **M2 착수 조건 전 선행 착수 규칙(D-163)**: ① 키 불필요 ② 소유 파일이 T-46·T-47과 겹치지 않고 C-1~C-3 산출물(API 헤더·README)에 의존하지 않음 ③ architect M2 스키마에 의존하지 않음 — 셋 다 만족하면 M2 착수 조건(T-46·T-47 done, M2 스키마) 충족 전에도 착수한다. DART 호출·7687 쓰기가 있으면 추가로 사용자 확인 뒤.
+- 자원 열: DART = 호출 여부(실행 전 사용자 확인 D-166), 7687/7688/8010 = 공유 자원(알림 `docs/claude_gpt/`). 스키마 열: 의존 = architect M2 스키마(CQ-10~17·매핑) 확정 뒤.
+
+| 작업ID | 기능ID | 작업 내용 | 담당 에이전트 | 모델 권장 | 상태 | 의존 | 자원 | 스키마 | 산출물 | 비고 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| T-48 | F-08 (C-4) | **SC-03 새 표본 200건 시트**: `sc03 make --exclude-sheet`(이전 표본 키·name_clean 제외), 해소기 0.2.3 고정, 시드 20261206 | programmer (Claude, D-86 F-08) → QA qa-tester | sonnet | todo | - | 없음(DART 0·Neo4j 0) | 무관 | `src/kgraph/resolve/sc03.py`, `tests/resolve/test_sc03_exclude.py`, `eval/sc03/sc03_sheet_20261206_m2.*`, `docs/reports/t48_report.md` | **오늘 착수 가능** · [캔버스](specs/T-48.md) |
+| T-49 | F-08 (C-4) | **SC-03 새 표본 검수**(O/X/?, 약 3~4시간) | **사용자** | - | todo | T-48 done | 없음 | 무관 | 검수 완료 시트 | 일정 사용자 확인(D-166 (2)), M2 첫 주(D-153 (d)) |
+| T-50 | F-08 (C-4) | 채점(`sc03 score`, 보정 전 수치 = 공식값, Wilson 하한), 95% 미만이면 오류 유형·보정 계획(보정은 별도 작업) | programmer → pm 판정 | sonnet | todo | T-49 | 없음 | 무관 | `docs/reports/t50_report.md` | 해소기 고정은 이 작업 끝까지(D-164 (2)) |
+| T-51 | F-03 (C-6) | **F-03 M2 확장 요구**: 수집 매니페스트(C-6)·FY2021/2023/2024 대상 집합·분할 실행·C-5 연결을 `02_features` F-03에 | planner | opus | done | - | 없음 | 무관(R5) | `docs/02_features.md` v0.2.8, `docs/reports/t51_report.md` | [캔버스](specs/T-51.md) · pm 2026-12-06(D-169): done |
+| T-52 | F-03 (C-6) | 매니페스트 구현 + FY2022·FY2025 캐시 재생성(DART 0) + 열린 FY2022 관계 원인 분류 리포트 | programmer (Claude) → QA qa-tester | sonnet | todo | T-51 done | DART 0·Neo4j 0 | 무관 | `manifest.py`(새)·`ownership.py`·`client.py`(정보 노출만)·`tests/ingest/` 새 파일·`data/work/t52_regen/`·`data/normalized/manifests/`·`docs/reports/t52_report.md` | **착수 가능** · [캔버스](specs/T-52.md)(D-170) |
+| T-53 | F-03 | **확장 수집 FY2021·FY2023·FY2024**(약 1.7만~2.4만 회, 2일 분할) | programmer (Claude, T-18 선례) | sonnet | todo | T-52 done, **사용자 DART 승인 완료**(D-168 (1): T-52 done 다음 날부터, 상한 24,138·일 18,000) | **DART** | 무관 | `data/normalized/raw_relations/ownership_{2021,2023,2024}.jsonl` + 매니페스트 | 실행 전 사용자 확인 필수 |
+| T-54 | F-08·F-09 | 확장 연도 해소(0.2.3) + 7687 재적재 + **C-5** e2e 기대값 관계식 전환 | integrator → QA qa-tester | opus | todo | T-53, T-50, M2 스키마(매핑 DDL) | 7687 쓰기·8010 | **의존** | 재적재 보고 | 스키마 대기. M2 첫 재적재(C-5 완료 조건) |
+| T-55 | F-12·F-22 (P-1) | **P-1** `/exposure` `sides`·`min_share_ratio`·`limit`·`offset`, `/paths` `limit`·`offset`, `X-KGraph-Result-Total`, CORS `Access-Control-Expose-Headers: X-KGraph-*` | GPT(programmer 대행, D-86) / 대체 programmer → QA qa-tester | GPT(대체 시 sonnet) | todo | **T-46 done**(같은 파일) | 7688(테스트)·8010(e2e) | 무관 | `paths.py`·`main.py`·테스트 | 세부 결정 D-165. 캔버스는 T-46 done 뒤 |
+| T-56 | F-04 | 재무 주요계정 FY2021~최신(`fnlttMultiAcnt` 우선) | programmer (Claude) → QA | sonnet | todo | M2 스키마(FinancialFact ID CR-09·U-03), 사용자 DART 승인 | **DART**(소량, 미측정) | **의존** | `financials.py`, `config/account_map.yaml` | 스키마 대기 |
+| T-57 | F-23 | UI 골격·검색·상세(React+TS+Vite, OpenAPI 타입 생성) | programmer (캔버스 때 GPT/Claude 확정) → QA | sonnet | todo | **T-46 done**(D-151 C-1: UI 소비 전), T-55(헤더·CORS) 진행과 병렬 가능 | 8010(로컬) | 무관(골격) | `web/` | Node v26.6.0·npm 11.18.0 확인(pm). 재무 3개년 칸은 T-56 뒤 |
+| T-58 | F-24 | UI 그래프 뷰·근거 패널(Cytoscape.js) | programmer → QA | sonnet | todo | T-57, M2 스키마(관계 유형·method 시각 규칙) | 8010 | **의존** | `web/` | 스키마 대기 |
+
+**다음 분해(키·스키마 대기, 작업ID 미부여)** — 키 발급(12-07) 확인과 architect `docs/reports/06_m2_schema_report.md` 뒤 pm 2차 분해:
+- 키 의존: F-07 기업집단 계열(공정위 키, 첫 단계 법인등록번호 유무 확인, D-161 (3)), F-15 LLM 추출(Anthropic 키, 예산 $300), F-16 후처리(F-15 뒤), F-29 정답셋·평가(GPT 초안 + 사용자 50문서 검수, 문서는 F-05 뒤), F-00 M2 설정(공정위 키 필드, F-07 캔버스에서 이름 확정).
+- 간접 키 의존: F-05 원문 수집·섹션 파서·F-14 섹션 선별 — 유니버스(대규모기업집단 소속)가 F-07 데이터로 정해짐(D-161 (2)).
+- 스키마 대기: F-10 RDF 내보내기 + SHACL(Should), M2 CQ-10~17 골든(F-28).
 
 ---
 
