@@ -53,7 +53,7 @@
 ## 알아 둘 사실
 - 비DB 고정 명령: `.venv/Scripts/python -m pytest -q -m "not neo4j and not live" -p no:cacheprovider`(D-82).
   - 기준선 **806 passed·9 skipped·5 failed**. 5 failed는 알려진 실패 D-181로, `test_models_qa.py`의 `test_doc_declares_expected_classes`·`test_fields_match_doc[Entity|Evidence|FinancialFact|ExtractionActivity]`다.
-  - 6일차 마감 재실행 결과: **TEST_RESULT**
+  - 6일차 마감 재실행 결과: **806 passed·9 skipped·5 failed(알려진 실패 D-181 5건뿐, 249 deselected, 154.93s, pm 마감 재실행)**
 - Neo4j 알려진 실패 1건: `tests/infra/test_neo4j_capabilities.py::test_mapping_ddl_runs_twice_and_matches`(D-174 ①, T-59에서 해소).
 - 데이터 버전:
   - 7687: Entity 57,445·Evidence 14,150·HOLDS_SHARES 98,912·Hub 58, 해소기 0.2.3(별칭 1368ddae)
