@@ -1,6 +1,6 @@
 # 02. 기능 목록 (Features)
 
-- 문서 버전: **v0.2.5** (2026-12-03, planner — v0.2: 온톨로지 v0.1.0 변경 요청 CR-01~CR-09 반영 / v0.2.1: F-00 구현(T-03) 중 인터페이스 확인 요청 반영 / v0.2.2: 온톨로지 v0.1.1(T-17, D-66~D-71, CR-10) 반영 / v0.2.3: 온톨로지 v0.1.2(T-17 추가, D-75~D-80, CR-11) 반영(T-17b) / v0.2.4: F-12·F-22 명세 보완(T-21a, D-92~D-94) / v0.2.5: 스키마 v0.1.3(D-109)·F-03 지표(D-108) 반영(T-17d). 변경 내역은 아래 "변경 이력")
+- 문서 버전: **v0.2.8** (2026-12-06, planner — v0.2.8: F-03 M2 확장(C-6 수집 매니페스트·FY2021/2023/2024, T-51) / v0.2.7: D-161 반영 — F-12·F-22 M2(P-1) 확장 소절, F-00 M2 환경 설정(공정위·Anthropic 키, 예산 $300), F-07 출처, F-15 모델·상한 / v0.2.6: M1 조건 C-1 결과 상한 구별(F-12 내부 키·F-22 헤더, D-157) / v0.2: 온톨로지 v0.1.0 변경 요청 CR-01~CR-09 반영 / v0.2.1: F-00 구현(T-03) 중 인터페이스 확인 요청 반영 / v0.2.2: 온톨로지 v0.1.1(T-17, D-66~D-71, CR-10) 반영 / v0.2.3: 온톨로지 v0.1.2(T-17 추가, D-75~D-80, CR-11) 반영(T-17b) / v0.2.4: F-12·F-22 명세 보완(T-21a, D-92~D-94) / v0.2.5: 스키마 v0.1.3(D-109)·F-03 지표(D-108) 반영(T-17d). 변경 내역은 아래 "변경 이력")
 - 참조: `docs/01_prd.md` (시나리오, 성공 기준 SC-xx, Competency Questions CQ-xx), `docs/04_ontology_spec.md`(온톨로지 명세), `ontology/neo4j_mapping.md`(저장 매핑 — F-09/F-10/F-11/F-12 구현 기준)
 - 기술 스택은 **[제안]** 상태다(PRD Q1~Q3). 아래 시그니처는 제안 스택(Python 3.11 + FastAPI + Neo4j + React/TS)을 전제로 작성했으며, 스택이 바뀌면 planner가 이 문서를 개정한다.
 - 관계 유형 코드(`HOLDS_SHARES` 등)는 **기능 간 교환용 논리 코드**다. 온톨로지 클래스/프로퍼티 IRI와의 매핑은 ontology-architect가 `docs/04_ontology_spec.md`에서 정의하며, 프로그래머는 그 매핑을 따른다.
@@ -38,6 +38,9 @@
 | v0.2.3 | 2026-12-02 | 온톨로지 v0.1.2 반영(T-17b, D-84): share_class는 타법인출자 행도 피출자명에 종류 표기가 있으면 채움(CR-01 좁힘, D-75) / 스냅샷 키에 출처 구분 `holder_role IS NOT NULL`(CR-11) / UNR·PER ID의 이름 인자 = F-08 정리명, 한 보고서 안 동명이인 개인 분리키(D-77·D-78, ID 공식 불변) / F-08 corpCode 이름표 후보(EXACT·ALIAS만, FUZZY는 master만)·`entities/dart_directory.jsonl`·`Resolution.candidate_source`·SC-03 주 수치(D-76), 합산 보완 2건(D-79) / F-09 입력 파일·coverage 이름표 줄 / F-03 전처리(ditto·column_shift·LARGEST fallback)·`largest_inferred_reports`(D-80). F-00 코드 변경 없음 | 0.4 `Entity.entity_id`·`Relation.props` 주석, 0.5, F-03, F-08, F-09, F-11, F-12, PRD SC-03 |
 | v0.2.4 | 2026-12-02 | T-21a(D-92~D-94): F-12 인터페이스 추가 4건 명시(`exclude_persons`, 생성자 `hub_ids`/`hub_file`, `last_query_info`, 대표 엣지 props `alt_relation_ids`/`alt_evidence_ids`) — 현 구현 그대로, 호환 / side = 최소 홉 경로 기준 명문화 / `rel_types=None` = 전 유형, 평행 시 confidence 최대가 대표(현 구현 유지, M2 재검토 — 사용자 확인 필요) / F-22 `/paths`·`/exposure` 응답 헤더 `X-KGraph-Truncated`·`X-KGraph-Rows`(본문 모델 불변), rel_types 기본 정책 OpenAPI 문서화. 0.4 모델·F-12 코드 변경 없음 | F-12, F-22 |
 | v0.2.5 | 2026-12-03 | T-17d(D-108·D-109, 스키마 v0.1.3): U-04 해소 표시(같은 기준일 더 늦은 접수본도 다음 보고서, 정정 판별 불필요, 기간 밖 disclosed_at 유지 — 매핑 6.1) / valid_to 설명을 매핑 6장 v0.1.3 참조로 갱신(다음 보고서 = (basis_date, rcept_no) 순서 바로 다음, `valid_to = max(N.rcept_dt, disclosed_at)`) / F-03 완료 조건 2개: R-1 범위 밖 지분율 None + `ratio_out_of_range_rows`, D-108 `corps_with_actual_investment_rows`(SC-02 분모)·기존 `corps_with_investment_rows` 의미 명시(구현 T-43). 0.4 모델 변경 없음 | 0.5, F-03, F-09, 3장 |
+| v0.2.6 | 2026-12-06 | M1 조건 C-1(D-151·D-153 (a)·D-157, 구현 T-46): F-12 `last_query_info` 키 2개 추가 — `result_limited`(자르기 전 후보 수 > limit), `result_candidates`(내부 진단, API 비노출). F-22 `/paths`·`/exposure` 정상 응답 헤더 2개 추가 — `X-KGraph-Result-Limited`·`X-KGraph-Result-Limit`, 반환 상한(노출 100·경로 10)·정렬 순서 OpenAPI 설명, `X-KGraph-Truncated` 설명 명확화(값 불변). 본문 모델·기존 헤더 값·API 쿼리 인자 불변(호환). 정확 전체 건수(L1 `X-KGraph-Result-Total`·L2)와 M2 P-1(정렬·필터·limit/offset)은 넣지 않음(P-1 M2 편입은 사용자 결정 대기, D-155) | F-12, F-22 |
+| v0.2.7 | 2026-12-06 | 사용자 결정 D-161 반영. (1) P-1 M2 편입(범위 변경 승인): F-12·F-22에 **"M2(P-1) 확장 — T-46(C-1) 범위 아님"** 소절 신설 — `/exposure` `sides`·`min_share_ratio`·`limit`·`offset`, `/paths` `limit`·`offset`, L1 후보 수 헤더 `X-KGraph-Result-Total`(Truncated=true면 하한), 인자 생략 시 M1과 같음(회귀 완료 조건), Python 집계 단계 필터(Cypher 불변), 봉투 전환 없음, L2 범위 밖. 미결 2건(`min_share_ratio>0`에서 지분율 None·"-" 처리, 경로 전체/대표 엣지 필터 단위)은 M2 작업 분해 때 결정. v0.2.6 C-1 문구와 위 v0.2.6 행의 "사용자 결정 대기"는 T-46 구현 기준이라 고치지 않음(P-1 소절이 대체). (2) F-00 M2 환경 설정 확장: 공정위 키 필드(이름은 F-07 캔버스에서 확정)·Anthropic 키(기존 필드, 현재 미설정)·LLM 예산 상한 M2 전체 $300. (3) F-07 출처 결정(Q7 (a), data.go.kr 3개 API, 캔버스 첫 단계 법인등록번호 확인, 전환 조건). (4) F-15 모델 비교 방식(Q3 (a))·유니버스(Q4 (b))·상한 $300 | F-00, F-07, F-12, F-15, F-22 |
+| v0.2.8 | 2026-12-06 | T-51(M1 조건 C-6 + M2 F-03 확장, D-151·D-153 (b)·D-164·D-166): F-03에 **"M2 확장 — C-6 수집 매니페스트·FY2021/2023/2024 확장 수집"** 소절 신설 — 매니페스트 단위 (corp_code, endpoint, bsns_year, reprt_code) 1행·상태 5종(OK·EMPTY·NOT_TARGET·SKIPPED·FAILED)·행 필드·경로 제안, FY2022·FY2025 캐시 재생성(DART 0)과 열린 FY2022 관계 원인 분류 리포트(GPT 집계 D-150 (2)와 대조), FY2021·2023·2024 대상 집합 = 종목코드 보유 전체(4,023사, 상한 연 8,046회), `--daily-cap`(기본 18,000)·재개·`dart_usage.json` 전후 기록·실행 전 사용자 확인, T-54 완료 조건에 C-5. 스키마·`valid_to` 규칙 불변(architect 판단 불필요). 1장 요약표 F-03 행 표기 | 1장 F-03 행, F-03 |
 
 ---
 
@@ -296,7 +299,7 @@ class ImpactResult(BaseModel):
 | F-00 | 공통 데이터 계약·설정·테스트 픽스처 | 공통 | M1 | Must | - | 중 (programmer) |
 | F-01 | DART API 클라이언트 | 수집 | M1 | Must | F-00 | 중 |
 | F-02 | 기업 마스터 수집 | 수집 | M1 | Must | F-01 | 하 |
-| F-03 | 지분 데이터 수집(타법인출자·최대주주) | 수집 | M1 | Must | F-01, F-02 | 중 |
+| F-03 | 지분 데이터 수집(타법인출자·최대주주) [v0.2.8: M2 확장 = 수집 매니페스트(C-6)·FY2021/2023/2024] | 수집 | M1 (M2 확장) | Must | F-01, F-02 | 중 |
 | F-04 | 재무 주요계정 수집 | 수집 | M2 | Must | F-01 | 하 |
 | F-05 | 공시 원문 수집·섹션 파서 | 수집 | M2 | Must | F-01 | 상 (opus) |
 | F-06 | 주요사항보고서 이벤트 수집 | 수집 | M3 | Must | F-01 | 하 |
@@ -387,6 +390,11 @@ class ImpactResult(BaseModel):
   - [v0.2.1, D-49] **픽스처 ID는 해시 규칙 예외**: 픽스처의 `relation_id`·`evidence_id`는 `ids.make_*` 해시가 아니라 examples.ttl의 값을 그대로 쓴다(CQ 기대 결과 재사용 목적). 단 픽스처 내 중복 0건·참조 무결성(관계의 evidence_ids가 evidence.jsonl에 존재)은 지킨다. 어떤 기능 코드도 "ID가 해시 형식"이라고 가정해 파싱·재계산하면 안 되며, `ids.py` 단위 테스트의 기대값으로 픽스처 ID를 쓰지 않는다.
   - examples.ttl에 없는 M2 RelType(GUARANTEES 등)·Event·FinancialFact는 가상명으로 추가 작성(examples.ttl M2 골격 예시 참고).
   - `.env.example`: 변수 이름만, 값 없음.
+  - [v0.2.7, M2, D-161 (1)(2)(3)] **M2 환경 설정 확장**(M1 코드는 바꾸지 않는다. 각 M2 기능 캔버스에서 F-00 변경으로 함께 처리):
+    - **공정위 기업집단포털 키**: `Settings`에 `SecretStr | None = None` 필드 1개 추가(F-07 전용). **필드·환경변수 이름은 F-07 캔버스에서 확정**한다(제안 `DATA_GO_KR_API_KEY`). F-07은 생성 시점에 `require(<그 필드>)`로 검사한다. `.env.example`에 이름만 추가, `repr`/로그 비노출 테스트 대상에 포함. 키 검사 패턴(`commit-keycheck`) 추가는 오케스트레이터 몫.
+    - **Anthropic 키**: 기존 `anthropic_api_key`(env `ANTHROPIC_API_KEY`)를 그대로 쓴다. 현재 미설정 — 사용자가 발급해 `.env`에 직접 넣는다(에이전트는 값을 보지 않음). F-15·F-18은 생성 시점 `require("anthropic_api_key")`(기존 규칙).
+    - **LLM 예산 상한**: M2 전체 **$300**(D-161 (2)). 실행별 상한은 F-15 `--budget-usd`, 누적 상한·50% 알림 기준을 어디에 둘지(설정 필드 또는 비용 리포트 누적값)는 F-15 캔버스에서 정한다. 사용자는 Anthropic Console 월 지출 한도를 같은 금액으로 설정한다(이중 방어).
+    - 추출 모델 ID는 설정값(F-15 `--model`)으로 고정 기록한다. 후보 Haiku 5.5·Sonnet 5.5(정답셋 비교), Opus 5.5는 둘 다 미달일 때만(D-161 (1)).
 - **완료 조건**:
   - [ ] 모든 모델에 직렬화 왕복(JSON→모델→JSON) 테스트 통과
   - [ ] `Relation(evidence_ids=[])` 생성 시 검증 오류
@@ -499,6 +507,119 @@ class ImpactResult(BaseModel):
   - [ ] [v0.2.5, D-108] **SC-02 분모 지표**: 실행 리포트에 `corps_with_actual_investment_rows` = 타법인출자현황에서 **실제 투자 행**(피출자 이름이 "-"·합계·빈 값 등이 아닌 행) 1개 이상 제출한 회사 수(PRD SC-02 분모, 판정 규칙은 `scripts/t34_sc02_gap.py`와 같게). 기존 `corps_with_investment_rows`는 이름을 유지하고 의미를 "API 행 1개 이상 회사 수('-'·합계 행 포함)"로 리포트·코드 주석에 명시 (구현 T-43)
   - [ ] 한도 오류 시 중단 지점부터 재개 가능(진행 상태 파일)
 
+#### F-03 M2 확장 — C-6 수집 매니페스트·FY2021/2023/2024 확장 수집 [v0.2.8, T-51]
+
+- **근거**: D-151 C-6(회사·엔드포인트·사업연도별 정상/빈 결과/미대상/실패 기록, valid_to 열림 해석에 사용), D-153 (b) ①+④(매니페스트로 원인 분류한 뒤 표시·규칙 변경 결정), D-150 (2), `docs/03_milestones.md` v0.1.4 M2 "F-03 확장"·C-5·C-6, D-164 (1)(3)(4), D-166 (1). 구현 T-52, 수집 실행 T-53, 재적재 T-54.
+- **경계(R5)**: 매니페스트는 **수집 기록**이다. 그래프 스키마·`neo4j_mapping.md`·적재 규칙(`valid_to` 계산, 0.5절·F-09)을 바꾸지 않고 그래프에 적재하지도 않는다. 열린 FY2022 관계의 표시(API·UI)나 규칙 변경은 아래 원인 분류 리포트가 나온 뒤 **별도 결정**(D-153 (b))이다. 구현 중 매핑·스키마 변경이 필요해 보이면 멈추고 pm에 보고한다.
+
+**(1) 매니페스트 단위·상태 (R1)**
+
+- 단위: `(corp_code, endpoint, bsns_year, reprt_code)`마다 **정확히 1행**. `endpoint ∈ {"otrCprInvstmntSttus", "hyslrSttus"}`, M2의 `reprt_code`는 `"11011"`(사업보고서)만.
+- 행 집합: 그 연도 **유니버스 U**(수집에 쓴 `dart_master.jsonl`의 종목코드 보유 법인 전부, M1 기준 4,023사 — `t18a_report.md`) × 2 엔드포인트. 그 연도 대상 집합 T(아래 (3))에 없는 회사도 `NOT_TARGET` 행으로 남긴다. 그래야 다른 연도 관계와 (filer, endpoint)로 항상 조인된다.
+- 상태(5종, R1의 최소 4종 + 기존 호출 생략 규칙):
+
+  | status | 뜻 | 판정 |
+  |---|---|---|
+  | `OK` | 정상 수집 | DART `000`이고 응답 `list` 행 1개 이상(합계·`-` 행 포함). `relation_rows = 0`이어도 OK(= "정상 무행" — `-`·합계 행만 제출) |
+  | `EMPTY` | 빈 결과 | DART `013`. `000`인데 `list`가 비면 `EMPTY`로 두고 `dart_status="000"` 그대로 기록 |
+  | `NOT_TARGET` | 미대상 | 회사가 U에는 있으나 그 연도 T 밖. 호출하지 않음 |
+  | `SKIPPED` | 호출 생략 | `otrCprInvstmntSttus`만 해당. 같은 회사 `hyslrSttus`가 `EMPTY`라 기존 규칙(T-16, "최대주주현황 013이면 타법인출자 호출 생략")으로 부르지 않음. `reason="hyslr_013"`. 원인 분류에서는 `EMPTY`와 같은 원인군으로 본다 |
+  | `FAILED` | 실패 | 그 밖 전부. `error_kind ∈ {RATE_LIMIT(020), DAILY_CAP(설정 상한 도달), AUTH(010~012), API(그 밖 status), NETWORK(5xx·타임아웃 재시도 소진), CACHE_MISS(캐시 전용 재생성에서 캐시 없음)}`. 같은 회사 `hyslrSttus`가 `FAILED`라 부르지 못한 투자 행도 `FAILED`(같은 `error_kind`, `reason="hyslr_failed"`). 상한·020으로 중단돼 아직 처리하지 못한 대상 회사의 행은 `FAILED`(중단 원인 `error_kind`, `attempts=0`)로 써서 행 수 불변식을 지킨다 — 재개로 0이 돼야 완료 |
+
+- 행 형식 [제안 — 필드 이름은 T-52 캔버스에서 확정, 의미는 고정]:
+  ```python
+  ManifestStatus = Literal["OK", "EMPTY", "NOT_TARGET", "SKIPPED", "FAILED"]
+  class ManifestRow(BaseModel):          # JSONL 1줄 = 1행
+      manifest_version: Literal["1"] = "1"
+      target_set_id: str                 # 예: "stock_code_all@<dart_master md5 앞 8자리>", "markets_YKN@<md5 앞 8자리>"
+      corp_code: str
+      stock_code: str | None
+      corp_cls: str | None               # 매니페스트 생성 시 dart_master 값(Y/K/N/E) — "현재" 시장이지 그 연도 시장이 아님
+      endpoint: Literal["otrCprInvstmntSttus", "hyslrSttus"]
+      bsns_year: int
+      reprt_code: str
+      status: ManifestStatus
+      dart_status: str | None            # 응답 status 원문("000","013","020"…), 호출 없으면 None
+      reason: str | None                 # NOT_TARGET "not_in_target_set", SKIPPED "hyslr_013", FAILED는 error_kind와 같은 값
+      error_kind: str | None             # FAILED일 때만
+      error_message: str | None          # 예외 메시지(crtfc_key 값 미포함 — F-01 규칙)
+      attempts: int                      # 실제 네트워크 요청 수(재시도 포함). NOT_TARGET·SKIPPED·캐시 적중 = 0
+      rcept_nos: list[str]               # 응답 행 rcept_no 고유값 오름차순(정정본 등 복수 가능), 없으면 []
+      source_rows: int                   # 응답 list 길이
+      relation_rows: int                 # 이 응답에서 만든 RawRelation 수
+      skipped_rows: dict[str, int]       # 건너뛴 사유별 행 수(total_row, empty_name, column_shift 등 기존 리포트 사유)
+      called_at: datetime | None         # 원응답을 받은 시각(캐시면 캐시 메타의 요청 시각, KST ISO 8601). 호출 없으면 None
+      from_cache: bool                   # 이번 실행에서 캐시로 응답을 얻었으면 true
+  ```
+- 출력 경로 [제안]: `data/normalized/manifests/ownership_{year}.manifest.jsonl`(정렬: corp_code, endpoint) + `ownership_{year}.manifest_summary.json`(엔드포인트 × status 건수, `error_kind`별 건수, `target_set_id`·U 크기·T 크기, 실행 시작·종료 시각, `dart_usage_before`·`dart_usage_after`(`data/cache/dart_usage.json`의 date·count 그대로), 네트워크 호출 수, 캐시 적중 수, `interrupted`, `partial`(`--corp` 단일 실행 등 U 일부만 처리한 경우 true — 공식 매니페스트 아님)).
+- 생성 방식: 회사별 진행 상태(`ownership_{year}.parts/{corp}.meta.json`)에 엔드포인트별 위 값을 함께 남기고, 매니페스트는 그 meta로 만든다(재개·캐시 재생성 모두 같은 경로). 기존 산출물(`ownership_{year}.jsonl`, `report.json`)의 내용·형식은 바꾸지 않는다.
+- `attempts`·`called_at`·`from_cache`를 얻으려면 F-01 `DartClient`가 이 값을 알려 줘야 할 수 있다. F-01의 기존 동작(재시도·캐시·한도·예외)은 바꾸지 않고 정보만 노출하는 범위로 하며, `src/kgraph/ingest/dart/client.py`를 소유 파일에 넣을지는 T-52 캔버스에서 pm이 정한다.
+
+**(2) 기존 연도 매니페스트와 열린 FY2022 관계 원인 분류 (R2)**
+
+- FY2022·FY2025 매니페스트는 원응답 캐시(`--from-cache`, `CacheOnlyClient`)로 다시 만든다. **DART 호출 0**(실행 전후 `dart_usage.json` 같음). T는 M1 수집과 같게 — FY2022 = 종목코드 보유 전체, FY2025 = `--markets KOSPI,KOSDAQ,KONEX`(Y/K/N, `t18a_report.md` 재현 조건). 그래서 FY2025의 corp_cls E 회사는 `NOT_TARGET`이다.
+- 재생성은 별도 출력 디렉터리에서 하고, 그때 나온 `ownership_{2022,2025}.jsonl`이 현재 파일과 md5가 같아야 한다(현재 파일·`resolve_report.csv`를 덮어쓰지 않는다 — C-4 해소기 고정, D-164 (2)).
+- **열린 관계 정의**: F-09 `valid_to` 규칙(0.5절·매핑 6장 v0.1.3)을 **오프라인으로 재현**한다 — 관계의 범위 키 `(filer_id, api_endpoint, rel_type)`(primary evidence 기준)에 (basis_date, rcept_no) 순서로 뒤에 오는 "관계 1개 이상 있는 보고서"가 없으면 열림. 입력은 `data/normalized/relations/ownership_{2022,2025}.jsonl`과 근거 파일(Neo4j 불필요). F-09 코드를 고치지 않는다.
+- **원인 분류**: 열린 FY2022 관계마다 FY2025 매니페스트의 같은 `(filer_id, endpoint)` 행으로 분류한다.
+
+  | 분류 | FY2025 매니페스트 | 해석(구분 못 하는 것 포함) |
+  |---|---|---|
+  | A 미대상 | `NOT_TARGET` | FY2025 수집 대상 밖(현재 corp_cls E: 상장폐지·SPAC·리츠·외국법인 등, 서로 구분 불가) |
+  | B 빈 결과 | `EMPTY` 또는 `SKIPPED` | 013 — 미제출과 "해당 표 없음" 구분 불가 |
+  | C 실패 | `FAILED` | 수집 실패(재생성에서는 `CACHE_MISS`가 대부분일 것) |
+  | D 정상 무행 | `OK`, `relation_rows = 0` | 제출했으나 `-`·합계 행만 |
+  | E 근거 있는데 열림 | `OK`, `relation_rows ≥ 1` | 수집 뒤 단계(해소·합산·자기 루프 제거 등)에서 FY2025 관계가 빠졌거나 재현 불일치 — 목록으로 조사 |
+  | F 매니페스트 행 없음 | 없음 | filer가 U 밖 |
+
+- **분류 리포트** [경로 제안]: `data/normalized/manifests/open_relations_fy2022.{json,md}` — 분류별 회사 수·관계 수, 엔드포인트별 교차표, 회사 단위 목록(corp_code, corp_cls, endpoint, 분류, 열린 관계 수), 그리고 "FY2025 근거가 전혀 없는 회사"(두 엔드포인트 모두 FY2025 관계 0) 부분집합의 FY2025 상태별 회사 수·관계 수.
+- **대조**: 열린 FY2022 관계 수·회사 수와 "FY2025 근거 없는" 회사 수·관계 수를 GPT 1라운드 오프라인 집계(D-150 (2): 열린 FY2022 7,534개·397사, 그중 FY2025 근거 없는 352사·7,370개)와 대조한다. 다르면 차이와 원인(범위 키·정정본 순서·입력 파일 차이 등)을 리포트에 적는다. 리포트 수치를 GPT 수치에 맞추려고 정의를 바꾸지 않는다.
+- 분류 함수는 기준 연도와 다음 연도 목록을 인자로 받아, 확장 수집 뒤(FY2021~FY2025)에도 그대로 다시 쓸 수 있게 한다 [제안 시그니처]:
+  ```python
+  def build_manifest(parts_dir: Path, universe: list[dict], targets: set[str], bsns_year: int,
+                     reprt_code: str = "11011") -> Iterator[ManifestRow]
+  def classify_open_relations(relations_files: list[Path], evidence_files: list[Path],
+                              manifests: dict[int, Path], base_year: int) -> dict   # 위 분류 리포트 내용
+  ```
+
+**(3) 확장 연도 대상 집합 (R3)**
+
+- **FY2021·FY2023·FY2024의 T = 종목코드 보유 법인 전체**(F-02 `--listed-only` 결과, `--markets` 필터 없음, M1 기준 4,023사 = Y/K/N 2,770 + E 1,253). FY2022(4,023사)와 같은 정의다.
+- 근거: ① 백테스트 기간(FY2021~FY2024)의 연도별 비교 기준이 FY2022와 같아진다. ② 현 상장 Y/K/N(2,770사)만 쓰면 그 사이 상장폐지된 회사의 과거 보고서가 빠져 열린 관계가 다시 생긴다(C-6이 풀려는 문제를 키움) — 생존 편향이기도 하다. ③ 연도별 상장 이력 기준은 DART 밖 자료(KRX 등)가 필요해 새 출처 추가(범위 변경)라 고르지 않는다. ④ 상장 전·폐지 후라 보고서가 없는 연도는 매니페스트 `EMPTY`로 남아 해석할 수 있고, 최대주주현황 013이면 타법인출자 호출을 생략하므로 비용이 상한보다 작다.
+- 한계: corpCode에서 종목코드가 아예 사라진 옛 상장 법인은 U에 없다(규모 미측정). `corp_cls`는 현재 값이라 그 연도 시장이 아니다.
+- U는 M1 수집에 쓴 `dart_master.jsonl`을 그대로 쓴다(F-02 재수집 없음). 다른 master를 쓰게 되면 대상 수를 다시 적고 pm 확인 뒤 실행한다. `target_set_id`에 master md5를 남긴다.
+- FY2025는 다시 수집하지 않는다(M1 T = Y/K/N 2,770사 유지, E 회사는 `NOT_TARGET`). FY2025 E 회사 보충 수집은 사용자 확인 사항으로 남긴다(호출 상한 1,253 × 2 = 2,506회 추가 — `docs/reports/t51_report.md`).
+- **예상 호출 수**(연도별, 상한) = 대상 수 × 2 API:
+
+  | 연도 | 대상 수 | 상한 호출 수 |
+  |---|---:|---:|
+  | FY2021 | 4,023 | 8,046 |
+  | FY2023 | 4,023 | 8,046 |
+  | FY2024 | 4,023 | 8,046 |
+  | 합계 | | 24,138 (D-166의 "약 1.7만~2.4만 회" 상단) |
+
+  실제 호출은 `대상 수 + (hyslrSttus가 EMPTY가 아닌 회사 수)`로 상한보다 작고, 이미 캐시가 있는 요청은 0회다. 정확한 수는 실행 전 `--dry-run`(아래)으로 확인한다.
+
+**(4) 분할 실행 (R4)**
+
+- 하루 호출 상한은 **설정값**이다. CLI `--daily-cap N`(기본 18,000 = DART 한도 19,000에서 여유 1,000, D-164 (3))을 `DartClient(daily_limit=N)`로 넘긴다. 상한은 `data/cache/dart_usage.json`의 그날 누계 기준이라 같은 날 다른 작업의 호출도 포함된다. 코드에 날짜별 연도 배분을 넣지 않는다(배분은 실행 계획의 몫 — pm 제안: 1일차 FY2024+FY2023 상한 16,092회, 2일차 FY2021 상한 8,046회 + F-04 소량, D-166 (1)).
+- 상한 도달(`DAILY_CAP`)·DART 020(`RATE_LIMIT`)이면 그 회사에서 멈추고 진행 상태(`.parts/`)를 원자적으로 남긴다. 요약에 `interrupted=true`, 미처리 수를 적고 종료 코드는 0이 아닌 값이다. 다음 날 같은 명령(`--restart` 없이)으로 재개하면 `OK`·`EMPTY`(·`SKIPPED`) 회사는 건너뛰고 `FAILED` 회사는 다시 시도해 매니페스트 행을 갱신한다(`attempts` 누적).
+- 실행 전후 `dart_usage.json`(date·count)을 요약과 보고서에 적는다.
+- [Should] `--dry-run`: 네트워크 없이 U·T 크기, 캐시 적중 예정 수, 예상 네트워크 호출 상한, 오늘 사용량을 출력한다. 사용자 승인 요청 근거로 쓴다.
+- **실행 전 사용자 확인**(D-166 (1)): 확장 수집(T-53)은 사용자가 실행 날짜와 분할안을 승인한 기록(decisions)이 있어야 시작한다. 계획보다 호출이 늘거나(예: FY2025 보충, 대상 집합 변경) 상한을 바꾸려면 다시 사용자 확인을 받는다.
+
+**(5) 재적재 연결 (R6)**
+
+- 확장 연도 적재(T-54, M2 첫 재적재)의 완료 조건에 **C-5**를 넣는다: `KGRAPH_E2E=1` e2e 기대값을 M1 고정값에서 **매니페스트 또는 관계식 단언**으로 바꾸고, 재적재 뒤 e2e가 통과해야 한다(D-151 C-5). 매니페스트로 단언할 수 있는 예: "적재된 연도별 관계 수 = 그 연도 매니페스트 `relation_rows` 합계에서 F-08 합산·제거 리포트 수치를 뺀 값", "`OK`가 아닌 (filer, endpoint)의 그 연도 관계 0개". 구체 단언은 T-54 캔버스에서 pm이 정한다.
+
+- **M2 확장 완료 조건**:
+  - [ ] [T-52, R1] 매니페스트 단위 테스트(픽스처·모의 클라이언트, DART 0): 5개 상태 각각, `000` + 빈 list → `EMPTY`, 한 응답에 rcept_no 2개, `relation_rows = 0`인 `OK`, `SKIPPED`(최대주주 013), `FAILED` 6종 `error_kind`, 재개 시 `FAILED` 행 갱신·`attempts` 누적, `error_message`에 키 값 없음
+  - [ ] [T-52, R1] 불변식 검사: 연도마다 행 수 = |U| × 2, (corp_code, endpoint) 중복 0, `hyslrSttus`에 `SKIPPED` 0, 투자 `SKIPPED` 수 = 대상 중 최대주주 `EMPTY` 수, `NOT_TARGET` 수 = (|U| − |T|) × 2, `relation_rows` 합 = 그 연도 `ownership_{year}.jsonl` 줄 수, `OK` 행 1개 이상 회사 수 = 기존 리포트 `data_returned`
+  - [ ] [T-52, R2] FY2022·FY2025 매니페스트를 캐시로 재생성(DART 0, `dart_usage.json` 전후 같음), raw_relations md5가 현재 파일과 같음, 회사 단위 집계가 `t18_f03_full_collection.md` 1장(FY2025 대상 2,770·데이터 2,710·013 60·오류 0 / FY2022 4,023·2,732·1,291·0)과 같음(다르면 원인 기록)
+  - [ ] [T-52, R2] 열린 FY2022 관계 원인 분류 리포트: 분류 A~F별 회사 수·관계 수, FY2025 근거 없는 회사의 FY2025 상태별 회사 수·관계 수, GPT 집계(D-150 (2))와 대조 결과(재현 실패 시 차이 원인)
+  - [ ] [T-52, R4] `--daily-cap` 테스트: 상한 도달 시 `DAILY_CAP`으로 멈추고 진행 상태 보존, 재실행으로 이어서 끝까지 감(모의 클라이언트). [Should] `--dry-run` 네트워크 0 테스트
+  - [ ] [T-53, R3·R4] 사용자 승인 기록 뒤 FY2021·FY2023·FY2024 수집(T = 종목코드 보유 전체). 연도마다 매니페스트·요약, `FAILED`의 `RATE_LIMIT`·`DAILY_CAP` 0(재개로 해소), 그 밖 `FAILED`는 목록 보고, 실행일마다 `dart_usage.json` 전후 기록, 기존 F-03 리포트 항목(매핑 미적용 값, LARGEST 0명, 기간 밖 접수, R-1, SC-02 지표)도 연도마다 생성
+  - [ ] [T-54, R6] 재적재 완료 조건에 C-5(e2e 기대값을 매니페스트 또는 관계식 단언으로 바꾸고 재적재 뒤 `KGRAPH_E2E=1` e2e 통과) 포함
+
 ### F-04 재무 주요계정 수집 (M2, Must)
 
 - **설명**: 단일회사 주요계정(`fnlttSinglAcnt`) 또는 다중회사 주요계정(`fnlttMultiAcnt`)으로 연간 6개 계정 수집 → `FinancialFact`. 연결(CFS) 우선, 없으면 별도(OFS).
@@ -565,6 +686,7 @@ class ImpactResult(BaseModel):
   def fetch_groups(year: int) -> Iterator[Entity]                 # kind="GROUP"
   def fetch_group_members(group_id: str, year: int) -> Iterator[RawRelation]   # dst_ref=GROUP
   ```
+  - [v0.2.7, D-161 (3)] **출처 결정됨**: PRD Q7 (a) 공정위 기업집단포털 OpenAPI — data.go.kr 15091886(지정된 대규모기업집단, `appnGroupSttusList`)·15091894(소속회사 개요, `affiliationCompSttusList`)·15091910(사용 가능 공개년월, `publicYmList`), 선택 15093659(계열 편입·제외). 키는 F-00 M2 확장의 공정위 키 필드(이름은 이 기능 캔버스에서 확정). **캔버스 첫 단계**: 소속회사 응답에 법인등록번호가 들어 있는지 확인한다(없으면 F-08 이름 해소에 기대야 함). 키 발급 불가 또는 해소율이 낮으면 (b) 사업보고서 "계열회사 등에 관한 사항" 추출로 전환한다(전환 여부는 pm이 사용자에게 올림). 응답은 XML.
 - **완료 조건**:
   - [ ] 지정 연도 대규모기업집단 전부와 소속회사 수가 공정위 발표 수치와 일치
   - [ ] 소속회사 → corp_code 해소율 리포트(F-08 사용)
@@ -753,6 +875,10 @@ class ImpactResult(BaseModel):
     1. `exclude_persons=True`: 개인(`:Person`) 노드를 경로 **중간** 노드로 쓰지 않음. 끝점(src/dst/entity_id)이 개인인 것은 허용. False면 중간 개인 허용.
     2. 생성자 `hub_ids`/`hub_file`: 허브 목록 주입(테스트·API용). 허브도 끝점은 허용, 중간 노드만 제외.
     3. `last_query_info` 키 고정: `hub_ids_excluded: list[str]`, `persons_excluded_as_intermediate: bool`, `as_of: date`(해석된 값), `rows: int`(Cypher 행 수), `truncated: bool`(행 수가 `MAX_PATH_ROWS`에 도달해 결과가 불완전할 수 있음, 경고 로그 동반). "결과에 허브 제외 사실 표시"는 이 속성으로 충족한다(0.4 모델 필드 추가 없음).
+       - [v0.2.6, C-1, D-157] **키 2개 추가**(기존 키 5개의 이름·의미 불변):
+         - `result_limited: bool` — 정렬 뒤 반환 상한(`limit`: `find_paths` 기본 10, `exposure` 기본 100)으로 자르기 **전** 후보 수가 `limit`보다 크면 true. 후보 수가 `limit`와 같거나 작으면 false(정확히 같아도 false). `truncated`(Cypher 행 상한)와 독립으로 판정한다.
+         - `result_candidates: int` — 자르기 전 후보 수. `find_paths` = 노드열별 대표 경로 목록 길이(`min_confidence` 적용 뒤), `exposure` = 대표 경로가 1개 이상인 대상 기업 수. **내부 진단 전용 — API 헤더·본문으로 내보내지 않는다**(정확 전체 건수는 범위 밖, D-153 (a)). `truncated=true`면 이 값은 하한일 뿐이다.
+         - 조기 반환(`src == dst`, `limit <= 0`)에서는 두 키가 없을 수 있다. 호출자(F-22)는 키가 없으면 `result_limited=false`로 읽는다.
     4. 대표 엣지 `PathEdge.props`의 `alt_relation_ids: list[str]`, `alt_evidence_ids: list[str]`: 같은 위치(노드 쌍)에서 대표로 뽑히지 않은 후보 관계와 그 근거. 후보가 대표 하나뿐이면 빈 리스트. F-11 PathEdge 출력 전용 키(`basis_date` 등, D-73)와 같이 **출력 전용** — `Relation.props` 입력에 쓰지 않는다.
   - [v0.2.4, D-92] **대표 엣지 선택 순서**(위치마다): (1) 0.5절 스냅샷 키 그룹별 첫 건 (2) `min_confidence` 필터 (3) 남은 후보 중 confidence 최대(동률은 스냅샷 정렬 순서). 어느 위치든 후보 0이면 그 노드열 제외. `Path.score` = 대표 엣지 confidence 곱.
   - [v0.2.4, D-92] **side 판정 기준**: 대상 기업별로 **최소 홉 경로들만** 본다. 그 경로들의 모든 엣지 `traversed`가 BACKWARD → UPSTREAM, 모두 FORWARD → DOWNSTREAM, 그 외(최소 홉 경로 간 방향이 다르거나 한 경로 안에 섞임) → MIXED. 더 긴 경로의 방향은 side에 반영하지 않는다(CQ-05 expected와 일치). 대표 경로는 (홉, score) 상위 최대 3개.
@@ -770,6 +896,39 @@ class ImpactResult(BaseModel):
   - [ ] 실데이터 성능 SC-05 (p95 2초) — F-28이 측정
   - [ ] 모든 Path의 모든 edge에 evidence_ids 존재(SC-06)
   - [ ] [v0.2.4] 개인 중간 제외·끝점 허용·`exclude_persons=False` 해제, 허브 중간 제외·끝점 허용·`last_query_info` 기록, 평행 관계 대표+alt, 행 상한 도달 시 `truncated=True`(상한 monkeypatch) — T-21/T-22에서 확인됨
+  - [ ] [v0.2.6, C-1] `result_limited`: 후보 수 > limit → true(반환 길이 = limit, `result_candidates` = 후보 수), 후보 수 = limit → false(경계값), 후보 수 < limit → false. 노출·경로 모두, `truncated`와 독립 (T-46)
+
+#### F-12 M2(P-1) 확장 — T-46(C-1) 범위 아님 [v0.2.7, D-161 (5)]
+
+> 이 소절은 M2 작업이다. T-46(C-1)은 위 v0.2.6 문구만 구현한다. P-1 작업 행·캔버스는 pm이 M2 작업 분해 때 만들고, **T-46 done 뒤** 같은 파일(`paths.py`)을 확장한다.
+
+- **인터페이스(인자 추가, 모두 기본값이 있어 기존 호출과 호환)**:
+  ```python
+  Side = Literal["UPSTREAM", "DOWNSTREAM", "MIXED"]   # ExposureItem.side와 같은 값
+  def exposure(self, entity_id: str, max_hops: int = 3, rel_types: list[RelType] | None = None,
+               as_of: date | None = None, listed_only: bool = True, min_confidence: float = 0.0,
+               limit: int = 100, exclude_persons: bool = True,
+               sides: list[Side] | None = None,          # None = 전부(M1 동작)
+               min_share_ratio: float | None = None,     # None = 지분율 필터 없음(M1 동작). 단위는 Relation.props.share_ratio와 같은 %(0~100)
+               offset: int = 0) -> list[ExposureItem]
+  def find_paths(self, src_id: str, dst_id: str, max_hops: int = 4, rel_types: list[RelType] | None = None,
+                 as_of: date | None = None, min_confidence: float = 0.0, limit: int = 10,
+                 exclude_persons: bool = True, offset: int = 0) -> list[Path]
+  ```
+- **적용 순서**: Cypher는 바꾸지 않는다. 대표 엣지·대표 경로 선택과 side 판정(위 v0.2.4 규칙)을 끝낸 뒤 Python에서 (1) `sides` 필터(대상 기업의 `side`가 목록에 있는 것만) (2) `min_share_ratio` 필터 (3) 기존 정렬 (4) `[offset : offset+limit]` 슬라이스 순으로 적용한다.
+- **`last_query_info`**: `result_candidates` = **필터 뒤·슬라이스 전** 후보 수(여전히 `truncated=true`면 하한). `result_limited`의 offset 확장은 "`result_candidates` > `offset + limit`(이 페이지 뒤에 더 있음)"을 **제안**한다 — `offset=0`이면 v0.2.6 정의와 같다. 확정은 P-1 캔버스에서 한다.
+- **입력 검사**: `offset < 0`, `limit <= 0` 또는 상한 초과(상한은 pm·architect가 성능 실측으로 정함), `min_share_ratio`가 0~100 밖, `sides`에 정의 밖 값 → `ValueError`(F-22가 `INVALID_ARG` 422로 변환).
+- **M2 작업 분해 때 결정(architect·pm, 미결)**:
+  1. `min_share_ratio > 0`일 때 지분율이 None인 엣지·원문 "-" 엣지를 뺄지. D-127은 0주와 "-"의 구분 보존을 요구한다. 준비 보고서 제안은 "빼고, 포함하는 별도 인자는 두지 않음"(미확정).
+  2. 필터 단위: 대상 기업의 대표 경로 **전체 엣지**에 걸지, **대표 엣지(예: 첫 엣지 또는 대상에 닿는 마지막 엣지)**에 걸지. 대표 경로 일부만 조건을 만족할 때 그 기업을 남길지·경로만 뺄지도 함께 정한다.
+- 범위 밖: L2 정확 건수(Cypher 행 상한과 무관한 전체 건수, M3 F-13 착수 때 재검토), 정렬 옵션(Could, 점수 정렬은 F-13과 겹침), 페이지 간 캐시(페이지마다 전체 질의 재실행 — 페이지당 시간 = 첫 페이지 시간).
+- **완료 조건(P-1)**:
+  - [ ] **회귀**: 새 인자를 모두 생략한 호출의 결과·순서·`last_query_info` 기존 키가 M1(v0.2.6 구현)과 같다 — 픽스처 노출·경로 전 케이스 비교
+  - [ ] `sides` 단일·복수·전부 지정별 픽스처 테스트(결과의 side가 모두 지정 목록 안, 전부 지정 = 미지정과 같음)
+  - [ ] `min_share_ratio` 경계값(같은 값 포함 여부)과 위 미결 1·2의 확정 규칙대로 None·"-" 엣지 처리 테스트
+  - [ ] `offset`·`limit` 페이지: 연속 페이지를 이으면 `offset=0, limit=충분히 큼`의 결과와 같고 중복·누락 0. `offset ≥ 후보 수`면 빈 리스트
+  - [ ] `result_candidates`가 필터 뒤 후보 수와 같음, 입력 검사 `ValueError` 케이스
+  - [ ] 실데이터 SC-05 표본 재측정 p95 ≤ 2초(필터·페이지 인자 포함 호출, F-28)
 
 ### F-13 파급 분석 엔진 (M3, Must, 난이도 상)
 
@@ -860,6 +1019,7 @@ class ImpactResult(BaseModel):
   - 프롬프트는 `src/kgraph/extract/prompts/{prompt_version}.md`로 버전 관리
   - 같은 (chunk_id, model, prompt_version)은 캐시 재사용, 재호출 없음
   - 예산(`--budget-usd`) 초과 예상 시 중단
+  - [v0.2.7, D-161 (1)(2)] 모델은 Haiku 5.5·Sonnet 5.5를 F-29 정답셋으로 비교해 SC-07·08을 넘는 것 중 싼 쪽, Opus 5.5는 둘 다 미달일 때만 시험. 추출 대상은 PRD Q4 (b) 유니버스(약 300~500사 × 3개년). **M2 전체 LLM 비용 상한 $300**(실행별 `--budget-usd`의 합이 이를 넘지 않게, 50% 사용 시 pm 알림). 대량 실행은 Batch API(50% 할인) 사용을 검토한다. 위 CLI 예시의 `50`은 예시값이다.
 - **완료 조건**:
   - [ ] JSON 스키마 위반 응답은 1회 재시도 후 실패 기록(파이프라인 중단 없음)
   - [ ] 토큰·비용 집계 리포트(문서당 평균, 전체)
@@ -1032,11 +1192,47 @@ class ImpactResult(BaseModel):
   - [v0.2.4, D-93 — 사용자 확인 필요] **`rel_types` 미지정 기본값**: F-12와 같이 None(전 유형)을 그대로 전달한다(API 쪽 기본값 고정 없음). `/paths`·`/exposure`의 OpenAPI `rel_types` 설명에 "미지정 시 전 관계 유형. 같은 노드 쌍에 여러 유형이 평행하면 confidence 최대 관계가 대표 엣지, 나머지는 `props.alt_relation_ids`/`alt_evidence_ids`(다른 유형 포함 가능)"를 적는다. 반복 파라미터 형식 `?rel_types=HOLDS_SHARES&rel_types=...`(현 구현) 유지.
   - [v0.2.4, D-94] **행 상한 잘림(truncated) 노출**: `/paths`·`/exposure` 응답에 헤더 2개를 **항상** 붙인다 — `X-KGraph-Truncated: true|false`(= `last_query_info["truncated"]`), `X-KGraph-Rows: <정수>`(= `rows`). 본문은 `list[Path]`·`list[ExposureItem]` 그대로(0.4 모델·F-23 타입 불변). OpenAPI 응답 헤더로 문서화. 본문 봉투(`{"items":..., "truncated":...}`) 전환은 M2(F-23/F-24 착수 시) 재검토 — 웹 UI가 헤더를 읽으려면 CORS `Access-Control-Expose-Headers`가 필요(F-23 몫).
   - [v0.2.4] `PathFinder`는 요청마다 새로 만든다(`last_query_info` 인스턴스 상태 경쟁 방지, T-22 권고, T-24 반영됨).
+  - [v0.2.6, C-1, D-153 (a)·D-157] **반환 상한 도달 구별**: `/paths`·`/exposure` **정상(200) 응답**에 헤더 2개를 추가로 **항상** 붙인다.
+    - `X-KGraph-Result-Limited: true|false` = F-12 `last_query_info["result_limited"]`(키가 없으면 false). true면 반환 상한을 넘는 결과가 있어 상한까지만 반환했다는 뜻이다.
+    - `X-KGraph-Result-Limit: <정수>` = 그 호출에 적용한 반환 상한(현재 노출 100·경로 10).
+    - **호환**: 응답 본문 모델(`list[Path]`·`list[ExposureItem]`)·순서·내용, 기존 헤더 `X-KGraph-Truncated`·`X-KGraph-Rows`의 값, API 쿼리 인자는 바꾸지 않는다. 오류(404·422 등) 응답에는 새 헤더를 붙이지 않는다(기존 헤더와 같은 규칙).
+    - `X-KGraph-Truncated` OpenAPI 설명은 "탐색 단계의 Cypher 행 안전 상한(20,000행)에 도달해 결과가 불완전할 수 있으면 true. 반환 개수 상한(노출 100·경로 10)과는 별개이며 그것은 `X-KGraph-Result-Limited`로 표시"로 명확히 한다(값 불변, "20,000" 유지).
+    - OpenAPI 엔드포인트 설명: `/entities/{id}/exposure` = 최대 **100개 기업**, 정렬 (1) 최소 홉 오름차순 (2) 같은 홉은 경로(노드열) 수 내림차순 (3) entity_id — 상한 도달 시 홉 수가 큰 기업부터 빠짐, 기업마다 대표 경로 최대 3개. `/paths` = 최대 **10개 경로**, 정렬 (1) 홉 오름차순 (2) score 내림차순 (3) 노드열. 두 곳 모두 "결과가 완전하려면 `X-KGraph-Result-Limited`와 `X-KGraph-Truncated`가 모두 false", "전체 건수는 제공하지 않음"을 적는다. 문구 원안 `docs/reports/05_m2_prep_report.md` 4.1절.
+    - **범위 밖**: 후보 수·정확 전체 건수 노출(`X-KGraph-Result-Total` 등), `limit`·`offset`·필터 인자 — M2 P-1 후보(사용자 결정 대기). 웹 UI용 CORS `Access-Control-Expose-Headers`는 F-23 몫(D-157 (7)).
 - **완료 조건**:
   - [ ] 마일스톤별 엔드포인트에 대해 픽스처 그래프 기반 API 테스트(정상·404·잘못된 인자)
   - [ ] OpenAPI 스키마가 0.4절 모델과 일치
   - [ ] 응답 어디에도 비밀값 없음
   - [ ] [v0.2.4] `/paths`·`/exposure` 정상 응답에 `X-KGraph-Truncated`·`X-KGraph-Rows` 헤더 존재, 상한 monkeypatch 시 `true`, 평시 `false`; 오류(404·422) 응답에는 붙이지 않아도 된다. OpenAPI에 두 헤더와 `rel_types` 기본 정책 설명 존재
+  - [ ] [v0.2.6, C-1] `/paths`·`/exposure` 정상 응답에 `X-KGraph-Result-Limited`(boolean)·`X-KGraph-Result-Limit`(integer) 존재, `result_limited` 값·limit이 헤더로 옮겨지고 키가 없으면 `false`, 오류 응답에는 새 헤더 없음. OpenAPI 응답 헤더 4개(`X-KGraph-Truncated` 설명에 "20,000" 유지)와 엔드포인트 설명의 상한(100·10)·"모두 false" 문구 존재. 기존 응답 본문·기존 헤더 값 불변(기존 API·e2e 테스트 통과). `KGRAPH_E2E=1` e2e는 헤더 존재·형식, "본문 길이 < limit이면 false", "true면 본문 길이 = limit"까지 단언하고 `true`를 고정 기대값으로 두지 않는다(D-157 (4)) (T-46)
+
+#### F-22 M2(P-1) 확장 — T-46(C-1) 범위 아님 [v0.2.7, D-161 (5)]
+
+> 이 소절은 M2 작업이다. T-46(C-1)은 위 v0.2.6 문구만 구현한다. P-1은 F-12 M2(P-1) 확장과 한 작업으로 묶는 것을 권장하며(같은 인자·같은 후보 수), **T-46 done 뒤** `main.py`를 확장한다.
+
+- **쿼리 인자 추가(모두 선택, 생략하면 M1 동작과 같음)**:
+
+  | 엔드포인트 | 추가 인자 | 기본값 | 전달 |
+  |---|---|---|---|
+  | GET `/entities/{id}/exposure` | `sides`(반복 파라미터 `?sides=UPSTREAM&sides=MIXED`, `rel_types`와 같은 형식) | 미지정 = 전부 | F-12 `exposure(sides=)` |
+  | | `min_share_ratio`(float, %, 0~100) | 미지정 = 필터 없음(D-127·D-153 (c): API는 0주·"-" 관계를 전부 반환) | `min_share_ratio=` |
+  | | `limit`(int) | 100 | `limit=` |
+  | | `offset`(int) | 0 | `offset=` |
+  | GET `/paths` | `limit`(int) | 10 | `find_paths(limit=)` |
+  | | `offset`(int) | 0 | `offset=` |
+
+  - `limit` 상한은 pm·architect가 성능 실측으로 정한다(P-1 캔버스). 범위 밖 값·정의 밖 `sides` 값은 422 `INVALID_ARG`.
+- **헤더 추가**: `X-KGraph-Result-Total: <정수>` = F-12 `last_query_info["result_candidates"]`(필터 뒤·슬라이스 전 L1 후보 수, 추가 질의 0). `/paths`·`/exposure` 정상 응답에 항상 붙이고 오류 응답에는 붙이지 않는다. 키가 없는 조기 반환이면 본문 길이를 넣는다(P-1 캔버스에서 확정).
+  - OpenAPI 설명: "`X-KGraph-Truncated=true`이면 이 값은 **하한**이다(탐색 행 상한에 걸려 더 있을 수 있음)."
+  - `X-KGraph-Result-Limit`은 그 요청에 적용한 `limit` 값이 된다(v0.2.6 정의 그대로). `X-KGraph-Result-Limited`는 F-12 P-1 확정 정의를 따른다.
+  - **v0.2.6 OpenAPI 문구 변경**: C-1의 "전체 건수는 제공하지 않음"은 P-1 반영 때 "후보 수는 `X-KGraph-Result-Total`(행 상한 도달 시 하한), 행 상한과 무관한 정확 건수는 제공하지 않음"으로 바꾼다. 이 문구 변경과 `tests/api/` 헤더 집합 단언(4개 → 5개) 수정은 P-1 캔버스에서 사전 승인한다.
+- **봉투 전환 없음**: 응답 본문은 `list[Path]`·`list[ExposureItem]` 배열 그대로, 정보는 헤더로만 준다(v0.2.4 "M2 재검토"의 결론 = 헤더 방식 유지). 웹 UI가 헤더를 읽도록 F-23 CORS `Access-Control-Expose-Headers`에 `X-KGraph-*`를 넣는다(F-23 몫).
+- 범위 밖: L2 정확 건수, 정렬 인자(Could), `/entities/{id}/relations`의 페이지·필터.
+- **완료 조건(P-1)**:
+  - [ ] **회귀**: 새 인자 없이 호출한 `/paths`·`/exposure`의 본문·기존 헤더 4개 값이 M1(v0.2.6 구현)과 같다 — 기존 API 테스트·`KGRAPH_E2E=1` e2e 통과
+  - [ ] 인자별 픽스처 API 테스트(정상·경계·422), `X-KGraph-Result-Total` = 필터 뒤 후보 수, 페이지를 이으면 전체와 같음
+  - [ ] OpenAPI에 새 인자·`X-KGraph-Result-Total` 헤더와 "Truncated=true면 하한" 문구 존재
+  - [ ] 실데이터 SC-05 표본 p95 ≤ 2초(F-28 재측정)
 
 ### F-23 웹 UI 골격·기업 검색·상세 (M2, Must)
 
