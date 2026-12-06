@@ -140,7 +140,7 @@ C-1~C-3은 파일 기준으로 두 작업에 나눈다(D-156). T-46과 T-47은 �
 
 | 작업ID | 기능ID | 작업 내용 | 담당 에이전트 | 모델 권장 | 상태 | 의존 | 자원 | 스키마 | 산출물 | 비고 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| T-48 | F-08 (C-4) | **SC-03 새 표본 200건 시트**: `sc03 make --exclude-sheet`(이전 표본 키·name_clean 제외), 해소기 0.2.3 고정, 시드 20261206 | programmer (Claude, D-86 F-08) → QA qa-tester | sonnet | todo | - | 없음(DART 0·Neo4j 0) | 무관 | `src/kgraph/resolve/sc03.py`, `tests/resolve/test_sc03_exclude.py`, `eval/sc03/sc03_sheet_20261206_m2.*`, `docs/reports/t48_report.md` | **오늘 착수 가능** · [캔버스](specs/T-48.md) |
+| T-48 | F-08 (C-4) | **SC-03 새 표본 200건 시트**: `sc03 make --exclude-sheet`(이전 표본 키·name_clean 제외), 해소기 0.2.3 고정, 시드 20261206 | programmer (Claude, D-86 F-08) → QA qa-tester | sonnet | done | - | 없음(DART 0·Neo4j 0) | 무관 | `src/kgraph/resolve/sc03.py`, `tests/resolve/test_sc03_exclude.py`, `eval/sc03/sc03_sheet_20261206_m2.*`, `docs/reports/t48_report.md` | [캔버스](specs/T-48.md) · pm 2026-12-06(D-171): done |
 | T-49 | F-08 (C-4) | **SC-03 새 표본 검수**(O/X/?, 약 3~4시간) | **사용자** | - | todo | T-48 done | 없음 | 무관 | 검수 완료 시트 | 일정 사용자 확인(D-166 (2)), M2 첫 주(D-153 (d)) |
 | T-50 | F-08 (C-4) | 채점(`sc03 score`, 보정 전 수치 = 공식값, Wilson 하한), 95% 미만이면 오류 유형·보정 계획(보정은 별도 작업) | programmer → pm 판정 | sonnet | todo | T-49 | 없음 | 무관 | `docs/reports/t50_report.md` | 해소기 고정은 이 작업 끝까지(D-164 (2)) |
 | T-51 | F-03 (C-6) | **F-03 M2 확장 요구**: 수집 매니페스트(C-6)·FY2021/2023/2024 대상 집합·분할 실행·C-5 연결을 `02_features` F-03에 | planner | opus | done | - | 없음 | 무관(R5) | `docs/02_features.md` v0.2.8, `docs/reports/t51_report.md` | [캔버스](specs/T-51.md) · pm 2026-12-06(D-169): done |
