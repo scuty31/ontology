@@ -1,0 +1,44 @@
+{
+  "resolver_version": "0.2.3+ov.1368ddae+fz.master0.9/0.05",
+  "generated_at": "2026-12-06T05:49:01+00:00",
+  "seed": 20261206,
+  "n_requested": 200,
+  "n_sheet": 200,
+  "population": "investment_dst",
+  "population_size": 47461,
+  "population_methods": {
+    "EXACT": 14806,
+    "UNRESOLVED": 31591,
+    "ALIAS": 1059,
+    "FUZZY": 5
+  },
+  "sheet_methods": {
+    "EXACT": 61,
+    "UNRESOLVED": 133,
+    "ALIAS": 6
+  },
+  "sampling": "stratified_by_candidate_source",
+  "population_sources": {
+    "DIRECTORY": 11712,
+    "MASTER": 4155,
+    "": 31594
+  },
+  "sheet_sources": {
+    "DIRECTORY": 49,
+    "": 133,
+    "MASTER": 18
+  },
+  "population_directory_ratio": 0.2468,
+  "sheet_directory_ratio": 0.245,
+  "instructions": "O : 맞음. 해소된 경우 entity_id 가 원문명이 가리키는 바로 그 법인. UNRESOLVED 인 경우 DART 고유번호로 식별할 수\n      있는 법인이 실제로 없음(해외 법인·펀드·조합 등 포함).\n  X : 틀림. 다른 법인으로 해소됐거나, UNRESOLVED 인데 DART 에 해당 법인이 있음 -> correct_entity_id 에 정답 corp_code\n      (모르면 비움, 해소되면 안 되는 경우 \"UNR\").\n  ? : 판단 불가(정확도 분모에서 제외, 건수는 따로 보고). 빈칸 = 미검수.\n정확도 = O / (O + X). 해소된 행만의 정밀도, UNRESOLVED 행의 놓침률, Wilson 95% 하한을 함께 낸다. 기준 0.95.",
+  "excluded_sheets": [
+    {
+      "path": "eval/sc03/sc03_sheet_20261202_v022.csv",
+      "md5": "02ffe2785971f84464acd1774d4feece"
+    }
+  ],
+  "excluded_by_key": 203,
+  "excluded_by_name_clean": 172,
+  "population_size_before_exclude": 47836,
+  "unmatched_exclude_keys": 0
+}

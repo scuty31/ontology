@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import math
 import random
@@ -78,14 +79,47 @@ def _dir_ratio(rows: list[dict]) -> float | None:
     return round(sum(1 for r in rows if r.get("candidate_source") == "DIRECTORY") / len(rows), 4) if rows else None
 
 
+def _md5(path: Path) -> str:
+    return hashlib.md5(Path(path).read_bytes()).hexdigest()
+
+
+def apply_exclusions(pop: list[dict], exclude_rows: list[dict]) -> tuple[list[dict], dict]:
+    """[T-48] 이전 시트 행으로 모집단을 줄인다(층화 추출 전). 규칙 (a) (filer_id, name_raw) 같음, (b) name_clean 같음
+    (다른 제출회사 행 포함, 빈 name_clean 은 제외 근거로 쓰지 않는다). 겹치면 (a) 쪽에 한 번만 센다."""
+    keys = {(r.get("filer_id", ""), r.get("name_raw", "")) for r in exclude_rows}
+    names = {r.get("name_clean", "") for r in exclude_rows} - {""}
+    pop_keys = {(r["filer_id"], r["name_raw"]) for r in pop}
+    kept: list[dict] = []
+    by_key = by_name = 0
+    for r in pop:
+        if (r["filer_id"], r["name_raw"]) in keys:
+            by_key += 1
+        elif r.get("name_clean", "") in names:
+            by_name += 1
+        else:
+            kept.append(r)
+    return kept, {"excluded_by_key": by_key, "excluded_by_name_clean": by_name,
+                  "unmatched_exclude_keys": len(keys - pop_keys)}
+
+
 def make_sheet(report_rows: list[dict], *, n: int = 200, seed: int = 20261202,
-               population: str = "investment_dst", generated_at: str | None = None) -> tuple[list[dict], dict]:
-    """(시트 행, 메타). 모집단 행을 (filer_id, name_raw) 기준 정렬 후 시드로 n개 층화 무작위 추출(결정론)."""
+               population: str = "investment_dst", generated_at: str | None = None,
+               exclude_rows: list[dict] | None = None, exclude_sheets: list[dict] | None = None
+               ) -> tuple[list[dict], dict]:
+    """(시트 행, 메타). 모집단 행을 (filer_id, name_raw) 기준 정렬 후 시드로 n개 층화 무작위 추출(결정론).
+    exclude_rows 를 주면 추출 전에 모집단에서 뺀다(T-48). 없으면 기존 동작·메타와 같다."""
     pred = POPULATIONS[population]
     pop = sorted((r for r in report_rows if pred(r)), key=lambda r: (r["filer_id"], r["name_raw"], r["role"]))
     versions = sorted({r.get("resolver_version", "") for r in pop})
     if len(versions) > 1:
         raise ValueError(f"리포트에 해소기 버전이 섞여 있음: {versions}")
+    excl_meta: dict = {}
+    if exclude_rows is not None:
+        size_before = len(pop)
+        pop, info = apply_exclusions(pop, exclude_rows)
+        excl_meta = {"excluded_sheets": exclude_sheets or [], **{k: info[k] for k in ("excluded_by_key",
+                     "excluded_by_name_clean")}, "population_size_before_exclude": size_before,
+                     "unmatched_exclude_keys": info["unmatched_exclude_keys"]}
     rng = random.Random(seed)
     picked = _stratified_sample(pop, n, rng)
     pop_dir, sheet_dir = _dir_ratio(pop), _dir_ratio(picked)
@@ -120,6 +154,7 @@ def make_sheet(report_rows: list[dict], *, n: int = 200, seed: int = 20261202,
         "population_directory_ratio": pop_dir, "sheet_directory_ratio": sheet_dir,
         "instructions": __doc__.split("검수 규칙(verdict 열)")[1].strip() if __doc__ else "",
     }
+    meta.update(excl_meta)
     return rows, meta
 
 
@@ -234,13 +269,20 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--seed", type=int, default=20261202)
     m.add_argument("--population", choices=sorted(POPULATIONS), default="investment_dst")
     m.add_argument("--stem", default=None)
+    m.add_argument("--exclude-sheet", type=Path, action="append", default=None,
+                   help="이전 시트 csv(여러 번 지정 가능). (filer_id,name_raw)·name_clean 이 같은 모집단 행을 추출 전에 뺀다")
     s = sub.add_parser("score", help="검수 결과로 정확도 계산")
     s.add_argument("--sheet", type=Path, required=True)
     s.add_argument("--out", type=Path, default=None, help="결과 md 경로(기본: 시트 옆 *_result.md)")
     s.add_argument("--target", type=float, default=TARGET)
     a = p.parse_args(argv)
     if a.cmd == "make":
-        rows, meta = make_sheet(read_report(a.report), n=a.n, seed=a.seed, population=a.population)
+        ex_rows = ex_info = None
+        if a.exclude_sheet:
+            ex_rows = [r for sh in a.exclude_sheet for r in read_report(sh)]
+            ex_info = [{"path": sh.as_posix(), "md5": _md5(sh)} for sh in a.exclude_sheet]
+        rows, meta = make_sheet(read_report(a.report), n=a.n, seed=a.seed, population=a.population,
+                                exclude_rows=ex_rows, exclude_sheets=ex_info)
         path = write_sheet(rows, meta, a.out, a.stem)
         print(f"sheet={path} rows={len(rows)} population={meta['population_size']} version={meta['resolver_version']}")
         return 0
