@@ -26,6 +26,8 @@ from kgraph.query.service import GraphService, _as_date, _VISIBLE
 log = logging.getLogger(__name__)
 
 MAX_HOPS_LIMIT = 6
+DEFAULT_PATH_LIMIT = 10
+DEFAULT_EXPOSURE_LIMIT = 100
 MAX_PATH_ROWS = 20000          # Cypher 행 안전 상한(초과 시 경고, last_query_info["truncated"])
 _HUB_FILE_ENV = "KGRAPH_HUB_FILE"
 _DEFAULT_HUB_FILE = FsPath(__file__).resolve().parents[3] / "config" / "hub_nodes.yaml"
@@ -150,28 +152,32 @@ class PathFinder:
 
     # ------------------------------------------------------------------ 공개 API
     def find_paths(self, src_id: str, dst_id: str, max_hops: int = 4, rel_types: list[RelType] | None = None,
-                   as_of: date | None = None, min_confidence: float = 0.0, limit: int = 10,
+                   as_of: date | None = None, min_confidence: float = 0.0, limit: int = DEFAULT_PATH_LIMIT,
                    exclude_persons: bool = True) -> list[Path]:
         """src 와 dst 사이 경로(방향 무시). 짧은 경로 우선, 같은 길이는 엣지 confidence 곱 내림차순.
         노드열마다 대표 경로 1개(평행 관계는 대표 엣지 + alt_* props). 없으면 []."""
         hops = _check_max_hops(max_hops)
         types = self._svc._check_rel_types(rel_types)
         if src_id == dst_id or limit <= 0:
+            self.last_query_info = {"result_candidates": 0, "result_limited": False}
             return []
         match = (f"MATCH (a:Entity {{entity_id: $src}}), (b:Entity {{entity_id: $dst}}) "
                  f"MATCH p = (a)-[:{types}*1..{hops}]-(b)")
         rows = self._fetch_rows(match, "", {"src": src_id, "dst": dst_id}, exclude_persons, _as_date(as_of))
-        return self._paths(rows, float(min_confidence))[: int(limit)]
+        paths = self._paths(rows, float(min_confidence))
+        self.last_query_info.update(result_candidates=len(paths), result_limited=len(paths) > limit)
+        return paths[: int(limit)]
 
     def exposure(self, entity_id: str, max_hops: int = 3, rel_types: list[RelType] | None = None,
                  as_of: date | None = None, listed_only: bool = True, min_confidence: float = 0.0,
-                 limit: int = 100, exclude_persons: bool = True) -> list[ExposureItem]:
+                 limit: int = DEFAULT_EXPOSURE_LIMIT, exclude_persons: bool = True) -> list[ExposureItem]:
         """entity 에서 max_hops 이내로 닿는 기업. 홉(최소) 오름차순, 같은 홉은 경로(노드열) 수 내림차순, entity_id.
         side 는 최소 홉 경로들만으로 판정(모두 BACKWARD=UPSTREAM, 모두 FORWARD=DOWNSTREAM, 그 외 MIXED).
         대표 경로는 (홉, 점수 내림차순) 상위 3개."""
         hops = _check_max_hops(max_hops)
         types = self._svc._check_rel_types(rel_types)
         if limit <= 0:
+            self.last_query_info = {"result_candidates": 0, "result_limited": False}
             return []
         label = "Listed" if listed_only else "Entity"
         match = (f"MATCH (x:Entity {{entity_id: $x}}) "
@@ -187,6 +193,7 @@ class PathFinder:
                 continue
             items.append((paths[0].hops, -len(paths), tid, self._side([p for p in paths if p.hops == paths[0].hops]), paths))
         items.sort(key=lambda t: (t[0], t[1], t[2]))
+        self.last_query_info.update(result_candidates=len(items), result_limited=len(items) > limit)
         items = items[: int(limit)]
         ents = {e.entity_id: e for e in self._entities([t[2] for t in items])}
         return [ExposureItem(entity=ents[tid], hops=h, paths=paths[:MAX_REPR_PATHS], side=side)  # type: ignore[arg-type]
