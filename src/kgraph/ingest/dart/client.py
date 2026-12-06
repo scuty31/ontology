@@ -13,6 +13,7 @@ import logging
 import os
 import re
 import time
+from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
@@ -72,6 +73,19 @@ def _mask(text: str, key: str) -> str:
     return text
 
 
+@dataclass(frozen=True)
+class CallInfo:
+    """마지막 get_json 호출 정보(읽기 전용 노출, T-52). 동작에는 영향이 없다.
+
+    attempts = 이번 호출의 실제 네트워크 요청 수(캐시 적중 0). requested_at = 원응답을 받은 시각(UTC ISO, 캐시면 캐시 메타 값).
+    error_kind = 실패 시 DAILY_CAP·RATE_LIMIT·AUTH·API·NETWORK(CACHE_MISS 는 캐시 전용 클라이언트).
+    """
+    from_cache: bool = False
+    attempts: int = 0
+    requested_at: str | None = None
+    error_kind: str | None = None
+
+
 def _strip_ext(endpoint: str) -> str:
     for ext in (".json", ".xml"):
         if endpoint.endswith(ext):
@@ -104,6 +118,10 @@ class DartClient:
             Path(usage_path) if usage_path else Path(settings.data_dir) / "cache" / "dart_usage.json"
         )
         self._last_request_at: float | None = None
+        self.last_call: CallInfo | None = None
+        self._attempts = 0
+        self._cap_hit = False
+        self._net_exhausted = False
         self._http = httpx.Client(timeout=timeout_s, transport=transport)
         redact = _RedactFilter(self._key)
         for name in ("httpx", "httpcore"):
@@ -125,16 +143,45 @@ class DartClient:
 
     # ---- 공개 API -------------------------------------------------------
     def get_json(self, endpoint: str, params: dict, use_cache: bool = True) -> dict:
+        self._attempts = 0
+        self._cap_hit = False
+        self._net_exhausted = False
+        self.last_call = CallInfo()
+        try:
+            result, from_cache, requested_at = self._get_json(endpoint, params, use_cache)
+        except Exception as exc:
+            self.last_call = CallInfo(False, self._attempts, None, self._error_kind(exc))
+            raise
+        self.last_call = CallInfo(from_cache, self._attempts, requested_at, None)
+        return result
+
+    def _error_kind(self, exc: Exception) -> str:
+        if isinstance(exc, DartRateLimitError):
+            return "DAILY_CAP" if self._cap_hit else "RATE_LIMIT"
+        if isinstance(exc, DartAuthError):
+            return "AUTH"
+        return "NETWORK" if self._net_exhausted else "API"
+
+    def _get_json(self, endpoint: str, params: dict, use_cache: bool) -> tuple[dict, bool, str | None]:
         ep = _strip_ext(endpoint)
         clean = self._clean_params(params)
         path = self._cache_base(ep, clean).with_suffix(".json")
         if use_cache and path.exists():
-            return self._interpret(self._parse_json(path.read_bytes(), ep), ep)
+            result = self._interpret(self._parse_json(path.read_bytes(), ep), ep)
+            return result, True, self._cached_requested_at(path)
         content, http_status = self._request(f"{ep}.json", clean)
         data = self._parse_json(content, ep)
         result = self._interpret(data, ep)  # 000/013 외에는 여기서 예외 -> 캐시하지 않음
-        self._store(path, content, ep, clean, str(data.get("status")), http_status)
-        return result
+        requested_at = self._store(path, content, ep, clean, str(data.get("status")), http_status)
+        return result, False, requested_at
+
+    @staticmethod
+    def _cached_requested_at(path: Path) -> str | None:
+        try:
+            v = json.loads(path.with_suffix(".meta.json").read_text(encoding="utf-8")).get("requested_at")
+        except (OSError, ValueError, AttributeError):
+            return None
+        return v if isinstance(v, str) else None
 
     def get_binary(self, endpoint: str, params: dict, use_cache: bool = True) -> bytes:
         ep = _strip_ext(endpoint)
@@ -167,12 +214,13 @@ class DartClient:
         digest = hashlib.sha1(json.dumps(clean, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
         return self.cache_dir / endpoint / digest
 
-    def _store(self, path: Path, content: bytes, endpoint: str, clean: dict, status: str, http_status: int) -> None:
+    def _store(self, path: Path, content: bytes, endpoint: str, clean: dict, status: str, http_status: int) -> str:
         path.parent.mkdir(parents=True, exist_ok=True)
+        requested_at = datetime.now(timezone.utc).isoformat()
         meta = {
             "endpoint": endpoint,
             "params": clean,  # crtfc_key 제외
-            "requested_at": datetime.now(timezone.utc).isoformat(),
+            "requested_at": requested_at,
             "status": status,
             "http_status": http_status,
             "size": len(content),
@@ -181,6 +229,7 @@ class DartClient:
         self._atomic_write(
             path.with_suffix(".meta.json"), json.dumps(meta, ensure_ascii=False, indent=2).encode("utf-8")
         )
+        return requested_at
 
     @staticmethod
     def _atomic_write(path: Path, data: bytes) -> None:
@@ -243,9 +292,11 @@ class DartClient:
             if attempt:
                 self._sleep(self.backoff_base_s * 2 ** (attempt - 1))
             if self.usage_today() >= self.daily_limit:
+                self._cap_hit = True
                 raise DartRateLimitError(f"daily limit reached ({self.daily_limit})", status="020")
             self._throttle()
             self._bump_usage()
+            self._attempts += 1
             logger.debug("DART GET %s params=%s attempt=%d", url, clean, attempt + 1)
             try:
                 resp = self._http.get(url, params={**clean, KEY_PARAM: self._key})
@@ -260,6 +311,7 @@ class DartClient:
             if resp.status_code >= 400:
                 raise DartApiError(f"{path}: HTTP {resp.status_code}")
             return resp.content, resp.status_code
+        self._net_exhausted = True
         raise DartApiError(f"{path}: failed after {MAX_RETRIES} retries ({last_reason})")
 
     def _throttle(self) -> None:

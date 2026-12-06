@@ -16,7 +16,7 @@ import os
 import re
 import sys
 from collections.abc import Iterable, Iterator
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal
 
@@ -25,9 +25,11 @@ from pydantic import BaseModel
 
 from kgraph.common.ids import make_evidence_id
 from kgraph.common.models import EntityKind, Evidence, RelType
+from kgraph.ingest.dart.client import CallInfo
 from kgraph.ingest.dart.errors import DartApiError, DartAuthError, DartError, DartRateLimitError
 
 logger = logging.getLogger(__name__)
+_KST = timezone(timedelta(hours=9))
 
 EP_INVESTMENT = "otrCprInvstmntSttus"
 EP_MAJOR = "hyslrSttus"
@@ -460,26 +462,48 @@ def _fetch(client: Any, endpoint: str, corp_code: str, bsns_year: int, reprt_cod
     return list(data.get("list") or [])   # 013(데이터 없음)은 클라이언트가 빈 list 로 돌려준다
 
 
+def cache_json_path(cache_dir: Path, endpoint: str, params: dict) -> Path:
+    """DartClient 원응답 캐시 경로 {cache_dir}/{endpoint}/{sha1(키 제외 정렬 params)}.json (client._cache_base 와 같은 규칙)."""
+    clean = {str(k): str(v) for k, v in sorted(params.items()) if str(k) != "crtfc_key" and v is not None}
+    digest = hashlib.sha1(json.dumps(clean, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+    return Path(cache_dir) / endpoint / f"{digest}.json"
+
+
+def _cached_requested_at(path: Path) -> str | None:
+    try:
+        v = json.loads(path.with_suffix(".meta.json").read_text(encoding="utf-8")).get("requested_at")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return v if isinstance(v, str) else None
+
+
 class CacheOnlyClient:
     """DartClient 의 원응답 캐시({cache_dir}/{endpoint}/{sha1(정렬 params)}.json)만 읽는다. 네트워크·사용량 기록 없음.
-    캐시에 없으면 DartApiError(재생성 중 호출 0 보장). 013 은 DartClient 처럼 빈 list."""
+    캐시에 없으면 DartApiError(재생성 중 호출 0 보장). 013 은 DartClient 처럼 빈 list.
+    last_call(T-52): from_cache=True, attempts=0, requested_at=캐시 .meta.json 값, 캐시 없음 = error_kind CACHE_MISS."""
 
     def __init__(self, cache_dir: Path):
         self.cache_dir = Path(cache_dir)
         self.calls = 0
+        self.last_call: CallInfo | None = None
 
     def get_json(self, endpoint: str, params: dict, use_cache: bool = True) -> dict:
-        clean = {str(k): str(v) for k, v in sorted(params.items()) if str(k) != "crtfc_key" and v is not None}
-        digest = hashlib.sha1(json.dumps(clean, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
-        path = self.cache_dir / endpoint / f"{digest}.json"
+        path = cache_json_path(self.cache_dir, endpoint, params)
+        corp = params.get("corp_code")
         if not path.exists():
-            raise DartApiError(f"{endpoint}: cache miss for {clean.get('corp_code')} (cache-only mode)")
+            self.last_call = CallInfo(True, 0, None, "CACHE_MISS")
+            raise DartApiError(f"{endpoint}: cache miss for {corp} (cache-only mode)")
         data = json.loads(path.read_text(encoding="utf-8"))
         status = str(data.get("status", ""))
+        requested_at = _cached_requested_at(path)
         if status == "000":
+            self.last_call = CallInfo(True, 0, requested_at, None)
             return data
         if status == "013":
+            self.last_call = CallInfo(True, 0, requested_at, None)
             return {"status": "013", "list": []}
+        kind = "RATE_LIMIT" if status == "020" else "AUTH" if status in ("010", "011", "012") else "API"
+        self.last_call = CallInfo(True, 0, requested_at, kind)
         raise DartApiError(f"{endpoint}: cached DART status {status}", status=status or None)
 
 
@@ -527,6 +551,88 @@ def _stem(year: int, reprt_code: str) -> str:
     return f"ownership_{year}" + ("" if reprt_code == "11011" else f"_{reprt_code}")
 
 
+INTERRUPT_FILE = "_interrupt.json"   # 한도·인증 오류로 중단된 원인(매니페스트의 미처리 행 error_kind 용). 회사 meta 가 아니다.
+_KEY_RE = re.compile(r"(crtfc_key=)[^&\s'\"]*")
+
+
+def _safe_msg(msg: Any) -> str:
+    """error_message: crtfc_key 값 제거(F-01 규칙) 후 300자."""
+    return _KEY_RE.sub(r"\1***", str(msg))[:300]
+
+
+def _call(client: Any, endpoint: str, corp_code: str, bsns_year: int, reprt_code: str) -> tuple[list[dict], str | None]:
+    """_fetch 와 같되 응답 status 원문도 돌려준다(013 은 클라이언트가 {"status":"013","list":[]} 로 줌)."""
+    data = client.get_json(endpoint, {"corp_code": corp_code, "bsns_year": bsns_year, "reprt_code": reprt_code})
+    st = data.get("status")
+    return list(data.get("list") or []), (str(st) if st is not None else None)
+
+
+def _last_call(client: Any) -> CallInfo:
+    lc = getattr(client, "last_call", None)
+    return lc if isinstance(lc, CallInfo) else CallInfo()
+
+
+def _to_kst_iso(utc_iso: str | None) -> str | None:
+    if not utc_iso:
+        return None
+    try:
+        dt = datetime.fromisoformat(utc_iso)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(_KST).isoformat()
+
+
+def _blank_ep(status: str) -> dict:
+    return {"status": status, "dart_status": None, "reason": None, "error_kind": None, "error_message": None,
+            "attempts": 0, "rcept_nos": [], "source_rows": 0, "relation_rows": 0, "skipped_rows": {},
+            "called_at": None, "from_cache": False}
+
+
+def _ok_ep(client: Any, rows: list[dict], dart_status: str | None, prior_attempts: int) -> dict:
+    lc = _last_call(client)
+    e = _blank_ep("OK" if rows else "EMPTY")
+    e.update(dart_status=dart_status, attempts=prior_attempts + lc.attempts, from_cache=lc.from_cache,
+             called_at=_to_kst_iso(lc.requested_at), source_rows=len(rows),
+             rcept_nos=sorted({_clean(r.get("rcept_no")) for r in rows if _clean(r.get("rcept_no"))}))
+    return e
+
+
+def _error_kind(client: Any, exc: Exception) -> str:
+    k = _last_call(client).error_kind
+    if k:
+        return k
+    if isinstance(exc, DartRateLimitError):
+        return "RATE_LIMIT"
+    if isinstance(exc, DartAuthError):
+        return "AUTH"
+    return "API"
+
+
+def _failed_ep(client: Any, exc: Exception, prior_attempts: int) -> dict:
+    lc = _last_call(client)
+    kind = _error_kind(client, exc)
+    e = _blank_ep("FAILED")
+    e.update(dart_status=getattr(exc, "status", None), reason=kind, error_kind=kind,
+             error_message=_safe_msg(f"{type(exc).__name__}: {exc}"),
+             attempts=prior_attempts + lc.attempts, from_cache=lc.from_cache)
+    return e
+
+
+def _skipped_ep(kind: str, reason: str, prior_attempts: int) -> dict:
+    """hyslrSttus 실패로 타법인출자를 부르지 못한 행: FAILED(같은 error_kind), reason=hyslr_failed."""
+    e = _blank_ep("FAILED")
+    e.update(reason=reason, error_kind=kind, attempts=prior_attempts)
+    return e
+
+
+def _write_interrupt(parts: Path, corp_code: str, kind: str, exc: Exception) -> None:
+    _atomic_write_text(parts / INTERRUPT_FILE, json.dumps(
+        {"corp_code": corp_code, "error_kind": kind, "error_message": _safe_msg(f"{type(exc).__name__}: {exc}")},
+        ensure_ascii=False))
+
+
 def collect_ownership(client: Any, corp_codes: list[str], bsns_year: int, out_dir: Path, *,
                       reprt_code: str = "11011", restart: bool = False,
                       share_class_map: ShareClassMap | None = None,
@@ -549,44 +655,80 @@ def collect_ownership(client: Any, corp_codes: list[str], bsns_year: int, out_di
     interrupted = False
     fatal: Exception | None = None
 
+    (parts / INTERRUPT_FILE).unlink(missing_ok=True)
     try:
         for cc in targets:
             meta_path = parts / f"{cc}.meta.json"
+            prior_attempts: dict[str, int] = {}
             if meta_path.exists():
                 try:
-                    if json.loads(meta_path.read_text(encoding="utf-8")).get("status") in ("data", "013"):
+                    prior = json.loads(meta_path.read_text(encoding="utf-8"))
+                    if prior.get("status") in ("data", "013"):
                         continue
-                except ValueError:
+                    prior_attempts = {ep: int(v.get("attempts", 0)) for ep, v in (prior.get("endpoints") or {}).items()}
+                except (ValueError, AttributeError, TypeError):
                     pass   # 깨진 meta 는 재수집
+            eps: dict[str, dict] = {}
+            sh: list[dict] = []
+            inv: list[dict] = []
             try:
                 # 최대주주현황을 먼저 받고, 013(없음)이면 타법인출자 호출을 생략한다(T-16 표본 194쌍에서
                 # 두 API의 013 여부가 100% 일치 -> 호출 약 절반 절감, 상장폐지·미제출 회사에서 특히 큼).
-                sh = fetch_major_shareholders(client, cc, bsns_year, reprt_code)
-                inv = fetch_investments(client, cc, bsns_year, reprt_code) if sh else []
+                try:
+                    sh, sh_status = _call(client, EP_MAJOR, cc, bsns_year, reprt_code)
+                except DartError as e:
+                    eps[EP_MAJOR] = _failed_ep(client, e, prior_attempts.get(EP_MAJOR, 0))
+                    eps[EP_INVESTMENT] = _skipped_ep(eps[EP_MAJOR]["error_kind"], "hyslr_failed",
+                                                     prior_attempts.get(EP_INVESTMENT, 0))
+                    raise
+                eps[EP_MAJOR] = _ok_ep(client, sh, sh_status, prior_attempts.get(EP_MAJOR, 0))
+                if sh:
+                    try:
+                        inv, inv_status = _call(client, EP_INVESTMENT, cc, bsns_year, reprt_code)
+                    except DartError as e:
+                        eps[EP_INVESTMENT] = _failed_ep(client, e, prior_attempts.get(EP_INVESTMENT, 0))
+                        raise
+                    eps[EP_INVESTMENT] = _ok_ep(client, inv, inv_status, prior_attempts.get(EP_INVESTMENT, 0))
+                else:
+                    eps[EP_INVESTMENT] = {**_blank_ep("SKIPPED"), "reason": "hyslr_013",
+                                          "attempts": prior_attempts.get(EP_INVESTMENT, 0)}
             except DartRateLimitError as e:
                 logger.warning("rate limit at %s: %s", cc, e)
                 interrupted = True
+                kind = (eps.get(EP_MAJOR) or {}).get("error_kind") or _error_kind(client, e)
+                if EP_INVESTMENT in eps and eps[EP_INVESTMENT].get("status") == "FAILED":
+                    kind = eps[EP_INVESTMENT]["error_kind"]
+                _write_interrupt(parts, cc, kind, e)
                 break
             except DartAuthError as e:
                 fatal = e
+                _write_interrupt(parts, cc, "AUTH", e)
                 break
             except DartError as e:
                 _atomic_write_text(meta_path, json.dumps(
-                    {"corp_code": cc, "status": "error", "error": f"{type(e).__name__}: {e}"[:300]},
-                    ensure_ascii=False))
+                    {"corp_code": cc, "status": "error", "error": _safe_msg(f"{type(e).__name__}: {e}"),
+                     "endpoints": eps}, ensure_ascii=False))
                 continue
+            tally_inv, tally_sh = OwnershipTally(), OwnershipTally()
+            inv_rels = list(to_raw_relations(inv, "investment", cc, bsns_year, reprt_code=reprt_code,
+                                             share_class_map=sc_map, holder_role_map=hr_map, tally=tally_inv,
+                                             book_value_multiplier=book_value_multiplier))
+            sh_rels = list(to_raw_relations(sh, "major_shareholder", cc, bsns_year, reprt_code=reprt_code,
+                                            share_class_map=sc_map, holder_role_map=hr_map, tally=tally_sh))
+            for ep, rels_ep, t_ep in ((EP_INVESTMENT, inv_rels, tally_inv), (EP_MAJOR, sh_rels, tally_sh)):
+                eps[ep]["relation_rows"] = len(rels_ep)
+                eps[ep]["skipped_rows"] = dict(t_ep.skipped)
             tally = OwnershipTally()
-            rels = [*to_raw_relations(inv, "investment", cc, bsns_year, reprt_code=reprt_code,
-                                      share_class_map=sc_map, holder_role_map=hr_map, tally=tally,
-                                      book_value_multiplier=book_value_multiplier),
-                    *to_raw_relations(sh, "major_shareholder", cc, bsns_year, reprt_code=reprt_code,
-                                      share_class_map=sc_map, holder_role_map=hr_map, tally=tally)]
+            tally.merge(tally_inv)
+            tally.merge(tally_sh)
+            rels = [*inv_rels, *sh_rels]
             _atomic_write_text(parts / f"{cc}.jsonl", "".join(r.model_dump_json() + "\n" for r in rels))
             status = "data" if (inv or sh) else "013"
             # shard 를 먼저, meta 를 나중에 쓴다(meta 가 있으면 shard 는 완결).
             _atomic_write_text(meta_path, json.dumps(
                 {"corp_code": cc, "status": status, "inv_rows": len(inv), "sh_rows": len(sh),
-                 "relations": len(rels), "inv_actual": has_actual_investee_row(inv), "tally": tally.to_dict(), "reports": report_facts(rels)},
+                 "relations": len(rels), "inv_actual": has_actual_investee_row(inv), "tally": tally.to_dict(), "reports": report_facts(rels),
+                 "endpoints": eps},
                 ensure_ascii=False))
     finally:
         report = build_report(parts, targets, bsns_year, reprt_code, sc_map, hr_map, interrupted)
@@ -742,6 +884,96 @@ def _listed_corp_codes(master_path: Path, markets: set[str] | None = None) -> li
     return out
 
 
+def _load_universe(master_path: Path) -> list[dict]:
+    """U = dart_master.jsonl 의 종목코드 보유 행(dict)."""
+    out = []
+    with open(master_path, encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                d = json.loads(line)
+                if d.get("stock_code"):
+                    out.append(d)
+    return out
+
+
+def _file_md5(path: Path) -> str:
+    h = hashlib.md5()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def target_set_id(master_md5: str, markets: set[str] | None, corps: list[str] | None) -> str:
+    """"stock_code_all@md5[:8]"(T=종목코드 보유 전체) / "markets_YKN@md5[:8]"(KOSPI,KOSDAQ,KONEX) / 그 밖은 이름을 직접 적는다."""
+    tag = master_md5[:8]
+    if corps:
+        return f"corps_subset@{tag}"
+    if not markets:
+        return f"stock_code_all@{tag}"
+    if markets == {"KOSPI", "KOSDAQ", "KONEX"}:
+        return f"markets_YKN@{tag}"
+    return f"markets_{'+'.join(sorted(markets))}@{tag}"
+
+
+def _read_usage_file(path: Path) -> dict | None:
+    """dart_usage.json 내용 그대로(없으면 None). 읽기만 한다."""
+    try:
+        d = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return d if isinstance(d, dict) else None
+
+
+def plan_collection(cache_dir: Path, corp_codes: list[str], bsns_year: int, reprt_code: str = "11011", *,
+                    parts_dir: Path | None = None, usage_path: Path | None = None, daily_cap: int = 18000) -> dict:
+    """--dry-run: 네트워크 0·파일 쓰기 0. U 밖 T 크기, 캐시 적중 예정 수, 예상 네트워크 호출 상한, 오늘 사용량.
+
+    이미 처리된 회사(parts meta 가 data/013)는 제외한다. 최대주주현황이 캐시에 있고 비어 있으면 타법인출자는 생략 예정,
+    캐시에 없으면 두 호출 모두 네트워크 상한에 넣는다(보수적 상한).
+    """
+    targets = sorted(set(corp_codes))
+    done = hit = net_upper = skip = pending = 0
+    for cc in targets:
+        if parts_dir is not None:
+            m = _read_meta_status(Path(parts_dir) / f"{cc}.meta.json")
+            if m in ("data", "013"):
+                done += 1
+                continue
+        pending += 1
+        params = {"corp_code": cc, "bsns_year": bsns_year, "reprt_code": reprt_code}
+        p = cache_json_path(cache_dir, EP_MAJOR, params)
+        if not p.exists():
+            net_upper += 2
+            continue
+        hit += 1
+        try:
+            empty = not (json.loads(p.read_text(encoding="utf-8")).get("list"))
+        except (OSError, ValueError):
+            empty = False
+        if empty:
+            skip += 1
+            continue
+        if cache_json_path(cache_dir, EP_INVESTMENT, params).exists():
+            hit += 1
+        else:
+            net_upper += 1
+    usage = _read_usage_file(usage_path) if usage_path else None
+    today = date.today().isoformat()
+    used = int(usage["count"]) if usage and usage.get("date") == today and isinstance(usage.get("count"), int) else 0
+    return {"targets": len(targets), "already_done": done, "pending": pending, "cache_hits_expected": hit,
+            "investment_skips_expected": skip, "network_calls_upper_bound": net_upper,
+            "usage_today": used, "daily_cap": daily_cap, "cap_remaining": max(daily_cap - used, 0),
+            "fits_today": net_upper <= max(daily_cap - used, 0)}
+
+
+def _read_meta_status(path: Path) -> str | None:
+    try:
+        return json.loads(path.read_text(encoding="utf-8")).get("status")
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="F-03 지분 데이터 수집 (otrCprInvstmntSttus, hyslrSttus)")
     ap.add_argument("--year", type=int, required=True)
@@ -750,31 +982,65 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--reprt-code", default="11011")
     ap.add_argument("--master", type=Path, help="상장사 목록 JSONL(기본 {data_dir}/normalized/entities/dart_master.jsonl)")
     ap.add_argument("--out-dir", type=Path, help="기본 {data_dir}/normalized/raw_relations")
+    ap.add_argument("--manifest-dir", type=Path, help="기본 {data_dir}/normalized/manifests")
     ap.add_argument("--restart", action="store_true", help="진행 상태를 버리고 처음부터")
     ap.add_argument("--book-value-multiplier", type=int, default=1)
+    ap.add_argument("--daily-cap", type=int, default=18000,
+                    help="하루 DART 호출 상한(DartClient daily_limit). 그날 dart_usage.json 누계 기준. 기본 18000")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="네트워크·쓰기 0. 대상 크기, 캐시 적중 예정, 예상 네트워크 호출 상한, 오늘 사용량만 출력")
     ap.add_argument("--from-cache", action="store_true",
                     help="DART 호출 없이 원응답 캐시로 산출물 재생성(--restart 포함). 캐시에 없으면 오류로 기록")
     args = ap.parse_args(argv)
 
     from kgraph.common.config import get_settings
+    from kgraph.ingest.dart import manifest as mf
 
     settings = get_settings()
     data_dir = Path(settings.data_dir)
     markets = set(args.markets.split(",")) if args.markets else None
-    corps = args.corp or _listed_corp_codes(
-        args.master or data_dir / "normalized" / "entities" / "dart_master.jsonl", markets)
+    master = args.master or data_dir / "normalized" / "entities" / "dart_master.jsonl"
+    universe = _load_universe(master)
+    corps = args.corp or _listed_corp_codes(master, markets)
     out_dir = args.out_dir or data_dir / "normalized" / "raw_relations"
+    manifest_dir = args.manifest_dir or data_dir / "normalized" / "manifests"
+    usage_path = data_dir / "cache" / "dart_usage.json"
+    stem = _stem(args.year, args.reprt_code)
+
+    if args.dry_run:
+        plan = plan_collection(data_dir / "raw" / "dart", corps, args.year, args.reprt_code,
+                               parts_dir=None if args.restart else out_dir / f"{stem}.parts",
+                               usage_path=usage_path, daily_cap=args.daily_cap)
+        plan.update(universe=len(universe), target_set_id=target_set_id(_file_md5(master), markets, args.corp))
+        print(json.dumps(plan, ensure_ascii=False, indent=2))
+        return 0
+
+    usage_before = _read_usage_file(usage_path)
+    started = datetime.now(_KST).isoformat()
     if args.from_cache:
         report = collect_ownership(CacheOnlyClient(data_dir / "raw" / "dart"), corps, args.year, out_dir,
                                    reprt_code=args.reprt_code, restart=True,
                                    book_value_multiplier=args.book_value_multiplier)
     else:
         from kgraph.ingest.dart.client import DartClient
-        with DartClient(settings, data_dir / "raw" / "dart") as client:
+        with DartClient(settings, data_dir / "raw" / "dart", daily_limit=args.daily_cap) as client:
             report = collect_ownership(client, corps, args.year, out_dir, reprt_code=args.reprt_code,
                                        restart=args.restart, book_value_multiplier=args.book_value_multiplier)
+    finished = datetime.now(_KST).isoformat()
+    rows = mf.build_manifest(out_dir / f"{stem}.parts", universe, set(corps), args.year, args.reprt_code,
+                             target_set_id=target_set_id(_file_md5(master), markets, args.corp))
+    mpath, spath = mf.write_manifest(rows, manifest_dir, args.year, {
+        "target_set_id": target_set_id(_file_md5(master), markets, args.corp),
+        "master_path": str(master), "universe_size": len(universe), "target_size": len(set(corps)),
+        "started_at": started, "finished_at": finished,
+        "dart_usage_before": usage_before, "dart_usage_after": _read_usage_file(usage_path),
+        "from_cache_mode": bool(args.from_cache), "daily_cap": args.daily_cap,
+        "interrupted": bool(report["interrupted"]), "pending": report["pending"],
+        "partial": bool(args.corp),
+    }, args.reprt_code)
     print(f"targets={report['targets']} data={report['data_returned']} 013={report['no_data_013']} "
           f"errors={report['errors']} pending={report['pending']} interrupted={report['interrupted']}")
+    print(f"manifest={mpath} summary={spath}")
     return 2 if report["interrupted"] else 0
 
 
