@@ -108,6 +108,167 @@ Docker Desktop이 필요하다(메모리 8GB 할당 기준). 이미지 `neo4j:5.
 - 픽스처(`tests/conftest.py`): `neo4j_driver`(세션), `neo4j_db`(데이터 비움, 제약·인덱스 유지), `neo4j_empty_db`(제약·인덱스까지 비움), `neo4j_settings`, `neo4j_clear`.
 - 모든 테스트는 프로젝트 `.env`와 `DART_API_KEY`·`ANTHROPIC_API_KEY`·`NEO4J_*` 환경변수를 읽지 않도록 격리된다(`live` 마커만 예외).
 
+## 실데이터 API 실행 (포트 8010)
+
+위 "픽스처 API 데모"(포트 8000·8001, 가짜 `mini_graph`)와 다르다. 이 절은 실데이터 Neo4j(`kgraph-neo4j`, 7687)에 API를 붙여 데모 1~6을 실행한다. 실데이터 API는 **8010** 포트를 쓴다. 8000·8001은 픽스처 데모용이니 쓰지 않는다.
+
+### 전제: 실데이터는 저장소에 없다
+
+`data/`는 git에서 제외된다. 그래서 새로 클론한 저장소에는 실데이터가 없다. 두 경우로 나눈다.
+
+- **(a) 이미 적재된 `kgraph-neo4j` 볼륨을 쓰는 경우**: 이 PC에 실데이터 볼륨(`kgraph_neo4j_data`)이 있다. 아래 1~4단계만 하면 데모 1~6을 재현할 수 있다. 수집·적재는 하지 않는다.
+- **(b) 처음부터 수집·적재하는 경우**: 볼륨이 없거나 비어 있다. DART API를 호출해야 한다. 아래 "처음부터 수집·적재" 절을 본다. **실행 전에 사용자 확인이 필요하다.**
+
+### 현재 적재본 (2026-12-04 T-45 재적재 기준)
+
+| 항목 | 값 |
+|---|---|
+| Entity | 57,445 |
+| Evidence | 14,150 |
+| HOLDS_SHARES | 98,912 (FY2022 50,243 · FY2025 48,669) |
+| `:Hub` | 58 |
+| 해소기 버전 | 0.2.3 |
+| 별칭 지문 | 1368ddae |
+
+확인용 읽기 Cypher(브라우저 http://localhost:7474 또는 아래 스크립트):
+
+```
+.venv/Scripts/python scripts/t34_query.py "MATCH ()-[r:HOLDS_SHARES]->() RETURN count(r) AS n"
+```
+
+`{"n": 98912}`가 나오면 위 적재본과 같다. 이 스크립트는 READ 세션만 열고 7687이 아닌 URI는 거부한다.
+
+### 1. `.env` 변수 (이름만)
+
+앱(`kgraph.common.config`)이 읽는 변수다. 값은 직접 정하고 README·커밋에 적지 않는다.
+
+| 변수 | 필요한 경우 |
+|---|---|
+| `NEO4J_URI` | API·적재·확인 스크립트 (실데이터는 7687) |
+| `NEO4J_USER` | 위와 같음 |
+| `NEO4J_PASSWORD` | 위와 같음. `docker compose`도 이 값을 읽는다(위 "Neo4j 실행" 1항) |
+| `DART_API_KEY` | (b) 수집할 때만 |
+| `DATA_DIR` | 선택. 기본 `data` |
+
+### 2. 기동 전 확인: 컨테이너와 7687 포트
+
+```
+docker ps --filter name=kgraph-neo4j
+docker port kgraph-neo4j 7687
+```
+
+- `kgraph-neo4j`가 `Up ... (healthy)`이어야 한다. 꺼져 있으면 `.venv/Scripts/python scripts/neo4j.py up data`로 켠다.
+- `docker port kgraph-neo4j 7687`의 출력은 **`127.0.0.1:7687`**이어야 한다.
+- **출력이 비어 있으면** 컨테이너는 healthy인데 호스트 포트가 게시되지 않은 상태다(Docker 재시작 뒤 발생한 사례가 있다). 볼륨을 유지한 채 재기동한다.
+  ```
+  docker restart kgraph-neo4j
+  ```
+  또는 `.venv/Scripts/python scripts/neo4j.py down data` 후 `.venv/Scripts/python scripts/neo4j.py up data`. 재기동 뒤 `docker port kgraph-neo4j 7687`을 다시 확인한다.
+- **경고: `scripts/neo4j.py reset-data`는 실데이터 볼륨을 지우고 다시 만든다.** 포트 문제를 고치는 명령이 아니다. 쓰지 않는다.
+
+### 3. API 기동 (8010)
+
+프로젝트 루트에서 실행한다. `.env`의 `NEO4J_*`를 읽어 7687에 접속한다.
+
+```
+.venv/Scripts/python -m uvicorn kgraph.api.main:app --host 127.0.0.1 --port 8010
+```
+
+다른 터미널에서 확인한다.
+
+```
+curl -s http://127.0.0.1:8010/api/v1/health
+```
+
+`{"status":"ok","graph":"ok"}`가 나오면 된다. 종료는 API를 띄운 터미널에서 `Ctrl+C`다. OpenAPI 문서는 http://127.0.0.1:8010/docs 에 있다.
+
+### 4. 데모 1~6
+
+- 모두 GET이다. 응답 헤더까지 보려면 `curl -s -D - "<URL>"`을 쓴다.
+- PowerShell에서는 `curl`이 `Invoke-WebRequest` 별칭이므로 **`curl.exe`**를 쓴다. URL은 큰따옴표로 감싼다(`&` 때문).
+- 한글 검색어는 퍼센트 인코딩한다(`태영건설` = `%ED%83%9C%EC%98%81%EA%B1%B4%EC%84%A4`).
+
+```
+# 데모 1. 커버리지 (집계 객체 1건. 첫 요청은 수 초 걸릴 수 있다)
+curl -s "http://127.0.0.1:8010/api/v1/meta/coverage"
+
+# 데모 2. 기업 검색: 태영건설 -> entity_id 00153861
+curl -s "http://127.0.0.1:8010/api/v1/entities?q=%ED%83%9C%EC%98%81%EA%B1%B4%EC%84%A4"
+
+# 데모 3. 2023-12-27 기준 태영건설 노출 (3홉)
+curl -s -D - "http://127.0.0.1:8010/api/v1/entities/00153861/exposure?max_hops=3&as_of=2023-12-27"
+
+# 데모 4. 공시 근거 (ev: 의 콜론은 %3A)
+curl -s "http://127.0.0.1:8010/api/v1/evidence/ev%3A2ef68460f76c54b6"
+
+# 데모 5. 최신(as_of 생략 = 오늘) 기준 태영건설 노출
+curl -s -D - "http://127.0.0.1:8010/api/v1/entities/00153861/exposure?max_hops=3"
+
+# 데모 6. 상장사 간 지분 경로: (주)와이즈넛 -> 삼성증권(주)
+curl -s -D - "http://127.0.0.1:8010/api/v1/paths?src=00351427&dst=00104856&max_hops=4"
+```
+
+**데모 3 기대 결과** (위 적재본 기준):
+
+- HTTP 200, 본문은 JSON 배열이고 원소(상장사) **100개**.
+- 응답 순서상 첫 세 상장사는 한일시멘트(주)(`01319808`), 한일홀딩스(주)(`00162993`), (주)삼양사(`00896285`)다. 각각의 첫 대표 경로(`paths[0]`)는 `00153861 → 대상` 1홉이고, 그 엣지의 `evidence_ids`는 **`ev:2ef68460f76c54b6`**이다.
+- 태영건설은 연결이 많은 기업이라 응답에 **수 초**가 걸릴 수 있다(첫 요청 기준 약 2~3초 관측).
+- 100개는 노출 반환 상한이다. 결과가 상한에서 잘렸는지는 아래 "데이터 범위·시점"의 "결과 상한"을 본다.
+
+데모 4는 근거 1건(접수번호 `20230317000233`, `사업보고서 (2022.12)`, DART 뷰어 URL 포함), 데모 6은 1홉 경로 1개를 돌려준다.
+
+### 재기동 주의
+
+- Docker Desktop이나 PC를 재시작한 뒤에는 API를 띄우기 전에 **항상 2단계(`docker port kgraph-neo4j 7687`)를 다시 확인**한다. 포트가 비어 있으면 API의 `/health`가 연결 오류로 실패한다.
+- 재기동은 볼륨을 유지하는 `docker restart` 또는 `scripts/neo4j.py down data` → `up data`만 쓴다. `reset-data`는 쓰지 않는다.
+- API를 다 썼으면 `Ctrl+C`로 종료해 8010 포트를 비운다.
+
+### 처음부터 수집·적재 (경우 b)
+
+**DART API를 호출하므로 실행 전에 사용자 확인을 받는다.** 일일 호출 한도는 설정값 19,000이다(`corp_master`의 `--daily-limit` 기본값). 사용량은 `data/cache/dart_usage.json`에 날짜별로 기록된다(마지막 기록 2026-12-02 = 11,941회). 한도에 걸리면 멈추며, 다시 실행하면 진행 상태 파일로 이어받는다.
+
+| 순서 | 기능 | 명령 | DART 호출량 | 근거 |
+|---|---|---|---|---|
+| 1 | F-02 기업 마스터 | `.venv/Scripts/python -m kgraph.ingest.dart.corp_master --listed-only` | 4,024회(실측: 종목코드 보유 4,023사 개황 + corpCode ZIP 1) | `docs/tasks.md` T-11, `docs/qa/T-12.md` |
+| 2 | F-03 지분 수집·정규화 FY2025 | `.venv/Scripts/python -m kgraph.ingest.dart.ownership --year 2025 --markets KOSPI,KOSDAQ,KONEX` | 2·3단계 합계 추정 약 12,500회(최악 13,586) | D-64, `docs/reports/t18_f03_full_collection.md` |
+| 3 | F-03 지분 수집·정규화 FY2022 | `.venv/Scripts/python -m kgraph.ingest.dart.ownership --year 2022` | (2단계와 합산) 실측: 2026-12-02 기록 11,941회 | `docs/reports/t18_f03_full_collection.md`, `docs/reports/t18a_report.md` |
+| 4 | F-08 엔터티 해소 | `.venv/Scripts/python -m kgraph.resolve --in data/normalized/raw_relations --out data/normalized` | 0회 | `docs/reports/t30_report.md`, `docs/reports/t33_report.md` |
+| 5 | F-09 적재 | `.venv/Scripts/python -m kgraph.store.load --all` | 0회 (약 1분) | `docs/reports/t45_report.md`, `docs/reports/t44_report.md` |
+
+- 1단계 `--listed-only`는 실행 기록에 명령 원문이 없어, 산출물(종목코드 보유 법인 4,023개 Entity)과 기능 명세의 CLI로 맞춘 인자다.
+- 원응답 캐시(`data/raw/dart/`)가 있으면 2·3단계에 `--from-cache`를 붙여 **DART 호출 0회**로 산출물을 다시 만들 수 있다(`docs/reports/t18a_report.md`, `docs/reports/t43_report.md`). 1단계의 캐시 재사용 시 호출 수는 확인하지 않았다.
+- 1~3단계를 하루에 모두 하면 추정 합계(약 16,500~17,600회)가 한도 19,000에 가깝다. 그날 이미 쓴 호출이 있으면 날짜를 나눈다.
+- 5단계는 빈 볼륨에 적재하는 것을 전제로 한다. 이미 데이터가 있는 볼륨을 초기화하는 일은 데이터 삭제이므로 이 README의 절차에 넣지 않는다(사용자 결정).
+
+## 데이터 범위·시점
+
+### 적재 범위 (현재 적재본, M1)
+
+- 출처: DART 정기보고서 주요정보 API 중 타법인출자현황·최대주주현황(사업보고서).
+- 적재 사업연도: **FY2022, FY2025** 두 해. FY2021·FY2023·FY2024는 적재하지 않았다(M2에서 확장 예정).
+- 관계(HOLDS_SHARES) 98,912개. 관계의 최소 접수일(`disclosed_at`)은 **2022-04-26**이다.
+  기준 시점이 이를수록 그때까지 접수된 근거가 적어 결과가 적거나 빌 수 있다.
+
+### `as_of`(기준 시점) 규칙
+
+- 관계는 `disclosed_at ≤ as_of`이고 `valid_to`가 없거나 `valid_to > as_of`일 때 보인다. `as_of`를 생략하면 오늘 날짜다.
+- `valid_to` = 같은 제출회사·같은 API·같은 관계 유형으로 낸 **다음 정기보고서의 접수일**.
+  다음 보고서에 같은 관계가 다시 나오든(갱신) 안 나오든(처분) 같은 규칙으로 닫힌다.
+  다음 보고서가 "데이터 없음"(DART 013)이면 닫지 않는다(미제출과 0건을 구분할 수 없음).
+- 접수일 기준이므로 미래 정보가 섞이지 않는다. 다음 보고서가 접수되기 전 시점에는 이전 관계가 계속 보인다.
+- 기업 속성(상장 여부·시장 구분 등)은 시점과 무관한 최신값이다.
+- 응답 엣지의 `props.basis_date`(예: 2022-12-31)로 어느 보고 기준일의 근거인지 확인할 수 있다.
+
+### 알려진 한계
+
+1. **중간 연도 공백**: FY2023·FY2024가 없으므로, 그 사이에 처분된 지분도 FY2025 보고서가 접수되기 전 시점에는 보일 수 있다.
+2. **열린 FY2022 관계**: 현 적재본에서 후속 종료 근거가 없어 열린 상태(`valid_to` 없음)인 FY2022 관계가 최신 질의에 섞인다.
+   GPT 1라운드 오프라인 집계: 열린 FY2022 7,534개·397사, 그중 FY2025 근거 없는 352사·7,370개.
+   "FY2025 근거 없음"의 원인(상장폐지·미제출·정상적으로 행 없음·수집 실패)은 현 자료로 구분할 수 없다. M2 수집 매니페스트로 분류한 뒤 표시·규칙 변경 여부를 정한다.
+3. **결과 상한**: 노출(`/entities/{id}/exposure`)은 최대 100개 기업, 경로(`/paths`)는 최대 10개다. 상한 도달 여부는 응답 헤더 `X-KGraph-Result-Limited`(true면 상한을 넘는 결과가 있어 상한까지만 반환)로, 적용한 상한 값은 `X-KGraph-Result-Limit`로 확인한다.
+   결과가 완전하려면 `X-KGraph-Result-Limited`와 `X-KGraph-Truncated`(탐색 행 안전 상한 도달 여부)가 **모두 false**여야 한다.
+   두 시점의 노출 결과를 비교할 때 상한에 걸린 목록끼리의 차이는 시점 효과의 크기가 아니다.
+
 ## 디렉터리
 
 ```
