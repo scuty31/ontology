@@ -1,10 +1,11 @@
-# kgraph 저장 매핑: 논리 코드 ↔ OWL IRI ↔ Neo4j (v0.1.3)
+# kgraph 저장 매핑: 논리 코드 ↔ OWL IRI ↔ Neo4j (v0.2.0)
 
 - v0.1.1 (2026-12-02, T-17): 2.3 `source_row_count` 추가·장부가액 단위 확정, 2.5 같은 relation_id 입력 행 합산 규칙(F-08), 4장 관계 유니크 제약 전환(D-56 채택)·APOC 없는 적재 패턴·Community 제약 범위·전문검색 사용 규칙·경고 처리, 6.1 정정보고서 메모. 변경 이력은 `docs/04_ontology_spec.md` 12장.
 - v0.1.2 (2026-12-02, T-20 후속): 2.3 타법인출자현황 행의 이름 유래 `share_class`, 2.6 F-08 ID 입력 이름 규칙(UNR·PER, 동명이인 분리), 5.2 스냅샷 키에 출처 구분 추가(D-75~D-78), 2.5 T-18 전체 수치·otr 합>100은 최댓값·완전 중복 행 1회(D-79), 2.7 F-03 최대주주현황 전처리(ditto·열 어긋남·LARGEST 0명 fallback, D-80).
 - v0.1.2 보완 (2026-12-02, T-30 후속, D-87): 2.6-3 동명이인 분리 비교 조합에 출생연도 괄호 표기 추가. TTL 변경 없음.
 - v0.1.2 보완 2 (2026-12-02, T-31a·T-23, D-95~D-97): 2.6-3 출생 표기가 없으면 구분자 `|`도 붙이지 않음(D-87 문구 정리), 2.6-6 엄격 키 우선·상장사 변형 키 예외 폐지와 보정 파일 대체(G1), 2.7-1·2.7-3 문구 정리(T-19 판정), 4.4 알림 실측 반영, 5.1 QPP 지원 확인, 5.2 범용 스냅샷 키·`min_confidence` 적용 순서, 5.3 자기 루프. TTL·SHACL·CQ 질의 본문 변경 없음.
 - v0.1.3 (2026-12-03, T-35, D-109): **6장 valid_to 규칙 변경** — 다음 보고서 = 같은 범위 키에서 (basis_date, rcept_no) 순서로 바로 다음 보고서(같은 basis_date의 더 늦은 접수본 포함, U-04 확정), valid_to < disclosed_at이면 disclosed_at으로 올림(SHACL `disclosedAt <= validTo`로 완화). 6.1 확정(T-34 실측). 2.3 범위 밖 지분율은 F-03이 None으로 두고 행 목록 보존(R-1). 2.7-2 열 어긋남 복구 규칙 불필요(D-85 (a)), 2.5 원천 행 다이제스트 불필요(D-85 (b)). 4.4 실데이터 알림 기록(R-5). 5.1·5.4 실데이터 PROFILE·허브 효과. CQ-09 `peer:Entity:Listed`. 변경 이력 `docs/04_ontology_spec.md` 12·15장.
+- v0.2.0 (2026-12-06, M2 스키마, 초안 — F-04/05/07/15/16 착수 전 확정 필요 항목은 `docs/04_ontology_spec.md` 16장): 1.2 기업집단 속성, **2.4 M2 관계 속성 표 확정**(금액·통화·기준·채권자·기간·신용보강 유형·매출/매입 비중·품목·`extraction_id`), 3장 근거 `section_id`·`source_text_sha1`, `:ExtractionActivity`·`:FinancialFact` 노드 확정, 4장 DDL 추가(제약 9·인덱스 16), 4.2 M2 적재 패턴, **5.5 M2 보고서 단위 스냅샷**, 5.4 `MEMBER_OF_GROUP` 경로 제외 권고, **6.2 M2 valid_to(DART_DOC·FTC)**, 6.3 수집 매니페스트와 스키마의 관계(C-6, 스키마 미포함), 7장 추출 활동·재무 사실 IRI. M1 속성·질의(CQ-01~09)는 바뀌지 않는다.
 
 - 소유자: ontology-architect. F-09(적재), F-10(RDF 내보내기), F-11/F-12(질의) 구현은 이 문서를 따른다.
 - 스키마 원본: `ontology/kgraph.ttl`. 이 문서와 TTL이 다르면 TTL이 우선이며 architect에게 알린다.
@@ -42,6 +43,10 @@
 | `biz_reg_no` | `kg:bizRegNo` | `biz_reg_no` (STRING) | 하이픈 제거 10자리 |
 | `is_resolved` | `kg:isResolved` | `is_resolved` (BOOLEAN) | |
 | `evidence_ids` | `kg:hasEvidence` | `evidence_ids` (LIST<STRING>) | 엔터티는 0개 허용 |
+| (M2) `controlling_person_name` | `kg:controllingPersonName` | `controlling_person_name` (STRING) | `:BusinessGroup`만. 공정위 동일인 이름(개인이면 엔터티로 만들지 않고 이름만, 16.5). 최신값 |
+| (M2) `group_category` | `kg:groupCategory` | `group_category` (STRING) | `:BusinessGroup`만. CROSS_SHAREHOLDING_RESTRICTED / DISCLOSURE_SUBJECT / NOT_DESIGNATED / UNKNOWN. 최신값 |
+
+기업집단 `entity_id`(v0.2.0, CR-16): 공정위 집단코드가 있으면 `GRP:` + 코드(예: `GRP:G9001`), 공정위 자료가 없는 비지정 집단(사업보고서 계열회사 현황에서만 나옴)은 `GRP:NAME-` + sha1(정규화한 집단명)[:12]. 정규화는 F-00 `normalize_name`과 같다. 비지정 집단이 나중에 지정되면 두 노드가 생길 수 있다 → F-08 별칭 보정 파일로 합친다(한계, 16.5).
 
 ## 2. 관계 (reified relation ↔ Neo4j relationship)
 
@@ -89,71 +94,26 @@ RDF에서는 관계 1건이 노드(`kg:Relation` 하위 클래스 인스턴스)�
 
 **범위 밖 지분율 (v0.1.3, T-35 R-1, D-109)**: 원천 지분율이 0~100 밖이면(실데이터 5행: 562500.35, 12792631.44, 997, 200, 204 — 모두 입력 오기) **F-03이 그 행의 `share_ratio`를 None으로 두고** 관계는 그대로 낸다. 보유 사실·주식수·장부가액은 유효하기 때문이다. 원문 값은 버리지 않고 수집 리포트 `anomalies.ratio_out_of_range`(건수)와 행 목록(corp_code, rcept_no, API, 원문 이름, 원문 값)으로 남긴다. 2.5 합산은 None을 건너뛰므로 다른 행 값만 쓴다. F-09의 `invalid_share_ratio` 거부(0~100 밖이면 관계 거부)는 **마지막 방어선으로 유지**한다(정상 입력이면 0건). SHACL은 바뀌지 않는다(`kg:shareRatio` 0~100, 결측은 경고 `지분율 결측`). 적용 전(F-03 재작업·재정규화·재적재 전)까지는 D-105대로 5건 거부 상태가 M1 알려진 한계다.
 
-### 2.4 M2+ 관계 속성
+### 2.4 M2 관계 속성 (v0.2.0 확정)
 
-`amount_krw`, `currency`, `amount_orig`, `creditor_name`, `start_date`, `end_date`, `enhancement_type`, `sales_ratio`, `product`는 M2 스키마(v0.2)에서 OWL 속성으로 정의한다. 그 전까지 Neo4j 속성 이름은 0.4절 키를 snake_case 그대로 쓴다(날짜는 DATE 타입).
+| 0.4 `props` 키 | OWL 속성 | Neo4j 속성 (타입) | 쓰는 유형 | 규칙 |
+|---|---|---|---|---|
+| `amount_orig` | `kg:amountOriginal` (decimal) | `amount_orig` (FLOAT) | GUARANTEES, CREDIT_ENHANCEMENT, (SUPPLIES_TO) | 원래 통화 금액. 공시 단위(천원·백만원·천달러 등)를 곱해 **원래 통화의 1단위**로 바꾼 값 |
+| `currency` | `kg:currency` | `currency` (STRING) | 위와 같음 | ISO 4217 3자리(KRW, USD, …). `amount_orig`와 함께만 |
+| `amount_krw` | `kg:amountKrw` (integer, 원) | `amount_krw` (INTEGER) | 위와 같음 | **`currency = 'KRW'`일 때만 = amount_orig**. 환율 환산 안 함(외화면 속성 없음, 16.3) |
+| [요청] `amount_basis` | `kg:amountBasis` | `amount_basis` (STRING) | GUARANTEES, CREDIT_ENHANCEMENT | LIMIT(한도) / BALANCE(잔액·실행액) / UNSPECIFIED. 원문에 둘 다 있으면 BALANCE 한 건 |
+| `creditor_name` | `kg:creditorName` | `creditor_name` (STRING) | GUARANTEES, CREDIT_ENHANCEMENT | 채권자(대주) 이름 원문. 엔터티로 해소하지 않는다 |
+| `start_date` / `end_date` | `kg:startDate` / `kg:endDate` | `start_date` / `end_date` (DATE) | GUARANTEES, CREDIT_ENHANCEMENT | 계약상 기간. `basis_date`·`valid_to`(공시 시점 모델)와 다르다. start ≤ end |
+| `enhancement_type` | `kg:enhancementType` | `enhancement_type` (STRING) | CREDIT_ENHANCEMENT (필수) | DEBT_ASSUMPTION / FUNDING_SUPPLEMENT / COMPLETION_GUARANTEE / OTHER (영문 코드, F-16이 한글 원문에서 매핑). **채무보증은 이 유형이 아니라 GUARANTEES** |
+| `sales_ratio` | `kg:salesRatio` (decimal, %) | `sales_ratio` (FLOAT) | SUPPLIES_TO | 공급사(src) 공시 기준 "공급사 매출 중 이 매출처 비중" |
+| [요청] `purchase_ratio` | `kg:purchaseRatio` (decimal, %) | `purchase_ratio` (FLOAT) | SUPPLIES_TO | 매출처(dst) 공시 기준 "매출처 매입 중 이 공급사 비중". sales_ratio와 섞지 않는다 |
+| `product` | `kg:product` | `product` (STRING) | SUPPLIES_TO | 품목 원문 |
+| [요청] `extraction_id` | `kg:extractedBy` → `kg:ExtractionActivity` | `extraction_id` (STRING) | method = LLM인 모든 유형(필수), 그 밖 금지 | `ext:` + sha1(model_id\|prompt_version\|pipeline_version)[:16]. `:ExtractionActivity` 노드를 이 ID로 찾는다(3장) |
 
-### 2.5 같은 relation_id 입력을 갖는 원천 행 합산 (v0.1.1, T-17 U-06, D-68)
-
-같은 보고서·같은 API 안에서 **relation_id 입력 6개**(rel_type, 해소된 src_id, 해소된 dst_id, basis_date, share_class 또는 "", primary evidence_id)가 같은 행이 2개 이상이면 F-08이 **끝점 해소 후** 1건으로 합친다. relation_id 공식(`ids.make_relation_id`)은 바꾸지 않는다. 즉 "relation_id가 같은 행들 = 관계 1건".
-
-실데이터 표본(T-16): 타법인출자현황 12그룹(취득 건별·투자목적별 분할, 행의 약 0.2%), 최대주주현황 3그룹(같은 이름 2행). 각주 꼬리표 제거나 해소로 이름이 같아지는 경우도 포함된다.
-
-T-18 전체(v0.1.2, D-79): 타법인출자현황 원문명 기준 FY2025 50그룹(추가 52행)·FY2022 61그룹(63행). F-08 정리명 + 이름 유래 share_class(D-75) 기준으로는 FY2025 70그룹(72행, 48보고서)·FY2022 79그룹(83행, 44보고서) — 그중 지분율 반복(같은 값) 30·27, 서로 다름(합) 37·43, 합>100 6·4. 최대주주현황 개인은 동명이인 분리(2.6-3) 뒤 같은 사람·같은 종류 합산 그룹 FY2025 1·FY2022 5. 규모가 행의 0.3% 안팎이라 이 절의 규칙으로 충분하다.
-
-| 필드 | 합산 규칙 |
-|---|---|
-| `shares` | None이 아닌 값의 합. 모두 None이면 None |
-| `book_value_krw` | None이 아닌 값의 합. 모두 None이면 None |
-| `share_ratio` (otrCprInvstmntSttus) | None이 아닌 값만 본다. 0개 → None. 소수 둘째 자리 반올림 값이 모두 같으면 그 값(공시가 합산 지분율을 행마다 반복한 경우, 예: 강릉엘앤디 50.0/50.0). 다르면 합 |
-| `share_ratio` (hyslrSttus) | None이 아닌 값의 합(행마다 각자 보유분) |
-| `share_ratio` 상한 | (otr) 서로 다른 값의 합이 100을 넘으면 행들이 나눠 가진 지분이 아니라는 증거이므로 **합 대신 최댓값**(v0.1.2, D-79; T-18 전체 FY2025 6그룹·FY2022 4그룹, 예: 파라다이스호텔 부산 69.52/100 → 100, 북팔 93.92/71.43 → 93.92). (hyslr) 합이 100을 넘으면 100으로 자른다. 둘 다 해소 리포트에 이상치로 기록 |
-| 완전히 같은 원천 행 | (v0.1.2, D-79) API 응답의 모든 필드(rcept_no 포함)가 같은 행은 중복 행으로 보고 **1번만 센다**(합산하지 않음, `source_row_count`에도 넣지 않음), 리포트에 기록. T-18 전체 1행(FY2022 강윤근) |
-| `acquisition_purpose` | None이 아닌 서로 다른 값을 원천 행 순서대로 `" / "`로 연결(예: "일반투자 / 경영참여") |
-| `holder_role` | 한 행이라도 LARGEST_SHAREHOLDER면 LARGEST_SHAREHOLDER, 아니면 RELATED_PARTY |
-| `holder_relation_raw` | 서로 다른 원문 값을 순서대로 `" / "`로 연결 |
-| `share_class` | 그룹 키라 모두 같음 |
-| `confidence` | 행별 confidence의 최솟값 |
-| `evidence_ids` | 그룹 키(primary)라 같음. 그대로 |
-| `source_row_count` | 합친 행 수 n (n ≥ 2일 때만 키를 둔다) |
-
-- 합산 후에도 출력에 같은 relation_id가 있으면 그것은 버그다 → F-08은 오류로 중단하고 행을 리포트한다(F-08 완료 조건 유지).
-- F-09는 한 번의 적재 입력 전체에서 같은 relation_id가 2개 이상이면 **덮어쓰지 않고 거부**(rejected 카운트 + 리포트)한다. DB 수준에서는 4장 관계 유니크 제약이 같은 ID의 다른 끝점 관계 생성을 막는다.
-- ~~한계: 같은 보고서의 동명이인 개인은 합쳐진다~~ → v0.1.2: 동명이인으로 보이는 행은 2.6 규칙으로 PER: ID를 나눈 뒤 합산하므로 서로 다른 사람은 합쳐지지 않는다(D-78).
-
-### 2.6 F-08 ID 입력 이름 규칙 (v0.1.2, D-75~D-78)
-
-F-00 ID 함수(`make_unresolved_id`, `make_person_id`, `make_relation_id`)의 공식은 그대로다. 이 절은 **함수에 넘기는 이름 인자**를 정한다. 이름 정리 함수는 `kgraph.resolve.names.clean_name` 하나만 쓰고(F-16 등 다른 생산자도 import), 그 규칙을 바꾸면 UNR:/PER: ID가 바뀌므로 바꾸기 전에 architect에 알리고 실데이터는 초기화 후 재적재한다(T-33 비고와 같음).
-
-1. **피출자명의 주식 종류 → `share_class`** (타법인출자현황 dst): `clean_name`이 떼어 낸 종류 표기(괄호 `(보통주)`·`(우선주)`·`(1종종류주)`·`(RCPS)`, 꼬리 `X 보통주`·`X - 우선주`, 상장 우선주 종목명 `삼성전자우`는 어간이 상장사일 때만)를 `props.share_class`로 옮긴다. 분류는 부록 A 순서와 같은 뜻: 우선·RCPS·CPS·상환/전환우선 → PREFERRED, 의결권없 → OTHER, 보통·의결권있 → COMMON, 종류주·N종·후배주·기타주식 → OTHER. 표기가 없으면 None. 이 값은 relation_id 입력에 들어가므로 같은 회사의 보통·우선 행이 서로 다른 관계가 되고, 2.5 합산은 같은 종류끼리만 일어난다.
-2. **UNR: ID** = `make_unresolved_id(clean_name(raw).main)` — 각주·상태·주식 종류 꼬리표를 뗀 이름. 같은 법인의 각주 변형이 한 엔터티가 된다. 엔터티 `name_ko`도 같은 정리명, 원문은 `resolve_report.csv`에 남긴다.
-3. **PER: ID** = `make_person_id(filer_corp_code, 이름키)`. 이름키는 기본적으로 정리명(각주 제거). 단 **한 보고서(같은 evidence) 안에서 같은 정리명의 개인 행이 2개 이상이고, 그 행들의 (relate 비교 키, 원문 각주 꼬리표) 조합이 2가지 이상이면 서로 다른 사람으로 본다**: 각 행의 이름키 = `정리명 + "#" + relate 비교 키 + "|" + 각주 꼬리표(없으면 빈 문자열)`. 각주 꼬리표 = `clean_name`이 버린 **각주 표기만**(괄호 `(주N)`·`(*N)`·`(N)`·`(*)`, 꼬리 `*`·`*N`·`주N)`)을 원문 순서대로 공백 없이 이어 붙인 문자열. 주식 종류·상태·구상호 표기는 넣지 않는다(같은 사람의 보통·우선 행이 갈라지지 않게). **(v0.1.2 보완, D-87) 비교 조합의 세 번째 요소로 원문 괄호의 출생연도 표기를 넣는다**: 이름키 = `정리명 + "#" + relate 비교 키 + "|" + 각주 꼬리표`, 그리고 출생 표기가 **있을 때만** 끝에 `"|" + 출생 표기`를 붙인다. **출생 표기가 없으면 구분자 `|`도 붙이지 않는다**(v0.1.2 보완 2, D-96 — 그래야 D-87 이전에 분리된 PER ID가 그대로다. 각주 꼬리표에는 `|`가 들어가지 않아 두 꼴이 충돌하지 않는다). 출생 표기 = 원문 괄호 내용(공백 제거)이 출생연도·생년월일 꼴일 때만 그 문자열(`(72년생)`→`72년생`, `(1972년생)`·`(1972.03)`·`(1972)` 등 19xx/20xx 네 자리 연도 또는 두 자리+`년생`/`년`/`생`). 출생 표기가 다르면 다른 사람이다. **넣지 않는 괄호**: 다른 표기의 같은 이름(한자 병기 `(朴相俊)`, 로마자 `(JIN TAO)`, 한글 본명·통칭 `(조현민)`), 역할·상태 `(등기)`, 구명 `(前 X)` — 같은 사람의 다른 라벨이거나 행 설명이라 정체성 구분 근거가 아니다. 1~3자리 숫자만 있는 괄호 `(36)`은 지금처럼 각주로 본다(실데이터에서 연번 1~46). 기본 이름키(분리 조건이 아닐 때)와 `make_person_id` 공식은 바뀌지 않는다. relate 비교 키 = 공백·개행 제거 원문(D-67과 같은 정규화, ditto는 F-03이 처리한 값). 조합이 1가지면 같은 사람(기본 이름키)으로 보고 같은 주식 종류 행은 2.5로 합산한다.
-   - 표본 판정: 두산에너빌리티 FY2025 박상현(특수관계인 131주 / 등기 임원 0→17,270주 "자사주 상여금") → 2명. 카카오 FY2025 최용석 (주1)(50→0주 "특수관계 해소") / (주2)(4,550→9,296주 "주식매수선택권 행사") → 2명. 두산 박상현(친인척, 보통주식 + 종류주식) → 1명, 종류별 2관계. 코오롱글로벌 FY2022 김종하(계열사임원 2행, 같은 표기) → 구분 근거 없음 → 1명으로 합산(리포트에 "동명 구분 불가"로 기록).
-   - 분리된 ID는 연도마다 달라질 수 있다(다음 해 1행만 나오면 기본 이름키). `valid_to` 범위 키는 (filer, API, rel_type)이라 이전 스냅샷은 그대로 닫히므로 질의 결과에는 문제가 없다. 사람 단위 연도 간 추적은 M1 범위 밖.
-   - 잘못 나누는 경우(같은 사람이 주식 종류별로 다른 각주를 단 경우)는 CQ-02에 같은 이름이 2행으로 보일 뿐 합계 지분율은 같다. 잘못 합치는 것보다 덜 해롭다고 판단했다.
-   - 실데이터 영향(D-87): 출생 표기 행 FY2025 0·FY2022 2(01199727 박상준 `(72년생)`/`(60년생)`, 같은 보고서·같은 relate·각주 없음) → 1그룹이 2명으로 나뉜다(T-30 수치 FY2022 same_person_indistinct 5→4, split 2→3). 그 밖의 PER ID는 바뀌지 않는다. 넣지 않는 사람 괄호 행(별칭·한자·로마자 FY2025 16·FY2022 12, `(등기)` 5·5)은 그대로.
-   - T-18 전체(D-78): 분리 대상 그룹 FY2025 4(그중 1은 열 어긋남 보고서 — F-03 `column_shift` 건너뛰기 대상, 2.7)·FY2022 2(김병철 사내이사/임원, 박종규 본인/임원). 분리하지 않고 합산되는 같은 이름·같은 종류 그룹 FY2025 1·FY2022 5.
-4. 위 1~3을 적용한 뒤 2.5 합산을 한다(합산 키 = relation_id 입력).
-5. (확인 완료, D-75) `(우1)`·`(우1,2)`는 각주가 아니라 상장 우선주 표기다(T-18 원문: 두산 계열 `솔루스첨단소재(우1,2)(주6)(주7)` — 솔루스첨단소재 1우·2우B). `names.py`의 `_SC_PREF_RE` 동작(PREFERRED)이 맞고, 모듈 주석의 각주 예시 `(우1,2)`만 고친다.
-6. **(v0.1.2 보완 2, D-95) 엄격 키 우선, 상장사 변형 키 예외 없음.** 이름 해소 단계는 F-08 순서 그대로 (0) 보정 파일 → (1) corp_code → (2) 엄격 키 완전 일치(EXACT) → (3) 별칭·변형 키(ALIAS) → … 이다. 한 단계에서 후보가 **1개로 정해지면 그 단계에서 끝난다**. 상장사 마스터 밖(corpCode 이름표) 후보 1개로 정해졌는데 같은 변형 키에 상장사가 1개 있다는 이유로 상장사로 바꾸는 예외(구현 `_listed_variant`, detail `variant_listed_over_directory`)는 두지 않는다. D-76 조건 3의 동명 처리(형태 → 상장사 1개 → UNR)는 **같은 단계 후보가 2개 이상일 때만** 쓴다.
-   - 이유: (a) 예외는 엄격 일치보다 변형 일치(음역 `씨제이` ↔ `CJ`)를 앞세워 F-08 우선순위를 뒤집고, 앞으로 들어올 모든 이름에 적용된다. (b) 실데이터 대상 4개 이름 중 1개(`(주)아이에스씨`)는 상장사 쪽이 맞는지 판단할 수 없어 일반 규칙으로 쓸 근거가 부족하다. (c) 나머지 3개 이름(5행)은 보고 회사가 그 상장사의 계열사라 **제출회사 범위** 보정 행으로 정확히 같은 결과를 낸다. 보정 파일(`config/alias_overrides.csv`, `filer_id` 범위)은 이미 있고 이유를 행마다 남길 수 있다.
-   - 대체 보정 행(`filer_id` 범위, 이름은 원문 그대로 — 로더가 `clean_name` + `match_key`로 키를 만든다): `씨제이(주)`→00148540 CJ(주) (filer 00303873 씨제이씨지브이, 00635134 CJ제일제당), `에스케이씨(주)`→00139889 SKC(주) (filer 00307189 에스케이엔펄스, 00572905 아이에스시 — SKC 자회사), `(주)엘지`→00120021 (주)LG (filer 00139834 엘지씨엔에스). 보정 행이 결과를 정하므로 이 5행은 엔터티가 바뀌지 않는다(detail만 `override_filer`).
-   - `(주)아이에스씨`(filer 00385415 일신바이오베이스, 타법인출자현황 피출자 1행)는 보정 행을 넣지 않고 규칙대로 이름표 엄격 일치 00604897 `아이에스씨`가 된다(현재 00572905 (주)아이에스시에서 바뀜 → 그 관계의 relation_id가 바뀐다). 상장사 쪽이 맞다는 근거가 확인되면 그때 보정 행을 추가한다(T-32 검수·사용자 확인 대상).
-   - 테스트 기준: 합성 입력 "이름표에 비상장 `씨제이`만 엄격 일치, 마스터에 상장 `CJ(주)`"에서 보정 행이 없으면 `씨제이` 이름표 법인(EXACT, DIRECTORY 출처)이 답이다. 보정 행(filer 범위)이 있으면 그 filer의 행만 CJ(주)다.
-
-### 2.7 F-03 최대주주현황 원천 행 전처리 (v0.1.2, D-80)
-
-`config/share_class_map.yaml`·`holder_role_map.yaml`의 `ditto_marks`, `fallback_first_row_if_none` 키의 뜻. 같은 rcept_no 안, API 응답 순서 기준. 스키마 값 집합은 바뀌지 않는다.
-
-1. **ditto 표기**(`"`, `〃`, `//`, `''`, `“`, `”`, `″`, 공백 제거 후 완전 일치):
-   - `nm`이 ditto → 앞 행의 `nm`·`relate`를 물려받는다(같은 주주의 다른 주식 종류 행). T-18 FY2022 6행.
-   - `stock_knd`가 ditto → 앞 행의 원문 `stock_knd`로 분류. T-18 FY2025 27행·FY2022 36행(앞 행은 모두 보통주/의결권 있는 주식).
-   - `relate`만 ditto(nm은 다름) → **물려받지 않고 RELATED_PARTY**. 앞 행이 "본인"이어도 다른 사람이다(T-18: 본인 다음 행 0.01% 주주 등).
-   - `holder_relation_raw`(v0.1.2 보완 2 문구 정리, T-19 판정 1): **relate만 ditto인 행**은 원문(ditto 기호) 그대로 둔다. **nm이 ditto인 행**은 물려받은 앞 행의 relate 원문을 넣는다(같은 주주의 role이 행마다 갈라지지 않게). 첫 행이 ditto면 물려받을 값이 없으므로 원문 그대로 분류(리포트).
-2. **열 어긋남**(column_shift): `nm`(공백 제거)이 주식 종류 단어(`보통주`, `보통주식`, `우선주`, `우선주식`, `종류주식`)와 완전 일치하면 그 행은 관계로 만들지 않고 건너뛴다(skip 사유 `column_shift`, 리포트). T-18 FY2025 1보고서(8행). `stock_knd`에 숫자·직위가 들어간 행(16행)은 지금처럼 OTHER로 두고 매핑 미적용 목록에 남긴다.
-   - **복구 규칙은 두지 않는다**(v0.1.3, T-35 D-85 (a), D-109). 유일한 사례 01540453 (주)에이직랜드 FY2025(rcept 20260319001064)는 세 열이 한 칸씩 돌아간 꼴(`nm`=주식 종류, `relate`=주주 이름, `stock_knd`=관계: 이종민/최대주주, 이종권/특수관계인, 등기·미등기이사 6명)이지만, (1) 전체 2,770사 중 1사·8행(0.04%)이고 SC-01·SC-02(타법인출자현황 기준)에 영향이 없으며, (2) 그 회사의 CQ-02 결과는 "행 없음"(틀린 값이 아니라 빠진 값)이고 FY2022 최대주주 관계도 없어 낡은 값이 대신 보이지 않으며(7687 확인), (3) 사례 1건에서 만든 회전 규칙은 다른 꼴의 어긋남을 잘못 고칠 위험이 이득보다 크다. 같은 꼴이 2개 이상 회사에서 다시 나오면(M2 재수집 등) 그때 "보고서의 모든 주주 행이 같은 회전"을 조건으로 규칙을 만든다. T-36 골든은 이 회사의 CQ-02를 고르지 않는다(또는 빈 결과 + 이 절 참조).
-3. **LARGEST 판정 후 0명 보고서 fallback**: 부록 B 목록으로 판정한 뒤 보고서에 LARGEST가 0명이면, 첫 행 주주(정규화 이름이 같은 행 전부)를 LARGEST_SHAREHOLDER로 한다. "첫 행" = API 응답 순서에서 합계 행·빈 이름 행·column_shift(2)로 건너뛰지 않고 **관계로 만든 첫 행**이다(v0.1.2 보완 2 문구 정리, T-19 판정 2 — 실데이터 FY2025 2,736·FY2022 2,759 보고서에서 원응답 첫 행과 달라진 경우 0건). 단 그 주주의 행별 지분율 최댓값이 보고서 안 최댓값과 같을 때만(첫 행 = 최대 지분 주주가 일치할 때). 아니면 0명 그대로. 리포트에 `largest_inferred_reports`(fallback 적용 목록)와 `reports_without_largest`(남은 0명)를 둘 다 남긴다. T-18 전체 재계산: 0명 FY2025 138 → 2, FY2022 152 → 4(fallback 적용 68·89건, 나머지는 목록 추가로 해소).
-4. `holder_role`은 원문 표기 기반 판정이 원칙이고 3은 보조 규칙이다. fallback으로 정한 행도 같은 값(LARGEST_SHAREHOLDER)을 쓰고 속성으로 구분하지 않는다(M1 CQ에 필요 없음, 과설계 방지). 구분이 필요하면 리포트 목록으로 추적한다.
+- `MEMBER_OF_GROUP` 전용 속성은 없다. 출처는 근거의 `source_type`(FTC_API / DART_DOC)로 구분하고 method는 STRUCTURED_API 또는 LLM만(SHACL).
+- 공정위 관계의 `basis_date` = `disclosed_at` = 지정년월 1일(예: `presentnYear=202605` → 2026-05-01). 공정위 API는 공시일을 주지 않으므로 지정 기준일을 공시일로 본다(16.5).
+- SHACL은 0~100 비율, 통화·금액 짝, KRW 일치, 기간 순서, `enhancement_type` 목록, 보증인 ≠ 피보증인을 막는다. F-09는 적재 전 Python 검사에 `amount_krw`가 KRW 외에 있으면 거부, CREDIT_ENHANCEMENT에 `enhancement_type` 없으면 거부, LLM 관계에 `extraction_id` 없으면 거부를 더한다.
+- F-16 중복 합치기(CR-14): 한 문서 안에서 (rel_type, src, dst, basis_date, amount_orig, currency, creditor_name, start_date, end_date)가 같은 후보는 관계 1개 + 근거 여러 개. 주 근거(`evidence_ids[0]`) = evidence_id 사전순 첫 건.
 
 ## 3. 근거·이벤트·재무
 
@@ -168,11 +128,24 @@ F-00 ID 함수(`make_unresolved_id`, `make_person_id`, `make_relation_id`)의 �
 | `bsns_year` | `kg:bsnsYear` | `bsns_year` (INTEGER) | |
 | `api_endpoint` | `kg:apiEndpoint` | `api_endpoint` (STRING) | |
 | `doc_locator` | `kg:docLocator` | `doc_locator` (STRING) | |
-| `snippet` | `kg:snippet` | `snippet` (STRING, ≤500자) | |
+| `snippet` | `kg:snippet` | `snippet` (STRING, ≤500자) | LLM 근거는 LLM 입력 청크 원문의 부분 문자열(공백 정규화 후). 500자 넘으면 말줄임표 없이 자른다(SC-09 검증, 16.2) |
+| [요청] `section_id` (M2) | `kg:sectionId` | `section_id` (STRING) | 사업보고서 목차 번호(예: `XI.3`). method = LLM 근거 필수 |
+| [요청] `source_text_sha1` (M2) | `kg:sourceTextSha1` | `source_text_sha1` (STRING, 소문자 hex 40) | LLM에 준 청크 원문(UTF-8)의 SHA-1. 원문 재현·SC-09 검증 키. method = LLM 근거 필수 |
 | `url` | `kg:viewerUrl` | `url` (STRING) | |
 | [요청] `filer_id` | `kg:filer` | `filer_id` (STRING) | 공시 제출 회사 entity_id. valid_to 계산 범위 키 |
 | `Event` (M3) | `kg:Event` (⊑ fibo `Occurrence`) | `:Event` 노드 + `(:Event)-[:EVENT_OF]->(:Entity)` | M3 스키마에서 확정(잠정) |
-| `FinancialFact` (M2) | `kg:FinancialFact` | `:FinancialFact` 노드 + `(:FinancialFact)-[:FACT_OF]->(:Entity)` | M2 스키마에서 확정(잠정) |
+| `FinancialFact` (M2, 확정) | `kg:FinancialFact` | `:FinancialFact` 노드 + `(:FinancialFact)-[:FACT_OF]->(:Entity)` | 노드 속성은 아래 |
+| [요청] `fact_id` | `kg:factId` | `fact_id` (STRING, 유니크) | `fin:` + sha1(entity_id\|fiscal_year\|account\|fs_div)[:16]. **적재 MERGE 키** |
+| `entity_id` | `kg:reportingEntity` → 엔터티 | `entity_id` (STRING) + `FACT_OF` 관계 | 노드 속성으로도 둔다(기존 F-09 그대로) |
+| `fiscal_year` | `kg:fiscalYear` (integer) | `fiscal_year` (INTEGER) | |
+| `account` | `kg:account` → `kgc-acct:{CODE}` | `account` (STRING) | REVENUE, OPERATING_INCOME, NET_INCOME, TOTAL_ASSETS, TOTAL_LIABILITIES, TOTAL_EQUITY |
+| `value_krw` | `kg:valueKrw` (integer, 원) | `value_krw` (FLOAT — 기존 F-09 그대로) | **당기 값만**. RDF 내보내기 때 정수로 바꾼다 |
+| `fs_div` | `kg:fsDiv` | `fs_div` (STRING) | CFS / OFS. 질의는 CFS 우선 |
+| `disclosed_at` | `kg:disclosedAt` | `disclosed_at` (DATE) | 가시성 = `disclosed_at <= as_of`. **basis_date·valid_to 없음**(같은 연도 값은 정정 전후가 같은 fact_id → 덮어씀) |
+| `evidence_ids` | `kg:hasEvidence` | `evidence_ids` (LIST<STRING>) | 재무 API 근거 |
+| `ExtractionActivity` (M2) | `kg:ExtractionActivity` (⊑ `prov:Activity`) | `:ExtractionActivity` 노드 | 관계와는 relationship으로 잇지 않고 관계 속성 `extraction_id`로 참조(근거와 같은 방식) |
+| `extraction_id` | `kg:extractionId` | `extraction_id` (STRING, 유니크) | `ext:` + 16 hex |
+| `model_id` / `prompt_version` / `pipeline_version` | `kg:modelId` / `kg:promptVersion` / `kg:pipelineVersion` | 같은 이름 (STRING) | 모두 필수. 모델 공급자의 모델 ID 원문, F-15 프롬프트 버전, F-16 후처리 버전 |
 
 ## 4. 제약·인덱스 (F-09 `ensure_schema`)
 
@@ -186,6 +159,9 @@ DROP INDEX holds_shares_relation_id IF EXISTS;
 // 유니크 제약 (노드)
 CREATE CONSTRAINT entity_id_unique IF NOT EXISTS FOR (n:Entity) REQUIRE n.entity_id IS UNIQUE;
 CREATE CONSTRAINT evidence_id_unique IF NOT EXISTS FOR (n:Evidence) REQUIRE n.evidence_id IS UNIQUE;
+// v0.2.0 (M2)
+CREATE CONSTRAINT extraction_id_unique IF NOT EXISTS FOR (n:ExtractionActivity) REQUIRE n.extraction_id IS UNIQUE;
+CREATE CONSTRAINT financial_fact_id_unique IF NOT EXISTS FOR (n:FinancialFact) REQUIRE n.fact_id IS UNIQUE;
 
 // 유니크 제약 (관계 relation_id, D-56 채택) — 빈 DB에서도 MERGE가 항상 RelationshipUniqueIndexSeek.
 // M2 유형도 지금 만든다: CQ-06 유형 합집합의 TypeScan 제거, 빈 유형 제약은 비용 없음.
@@ -208,7 +184,10 @@ CREATE FULLTEXT INDEX entity_name_ft IF NOT EXISTS FOR (n:Entity) ON EACH [n.sea
 CREATE INDEX holds_shares_disclosed_at IF NOT EXISTS FOR ()-[r:HOLDS_SHARES]-() ON (r.disclosed_at);
 ```
 
-기대 결과(`SHOW CONSTRAINTS` / `SHOW INDEXES`, LOOKUP 제외): 제약 7개(`entity_id_unique`, `evidence_id_unique`, 관계 5개 `*_relation_id_unique`), 인덱스 14개(제약 소유 RANGE 7개 + `entity_stock_code`, `entity_ksic_div2`, `entity_market`, `evidence_rcept_no`, `evidence_filer`, `entity_name_ft`(FULLTEXT, cjk), `holds_shares_disclosed_at`). `holds_shares_relation_id`(v0.1.0 일반 인덱스)는 없어야 한다.
+기대 결과(`SHOW CONSTRAINTS` / `SHOW INDEXES`, LOOKUP 제외) — **v0.2.0**: 제약 9개(`entity_id_unique`, `evidence_id_unique`, `extraction_id_unique`, `financial_fact_id_unique`, 관계 5개 `*_relation_id_unique`), 인덱스 16개(제약 소유 RANGE 9개 + `entity_stock_code`, `entity_ksic_div2`, `entity_market`, `evidence_rcept_no`, `evidence_filer`, `entity_name_ft`(FULLTEXT, cjk), `holds_shares_disclosed_at`). `holds_shares_relation_id`(v0.1.0 일반 인덱스)는 없어야 한다. (v0.1.3까지는 제약 7·인덱스 14. 기대 개수를 박은 테스트는 integrator/F-09 담당이 갱신한다.)
+
+- M2 관계의 시점 인덱스(`guarantees_disclosed_at` 등)는 만들지 않는다: M2 질의는 모두 끝점 엔터티에서 출발해 관계를 펼치므로(CQ-10~14) 관계 속성 인덱스를 쓰지 않는다. 실데이터에서 필요하면 그때 추가.
+- **이미 적재된 `:FinancialFact`(fact_id 없음)** 가 있는 DB에서는 제약 생성 전에 F-09가 `fact_id`를 채우거나 재무 노드를 지우고 다시 적재한다(빈 fact_id 노드는 유니크 제약에 걸리지 않지만 MERGE 키가 달라 중복이 생긴다).
 
 ### 4.1 Community 에디션 범위 (T-05 실측, D-54)
 
@@ -249,6 +228,35 @@ SET r += row.props,
 
 - 같은 relation_id가 이미 **다른 끝점**으로 DB에 있으면 MERGE가 새 관계를 만들려다 `ConstraintValidationFailed`가 난다. F-09는 이를 삼키지 말고 해당 배치를 실패로 보고한다(해소 결과가 바뀐 재적재라면 T-33 비고대로 DB 초기화 후 전체 적재).
 - Neo4j 5.26의 동적 레이블 문법(`SET n:$(expr)`)은 이 환경에서 **확인하지 않았다** → 쓰지 않는다.
+
+**M2 적재 패턴 (v0.2.0)**
+
+```cypher
+// 관계 (M2 유형) — 관계 타입은 HOLDS_SHARES와 같이 상수 표(GUARANTEES|CREDIT_ENHANCEMENT|SUPPLIES_TO|MEMBER_OF_GROUP)에서 골라 박는다.
+// row.props 안의 start_date/end_date는 문자열이면 date()로 바꾼다(아래처럼 따로 SET).
+UNWIND $rows AS row
+MATCH (s:Entity {entity_id: row.src_id}), (t:Entity {entity_id: row.dst_id})
+MERGE (s)-[r:GUARANTEES {relation_id: row.relation_id}]->(t)
+SET r += row.props,
+    r.basis_date = date(row.basis_date), r.disclosed_at = date(row.disclosed_at),
+    r.start_date = CASE WHEN row.start_date IS NULL THEN null ELSE date(row.start_date) END,
+    r.end_date   = CASE WHEN row.end_date   IS NULL THEN null ELSE date(row.end_date)   END,
+    r.method = row.method, r.confidence = row.confidence, r.evidence_ids = row.evidence_ids,
+    r.extraction_id = row.extraction_id;     // LLM이 아니면 null → 속성 없음
+
+// 추출 활동 — 관계보다 먼저(또는 같은 트랜잭션에서) 적재
+UNWIND $rows AS row
+MERGE (a:ExtractionActivity {extraction_id: row.extraction_id})
+SET a.model_id = row.model_id, a.prompt_version = row.prompt_version, a.pipeline_version = row.pipeline_version;
+
+// 재무 사실 — fact_id 단일 키로 MERGE (유니크 제약 seek). 기존 4속성 복합 MERGE는 인덱스가 없어 건수 제곱으로 느려진다.
+UNWIND $rows AS row
+MATCH (e:Entity {entity_id: row.entity_id})
+MERGE (f:FinancialFact {fact_id: row.fact_id})
+SET f.entity_id = row.entity_id, f.fiscal_year = row.fiscal_year, f.account = row.account, f.fs_div = row.fs_div,
+    f.value_krw = row.value_krw, f.disclosed_at = date(row.disclosed_at), f.evidence_ids = row.evidence_ids
+MERGE (f)-[:FACT_OF]->(e);
+```
 
 ### 4.3 전문검색(`entity_name_ft`, cjk) 사용 규칙 (F-11 `search_entities`)
 
@@ -320,9 +328,31 @@ WITH z, share_class, from_holder_report, collect(r)[0] AS r
 - 중간 노드에서 개인 제외: `all(n IN nodes(p)[1..-1] WHERE NOT n:Person)`
 - 허브 제외: `AND NOT n.entity_id IN $hub_ids` (또는 `NOT n:Hub`)
 - 노드 중복 금지(순환 제외): `all(i IN range(0, length(p)-1) WHERE NOT nodes(p)[i] IN nodes(p)[i+1..])`
+- **`MEMBER_OF_GROUP`은 경로 탐색에 넣지 않는다(v0.2.0 권고)**: `:BusinessGroup` 노드는 소속 회사 수십 개와 이어진 허브라 넣으면 같은 집단 계열사가 모두 2홉 이웃이 된다. 집단 정보는 CQ-13·경로 결과의 노드 속성으로 따로 붙인다. M3 경로 질의 확장 때 확정.
 - `max_hops` 상한 6은 질의 문자열 생성 전에 Python에서 검사(가변 길이 상한은 파라미터로 받을 수 없어 문자열에 박는다 — 정수 검증 후 삽입).
 - **허브 효과 실측(v0.1.3, T-35, D-105 허브 49개, as_of 2026-12-03)**: 결과 행 수 CQ-03 삼성전자 201 → 103, 카카오 31 → 26 / CQ-05 삼성전자 10,092 → 4,572, 카카오 1,918 → 867 / CQ-04 삼성전자–삼성물산 엣지 경로 3,407 → 1,965(노드열 1,269 → 544). 허브 제외는 결과 크기를 절반 가까이 줄이지만 탐색 비용(db hits)은 줄이지 않는다(5.1).
 - **들어옴 위주 비상장 노드(공제조합)**: D-105 기준(열린 관계 ≥ 100 + 나감 ≥ 80%)은 나감 위주 노드만 잡는다. 상장사 수십 곳이 업무상 소액 출자하는 공제조합(건설공제조합 01643635 들어옴 89, 전문건설·소프트웨어·정보통신·전기공사·엔지니어링공제조합 UNR 49~68)은 허브가 아니어서 CQ-05에서 "X → 공제조합 ← 다른 상장사" MIXED 경로를 대량으로 만든다(현대건설 CQ-05 1,050행 → 공제조합 6개 추가 제외 시 322행, 삼성전자 4,572 → 3,995). 허브 목록은 pm 소관(D-105)이라 이 문서는 바꾸지 않고 기준 보완(예: 비상장·들어옴 ≥ 40·나감 ≈ 0)을 pm에 요청한다(T-35 보고서 9장 요청). 질의 규칙(5.4)은 그대로다 — `$hub_ids`에 넣기만 하면 된다.
+
+### 5.5 M2 스냅샷 선택 — 보고서 단위 (v0.2.0, CQ-10~14)
+
+M1 5.2(그룹마다 첫 건 1개)를 M2 유형에 그대로 쓰면 **같은 보고서에 같은 쌍의 행이 여러 개**(예: 같은 피보증인에 채권자·한도가 다른 보증 2건)일 때 1건만 남는다. M2는 다음 규칙을 쓴다.
+
+- 그룹 키 = `(rel_type, src, dst, 출처 키)`, 출처 키 = 주 근거(`evidence_ids[0]`)의 `filer_id`, 없으면 `source_type`(공정위 등).
+- 그룹에서 보이는 관계(5.1) 중 **(basis_date, disclosed_at)이 가장 늦은 것 전부**를 낸다(= 그 출처의 최신 보고서에 실린 행 모두).
+- 같은 사실을 보증인·피보증인이 각각 공시하면 출처 키가 달라 2행이 나온다(평행 출처, 숨기지 않음 — M1 출처 구분과 같은 원칙).
+- 이 규칙은 valid_to가 아직 닫히지 않은 오래된 보고서 행(다음 보고서에 같은 범위 행이 0건이라 닫지 못한 경우, 6.2)도 같은 출처의 새 보고서가 있으면 숨긴다. CQ-10 회귀 테스트(`ontology/tools/validate.py` 5장 끝).
+- `min_confidence`는 M1과 같이 스냅샷 선택 뒤에 건다.
+
+```cypher
+MATCH (ev:Evidence {evidence_id: r.evidence_ids[0]})
+WITH z, coalesce(ev.filer_id, ev.source_type) AS source_key, r
+ORDER BY r.basis_date DESC, r.disclosed_at DESC
+WITH z, source_key, collect(r) AS rs
+UNWIND [q IN rs WHERE q.basis_date = rs[0].basis_date AND q.disclosed_at = rs[0].disclosed_at] AS r
+```
+
+- 범용 조회(F-11 `get_relations`)가 M2 유형을 낼 때도 이 규칙이다(그룹 키에 `type(r)`, `startNode(r)`, `endNode(r)`). HOLDS_SHARES는 5.2 그대로.
+- 경로 질의(F-12)에 M2 유형을 넣을 때의 엣지 선택은 M3에서 정한다(5.4 참고).
 
 ## 6. valid_to 계산 규칙 (적재기 F-09)
 
@@ -337,7 +367,7 @@ WITH z, share_class, from_holder_report, collect(r)[0] AS r
   - **`max(…, disclosed_at)` 하한(v0.1.3)**: N이 R보다 먼저 접수되었거나 같은 날 접수되면(예: FY2022 정정본이 FY2025 보고서와 같은 날 또는 뒤에 접수) r은 공시되는 순간 이미 대체된 스냅샷이다. 이때 `valid_to = disclosed_at`(빈 구간)으로 두어 어떤 as_of에도 보이지 않게 하고, SHACL은 `disclosedAt <= validTo`를 허용한다. 실데이터(7687, v0.1.2 규칙): valid_to = disclosed_at 124건, valid_to < disclosed_at **48건**(FY2022, 6보고서) — 하한 적용 시 48건의 값만 바뀌고 가시성은 같다(둘 다 안 보임).
 - 계산은 전체 재계산·멱등(v0.1.2와 같음). 결과 통계 `closed/opened/unchanged`는 값이 바뀐 건수다.
 - 적재 연도 사이의 빈 연도(M1: FY2022와 최신만 적재)는 "알려진 다음 보고서"까지 열려 있는 것으로 본다. 한계로 문서화.
-- LLM·규칙 관계의 `valid_to`는 M2에서 정한다(기본: 같은 규칙, 범위 키 = (filer_id, doc 섹션 유형, rel_type)).
+- LLM·규칙 관계와 공정위 관계의 `valid_to`는 6.2(v0.2.0).
 - 단위 테스트 기준(F-09 재작업): 같은 범위 키에 basis 2022-12-31 보고서 A(2023-03-23)·B(2023-08-25), basis 2025-12-31 보고서 C(2026-03-26) → A 관계 2023-08-25, B 관계 2026-03-26, C 관계 없음. 같은 basis·같은 날 접수 2건 → 앞 rcept_no 관계 = 그 날짜(= disclosed_at). basis 2022 보고서 D(2026-12-01)·basis 2025 보고서 E(2026-03-20) → D 관계 = 2026-12-01(하한). 2회 실행 시 값 불변.
 
 ### 6.1 정정보고서 (U-04) — v0.1.3 확정 (T-35, D-109)
@@ -350,6 +380,35 @@ WITH z, share_class, from_holder_report, collect(r)[0] AS r
    - 극단 사례: 직전 연도 최종본이 다음 연도 보고서와 같은 날 또는 뒤에 접수되면(예: 00101044 FY2022 20261201000337, FY2025 20261201000350) 직전 연도 관계는 어떤 as_of에도 보이지 않는다(6장 하한, FY2022 172관계/6보고서). 그 시점에 더 새 기준일 공시가 이미 있으므로 맞는 동작이다.
 4. **정정 여부 판별(DART `list.json`)은 하지 않는다**(M1). 위 1~3이 판별 없이 정해지기 때문이다. 나중에 Evidence에 보고서명("[기재정정]")을 실어야 하면(CQ-06 표시 개선, M2 이후) 호출 수 추정: 기간 밖 회사만 FY2022 376 ∪ FY2025 277 = 약 617회, 전수 FY2022 2,732 ∪ FY2025 2,710 = 약 3,062회(회사당 1회, 두 연도 함께) — 그때 사용자 확인.
 
+### 6.2 M2 valid_to (v0.2.0)
+
+**사업보고서 본문 LLM 추출 (근거 source_type = DART_DOC)**
+- 범위 키: `(filer_id, 'DART_DOC', rel_type)`. 섹션은 키에 넣지 않는다(같은 유형이 해마다 다른 목차 번호로 나올 수 있음).
+- 보고서 순서·다음 보고서 N·하한은 6장과 같다: (basis_date, rcept_no) 오름차순, `valid_to = max(N.rcept_dt, disclosed_at)`.
+- **N은 같은 범위 키의 관계가 1건 이상 추출된 보고서만 친다**(보수적, M1의 "0건이면 닫지 않음"과 같은 원칙). 추출 0건은 "실제로 보증이 없어짐"과 "추출 실패·섹션 미탐지"를 구분할 수 없기 때문이다. 대신 5.5 보고서 단위 스냅샷이 같은 출처의 더 새 보고서가 있으면 옛 행을 숨긴다.
+- F-14/F-15가 "섹션은 찾았고 해당 없음"을 명시적으로 기록하게 되면(6.3) 그 보고서도 N으로 칠 수 있다 — 그때 변경 요청.
+
+**공정위 OpenAPI (근거 source_type = FTC_API)**
+- 범위 키: `('FTC_API', api_endpoint, rel_type)`. 회사가 아니라 **지정년월 전체**가 한 "보고서"다.
+- 순서: 지정년월 오름차순. 관계 r의 지정년월 바로 다음 지정년월 N이 있고, **수집 매니페스트에서 N이 완전 수집(그 엔드포인트의 실패 0건, 6.3)** 이면 `valid_to = N의 1일`. 불완전하면 닫지 않는다(전수 목록이 아니면 "빠짐"을 "탈퇴"로 오판).
+- N에 같은 (회사, 집단) 소속이 다시 있으면 새 관계가 대체하고, 없으면 탈퇴로 본다.
+
+**사업보고서 계열회사 현황 (Q7 (b) 경로, LLM)**: DART_DOC 규칙 그대로.
+
+### 6.3 수집 매니페스트와 스키마의 관계 (C-6, v0.2.0)
+
+**결정: 매니페스트는 OWL·Neo4j 스키마에 넣지 않는다**(그래프 노드·속성 없음, `kgraph.ttl` 변경 없음). 매니페스트는 수집(F-03, M2 F-07·F-05)이 남기는 운영 기록이고, 형식·경로·상태 이름은 **T-51(planner, `docs/02_features.md` F-03 M2 소절)** 이 정한다(D-163 (4), T-51 R5). 이 절은 스키마·적재 규칙이 매니페스트를 쓸 때 **필요한 최소 조건**만 적는다. `docs/02_features.md` v0.2.8 F-03 "M2 확장"(T-51, D-169 done)과 대조해 DART 쪽은 모두 충족함을 확인했다(새 요구 없음).
+
+| 스키마 쪽 쓰임 | 매니페스트에 필요한 것 | T-51 R1 대응 |
+|---|---|---|
+| 6장 "N이 0건이면 닫지 않음"의 원인 구분(열린 FY2022 관계 분류, D-150 C-6) | (corp_code, endpoint, bsns_year, reprt_code)별 상태. 정상이면서 관계 0건(`-`·합계 행만)은 `관계 생성 행 수 = 0`으로 구분 | v0.2.8 확정 상태 5종 OK·EMPTY·NOT_TARGET·SKIPPED·FAILED(D-167·D-169) + 관계 생성 행 수 — 충분 |
+| 6장 보고서 식별 | 행마다 접수번호 목록 | 접수번호 목록 |
+| 6.2 FTC 닫기 조건 (F-07, M2) | 지정년월 × 엔드포인트별 실패 0건 여부 | F-07 캔버스에서 같은 형식으로 확장 요청 |
+| 6.2 DART_DOC 다음 보고서 판정 (F-05/F-14, M2) | 문서·섹션별 "섹션 찾음 / 못 찾음 / 실패" — 지금 규칙(추출 1건 이상만 N)은 이것 없이 동작 | 선택. 나중에 규칙 완화 시 요청 |
+
+- **6장 규칙 자체는 매니페스트가 없어도 그대로 동작**한다(지금 결과 불변). 매니페스트로 원인을 분류한 뒤 표시·규칙을 바꿀지는 별도 결정이다(D-153 (b)). 규칙을 바꾸게 되면 architect가 6장을 개정하고 버전을 올린다.
+- RDF 내보내기(F-10)에도 매니페스트는 나가지 않는다. 필요하면 나중에 `prov:Activity`(수집 실행) + `dcat` 배포로 표현할 수 있으나 M2 CQ에 필요 없어 정의하지 않는다(과설계 금지).
+
 ## 7. RDF 내보내기 규칙 (F-10)
 
 | 대상 | IRI |
@@ -357,13 +416,16 @@ WITH z, share_class, from_holder_report, collect(r)[0] AS r
 | 엔터티 | `https://w3id.org/kgraph/id/entity/` + `entity_id`에서 `:`를 `-`로 바꾼 값 (예: `UNR:9a1b...` → `.../entity/UNR-9a1b...`) |
 | 관계 | `https://w3id.org/kgraph/id/relation/` + `relation_id`에서 `rel:` 제거 |
 | 근거 | `https://w3id.org/kgraph/id/evidence/` + `evidence_id`에서 `ev:` 제거 |
-| 이벤트 / 재무 | `.../id/event/`, `.../id/financial-fact/` + ID (M2/M3에서 ID 형식 확정) |
-| 코드 | `https://w3id.org/kgraph/code/{market|method|source-type|ksic}/{CODE}` |
+| 재무 사실 (v0.2.0) | `https://w3id.org/kgraph/id/financial-fact/` + `fact_id`에서 `fin:` 제거 |
+| 추출 활동 (v0.2.0) | `https://w3id.org/kgraph/id/extraction/` + `extraction_id`에서 `ext:` 제거, 관계에 `kg:extractedBy` |
+| 이벤트 | `.../id/event/` + ID (M3에서 확정) |
+| 코드 | `https://w3id.org/kgraph/code/{market|method|source-type|ksic|account}/{CODE}` (account는 v0.2.0) |
 
 - 원래 ID 문자열은 항상 리터럴(`kg:entityId`, `kg:relationId`, `kg:evidenceId`)로 함께 내보낸다(IRI 역변환에 의존하지 않음).
 - 타입은 모두 명시한다: 상장사는 `kg:Organization`과 `kg:ListedCompany` 둘 다. (추론 없이 SPARQL이 동작하도록)
 - 유형별 src/dst 속성만 쓰고 범용 `kg:hasSource`/`kg:hasTarget`은 쓰지 않는다(SHACL이 막음). 범용 질의는 `?p rdfs:subPropertyOf kg:hasSource`로 한다(CQ-06).
 - 날짜는 `xsd:date`, 지분율·신뢰도는 `xsd:decimal`, 주식수·장부가액·사업연도는 `xsd:integer`.
+- (v0.2.0) `amountOriginal`·매출/매입 비중은 `xsd:decimal`, `amountKrw`·`valueKrw`는 `xsd:integer`(Neo4j FLOAT `value_krw`는 반올림 없이 정수로 — 공시값은 원 단위 정수), `currency`·`amountBasis`·`enhancementType`·`fsDiv`는 문자열, 계정은 `kgc-acct:{CODE}` IRI. 재무 사실은 `kg:reportingEntity`로 엔터티에 잇는다.
 - KSIC: 데이터에 나온 코드마다 `kgc-ksic:{코드}`(skos:Concept + fibo IndustrySectorClassifier, skos:notation) 와 2자리 중분류 개념을 만들고 `skos:broader`로 직접 잇는다.
 - `as_of` 인자를 주면 그 시점에 보이는 관계만 내보낸다(0.5절 가시성). 생략하면 전체 스냅샷을 `validTo` 포함해 내보낸다.
 - 검증: **내보낸 데이터와 `ontology/kgraph.ttl`을 한 그래프로 합친 뒤** `pyshacl`로 `shapes.ttl` 검증(inference 없음), 위반 0건.

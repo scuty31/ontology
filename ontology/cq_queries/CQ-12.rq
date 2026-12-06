@@ -1,0 +1,39 @@
+PREFIX kg:   <https://w3id.org/kgraph/ontology/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+# CQ-12: X의 주요 매출처·공급처와 매출(매입) 비중은? 익명 거래처는 익명으로 구분되는가?
+# 파라미터(사전 바인딩): ?x = X 엔터티 IRI, ?asOf = xsd:date
+# role = 상대방의 역할: CUSTOMER(X가 공급사, 상대가 매출처) / SUPPLIER(X가 매출처, 상대가 공급사)
+# 비중의 분모: salesRatio = 공급사 매출 대비(공급사 공시), purchaseRatio = 매출처 매입 대비(매출처 공시). 둘을 섞지 않는다.
+# isAnonymous = 상대방이 kg:AnonymousCounterparty('A사' 등, 보고 회사별 고유, 실명 추정 없음)
+# 가시성·M2 스냅샷 규칙은 CQ-10과 같다(키 = 공급사, 매출처, 출처 키).
+SELECT DISTINCT ?role ?counterpartyId ?counterpartyName ?isAnonymous ?salesRatio ?purchaseRatio ?product ?amountKrw
+       ?filerId ?basisDate ?confidence ?relationId
+WHERE {
+    ?r a kg:SupplyRelation ; kg:supplier ?sup ; kg:customer ?cus ;
+       kg:relationId ?relationId ; kg:basisDate ?basisDate ; kg:disclosedAt ?d ;
+       kg:confidence ?confidence ; kg:hasEvidence ?ev .
+    FILTER(?sup = ?x || ?cus = ?x)
+    FILTER(?d <= ?asOf)
+    FILTER NOT EXISTS { ?r kg:validTo ?vt . FILTER(?vt <= ?asOf) }
+    ?ev kg:sourceType ?st . OPTIONAL { ?ev kg:filer ?f }
+    BIND(COALESCE(?f, ?st) AS ?srcKey)
+    FILTER NOT EXISTS {
+        ?r2 a kg:SupplyRelation ; kg:supplier ?sup ; kg:customer ?cus ;
+            kg:basisDate ?b2 ; kg:disclosedAt ?d2 ; kg:hasEvidence ?ev2 .
+        FILTER(?d2 <= ?asOf)
+        FILTER NOT EXISTS { ?r2 kg:validTo ?vt2 . FILTER(?vt2 <= ?asOf) }
+        ?ev2 kg:sourceType ?st2 . OPTIONAL { ?ev2 kg:filer ?f2 }
+        FILTER(COALESCE(?f2, ?st2) = ?srcKey)
+        FILTER(?b2 > ?basisDate || (?b2 = ?basisDate && ?d2 > ?d))
+    }
+    BIND(IF(?sup = ?x, ?cus, ?sup) AS ?c)
+    BIND(IF(?sup = ?x, "CUSTOMER", "SUPPLIER") AS ?role)
+    ?c kg:entityId ?counterpartyId ; kg:nameKo ?counterpartyName .
+    BIND(EXISTS { ?c a kg:AnonymousCounterparty } AS ?isAnonymous)
+    OPTIONAL { ?f kg:entityId ?filerId }
+    OPTIONAL { ?r kg:salesRatio ?salesRatio }
+    OPTIONAL { ?r kg:purchaseRatio ?purchaseRatio }
+    OPTIONAL { ?r kg:product ?product }
+    OPTIONAL { ?r kg:amountKrw ?amountKrw }
+}
+ORDER BY ?role ?counterpartyId ?relationId

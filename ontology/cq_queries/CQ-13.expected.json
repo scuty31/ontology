@@ -1,0 +1,42 @@
+{
+  "cq": "CQ-13",
+  "question": "X가 소속된 기업집단과 계열사 목록, 동일인",
+  "sparql": "CQ-13.rq",
+  "cypher": "CQ-13.cypher",
+  "columns": ["groupId", "groupName", "controllingPersonName", "groupCategory", "memberId", "memberName", "memberMarket", "memberResolved", "method", "sourceType", "basisDate", "relationId"],
+  "cases": [
+    {
+      "name": "가온전자 최신: 라온 — 공정위 2026-05 지정 3사(미해소 UNR 1 포함) + 사업보고서 추출(LLM) 1사. 2025-05 지정 관계는 validTo로 종료",
+      "params": {"x": "99990002", "asOf": "2026-12-01"},
+      "expected": [
+        ["GRP:G9001", "라온", "김가온", "DISCLOSURE_SUBJECT", "99990001", "라온홀딩스", "KOSPI", true, "STRUCTURED_API", "FTC_API", "2026-05-01", "rel:01c1202640000001"],
+        ["GRP:G9001", "라온", "김가온", "DISCLOSURE_SUBJECT", "99990002", "가온전자", "KOSPI", true, "STRUCTURED_API", "FTC_API", "2026-05-01", "rel:02c1202640000001"],
+        ["GRP:G9001", "라온", "김가온", "DISCLOSURE_SUBJECT", "99990007", "아라테크", "UNLISTED", true, "LLM", "DART_DOC", "2025-12-31", "rel:07c1202590000001"],
+        ["GRP:G9001", "라온", "김가온", "DISCLOSURE_SUBJECT", "UNR:c0ffee000011", "라온물류", "UNKNOWN", false, "STRUCTURED_API", "FTC_API", "2026-05-01", "rel:ac11202640000001"]
+      ]
+    },
+    {
+      "name": "가온전자 2025-12-31: 공정위 2025-05 지정 2사만. 동일인·지정 구분은 엔터티 최신값",
+      "params": {"x": "99990002", "asOf": "2025-12-31"},
+      "expected": [
+        ["GRP:G9001", "라온", "김가온", "DISCLOSURE_SUBJECT", "99990001", "라온홀딩스", "KOSPI", true, "STRUCTURED_API", "FTC_API", "2025-05-01", "rel:01c1202540000001"],
+        ["GRP:G9001", "라온", "김가온", "DISCLOSURE_SUBJECT", "99990002", "가온전자", "KOSPI", true, "STRUCTURED_API", "FTC_API", "2025-05-01", "rel:02c1202540000001"]
+      ]
+    },
+    {
+      "name": "아라테크 최신: 소속 근거가 사업보고서 추출(LLM)뿐이어도 같은 결과(PRD Q7 (b) 경로)",
+      "params": {"x": "99990007", "asOf": "2026-12-01"},
+      "expected": [
+        ["GRP:G9001", "라온", "김가온", "DISCLOSURE_SUBJECT", "99990001", "라온홀딩스", "KOSPI", true, "STRUCTURED_API", "FTC_API", "2026-05-01", "rel:01c1202640000001"],
+        ["GRP:G9001", "라온", "김가온", "DISCLOSURE_SUBJECT", "99990002", "가온전자", "KOSPI", true, "STRUCTURED_API", "FTC_API", "2026-05-01", "rel:02c1202640000001"],
+        ["GRP:G9001", "라온", "김가온", "DISCLOSURE_SUBJECT", "99990007", "아라테크", "UNLISTED", true, "LLM", "DART_DOC", "2025-12-31", "rel:07c1202590000001"],
+        ["GRP:G9001", "라온", "김가온", "DISCLOSURE_SUBJECT", "UNR:c0ffee000011", "라온물류", "UNKNOWN", false, "STRUCTURED_API", "FTC_API", "2026-05-01", "rel:ac11202640000001"]
+      ]
+    },
+    {
+      "name": "다솜건설: 소속 기업집단 없음 → 빈 결과",
+      "params": {"x": "99990005", "asOf": "2026-12-01"},
+      "expected": []
+    }
+  ]
+}

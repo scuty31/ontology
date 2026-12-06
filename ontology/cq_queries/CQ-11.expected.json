@@ -1,0 +1,30 @@
+{
+  "cq": "CQ-11",
+  "question": "X를 위해 채무보증을 제공한 회사",
+  "sparql": "CQ-11.rq",
+  "cypher": "CQ-11.cypher",
+  "columns": ["guarantorId", "guarantorName", "market", "amountOriginal", "currency", "amountKrw", "amountBasis", "creditorName", "basisDate", "method", "confidence", "filerId", "relationId"],
+  "cases": [
+    {
+      "name": "아라테크 최신: 가온전자가 보증(가온전자 공시)",
+      "params": {"x": "99990007", "asOf": "2026-12-01"},
+      "expected": [
+        ["99990002", "가온전자", "KOSPI", 50000000000, "KRW", 50000000000, "LIMIT", "누리은행", "2025-12-31", "LLM", 0.92, "99990002", "rel:0207202560000001"]
+      ]
+    },
+    {
+      "name": "사랑개발피에프브이 최신: 다솜건설 FY2025 보증",
+      "params": {"x": "99990008", "asOf": "2026-12-01"},
+      "expected": [
+        ["99990005", "다솜건설", "KOSPI", 30000000000, "KRW", 30000000000, "UNSPECIFIED", "가상은행", "2025-12-31", "LLM", 0.88, "99990005", "rel:0508202560000001"]
+      ]
+    },
+    {
+      "name": "사랑개발피에프브이 2024-01-01: 다솜건설 FY2022 보증(잔액 기준)",
+      "params": {"x": "99990008", "asOf": "2024-01-01"},
+      "expected": [
+        ["99990005", "다솜건설", "KOSPI", 20000000000, "KRW", 20000000000, "BALANCE", "가상은행", "2022-12-31", "LLM", 0.9, "99990005", "rel:0508202260000001"]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+PREFIX kg:   <https://w3id.org/kgraph/ontology/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+# CQ-14: X가 제공한 PF 신용보강(채무인수, 자금보충, 책임준공 등)의 상대방·금액·유형은?
+# 파라미터(사전 바인딩): ?x = X(제공자) 엔터티 IRI, ?asOf = xsd:date
+# 채무보증은 여기가 아니라 CQ-10(GuaranteeRelation). 유형 코드: DEBT_ASSUMPTION / FUNDING_SUPPLEMENT / COMPLETION_GUARANTEE / OTHER.
+# 책임준공처럼 금액이 공시되지 않은 약정은 금액 열이 비어 있다. 가시성·M2 스냅샷 규칙은 CQ-10과 같다.
+SELECT DISTINCT ?beneficiaryId ?beneficiaryName ?enhancementType ?amountOriginal ?currency ?amountKrw ?amountBasis
+       ?creditorName ?startDate ?endDate ?basisDate ?confidence ?filerId ?relationId
+WHERE {
+    ?r a kg:CreditEnhancementRelation ; kg:enhancementProvider ?x ; kg:enhancementBeneficiary ?z ;
+       kg:enhancementType ?enhancementType ;
+       kg:relationId ?relationId ; kg:basisDate ?basisDate ; kg:disclosedAt ?d ;
+       kg:confidence ?confidence ; kg:hasEvidence ?ev .
+    FILTER(?d <= ?asOf)
+    FILTER NOT EXISTS { ?r kg:validTo ?vt . FILTER(?vt <= ?asOf) }
+    ?ev kg:sourceType ?st . OPTIONAL { ?ev kg:filer ?f }
+    BIND(COALESCE(?f, ?st) AS ?srcKey)
+    FILTER NOT EXISTS {
+        ?r2 a kg:CreditEnhancementRelation ; kg:enhancementProvider ?x ; kg:enhancementBeneficiary ?z ;
+            kg:basisDate ?b2 ; kg:disclosedAt ?d2 ; kg:hasEvidence ?ev2 .
+        FILTER(?d2 <= ?asOf)
+        FILTER NOT EXISTS { ?r2 kg:validTo ?vt2 . FILTER(?vt2 <= ?asOf) }
+        ?ev2 kg:sourceType ?st2 . OPTIONAL { ?ev2 kg:filer ?f2 }
+        FILTER(COALESCE(?f2, ?st2) = ?srcKey)
+        FILTER(?b2 > ?basisDate || (?b2 = ?basisDate && ?d2 > ?d))
+    }
+    ?z kg:entityId ?beneficiaryId ; kg:nameKo ?beneficiaryName .
+    OPTIONAL { ?f kg:entityId ?filerId }
+    OPTIONAL { ?r kg:amountOriginal ?amountOriginal }
+    OPTIONAL { ?r kg:currency ?currency }
+    OPTIONAL { ?r kg:amountKrw ?amountKrw }
+    OPTIONAL { ?r kg:amountBasis ?amountBasis }
+    OPTIONAL { ?r kg:creditorName ?creditorName }
+    OPTIONAL { ?r kg:startDate ?startDate }
+    OPTIONAL { ?r kg:endDate ?endDate }
+}
+ORDER BY ?beneficiaryId ?relationId

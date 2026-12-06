@@ -1,0 +1,73 @@
+PREFIX kg:       <https://w3id.org/kgraph/ontology/>
+PREFIX skos:     <http://www.w3.org/2004/02/skos/core#>
+PREFIX kgc-acct: <https://w3id.org/kgraph/code/account/>
+# CQ-17: X의 자기자본 대비 상대방 Z에 대한 노출(출자 장부가액 + 보증 금액) 비율은?
+# 파라미터(사전 바인딩): ?x, ?z = 엔터티 IRI, ?asOf = xsd:date
+# 규칙 (docs/04_ontology_spec.md 16.7)
+#  - 출자 장부가액: X → Z 타법인출자현황 행(holderRole 없음)의 bookValueKrw. CQ-01 스냅샷(주식종류별 최신) 후 합계.
+#  - 보증 금액: X → Z 채무보증 중 **X 자신의 공시**(근거 filer = X)의 amountKrw 합계, M2 스냅샷(최신 보고서 전부).
+#    외화 보증(amountKrw 없음)은 합산하지 않고 foreignGuaranteeCount로 센다. 피보증인 쪽 공시는 같은 보증의 중복이므로 쓰지 않는다.
+#  - 자기자본: X의 TOTAL_EQUITY 중 asOf에 보이는 가장 최근 사업연도 값(연결 우선).
+#  - ratio = (장부가액 + 보증) / 자기자본. 자기자본이 없거나 0 이하이면 비운다.
+#  - 금액 기준(LIMIT/BALANCE)은 구분하지 않고 더한다(한계, 16.7). 신용보강(CQ-14)은 이 질문 범위 밖.
+SELECT ?bookValueKrw ?guaranteeKrw ?exposureKrw ?equityKrw ?equityFiscalYear ?ratio ?foreignGuaranteeCount
+WHERE {
+    {
+        SELECT (COALESCE(SUM(?bv), 0) AS ?bookValueKrw) WHERE {
+            ?r a kg:ShareholdingRelation ; kg:shareholder ?x ; kg:investee ?z ;
+               kg:disclosedAt ?d ; kg:basisDate ?b ; kg:bookValueKrw ?bv .
+            FILTER NOT EXISTS { ?r kg:holderRole ?hr }
+            FILTER(?d <= ?asOf)
+            FILTER NOT EXISTS { ?r kg:validTo ?vt . FILTER(?vt <= ?asOf) }
+            OPTIONAL { ?r kg:shareClass ?sc0 }
+            BIND(COALESCE(?sc0, "UNSPECIFIED") AS ?sc)
+            FILTER NOT EXISTS {
+                ?r2 a kg:ShareholdingRelation ; kg:shareholder ?x ; kg:investee ?z ;
+                    kg:disclosedAt ?d2 ; kg:basisDate ?b2 .
+                FILTER NOT EXISTS { ?r2 kg:holderRole ?hr2 }
+                FILTER(?r2 != ?r && ?d2 <= ?asOf)
+                FILTER NOT EXISTS { ?r2 kg:validTo ?vt2 . FILTER(?vt2 <= ?asOf) }
+                OPTIONAL { ?r2 kg:shareClass ?sc2 }
+                FILTER(COALESCE(?sc2, "UNSPECIFIED") = ?sc)
+                FILTER(?b2 > ?b || (?b2 = ?b && ?d2 > ?d))
+            }
+        }
+    }
+    {
+        SELECT (COALESCE(SUM(IF(BOUND(?k), ?k, 0)), 0) AS ?guaranteeKrw)
+               (COALESCE(SUM(IF(BOUND(?k), 0, 1)), 0) AS ?foreignGuaranteeCount) WHERE {
+            ?g a kg:GuaranteeRelation ; kg:guarantor ?x ; kg:guaranteedParty ?z ;
+               kg:disclosedAt ?gd ; kg:basisDate ?gb ; kg:hasEvidence ?gev ; kg:amountOriginal ?ga .
+            ?gev kg:filer ?x .
+            FILTER(?gd <= ?asOf)
+            FILTER NOT EXISTS { ?g kg:validTo ?gvt . FILTER(?gvt <= ?asOf) }
+            FILTER NOT EXISTS {
+                ?g2 a kg:GuaranteeRelation ; kg:guarantor ?x ; kg:guaranteedParty ?z ;
+                    kg:disclosedAt ?gd2 ; kg:basisDate ?gb2 ; kg:hasEvidence ?gev2 .
+                ?gev2 kg:filer ?x .
+                FILTER(?gd2 <= ?asOf)
+                FILTER NOT EXISTS { ?g2 kg:validTo ?gvt2 . FILTER(?gvt2 <= ?asOf) }
+                FILTER(?gb2 > ?gb || (?gb2 = ?gb && ?gd2 > ?gd))
+            }
+            OPTIONAL { ?g kg:amountKrw ?k }
+        }
+    }
+    OPTIONAL {
+        SELECT ?equityKrw ?equityFiscalYear WHERE {
+            ?f a kg:FinancialFact ; kg:reportingEntity ?x ; kg:account kgc-acct:TOTAL_EQUITY ;
+               kg:fiscalYear ?equityFiscalYear ; kg:valueKrw ?equityKrw ; kg:fsDiv ?fs ; kg:disclosedAt ?fd .
+            FILTER(?fd <= ?asOf)
+            FILTER NOT EXISTS {
+                ?f2 a kg:FinancialFact ; kg:reportingEntity ?x ; kg:account kgc-acct:TOTAL_EQUITY ;
+                    kg:fiscalYear ?y2 ; kg:disclosedAt ?fd2 .
+                FILTER(?fd2 <= ?asOf && ?y2 > ?equityFiscalYear)
+            }
+            FILTER(?fs = "CFS" || NOT EXISTS {
+                ?f3 a kg:FinancialFact ; kg:reportingEntity ?x ; kg:account kgc-acct:TOTAL_EQUITY ;
+                    kg:fiscalYear ?equityFiscalYear ; kg:fsDiv "CFS" ; kg:disclosedAt ?fd3 .
+                FILTER(?fd3 <= ?asOf) })
+        }
+    }
+    BIND(?bookValueKrw + ?guaranteeKrw AS ?exposureKrw)
+    BIND(IF(BOUND(?equityKrw) && ?equityKrw > 0, ?exposureKrw / ?equityKrw, ?noRatio) AS ?ratio)
+}

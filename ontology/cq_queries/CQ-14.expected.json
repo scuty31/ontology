@@ -1,0 +1,22 @@
+{
+  "cq": "CQ-14",
+  "question": "X가 제공한 PF 신용보강의 상대방·금액·유형",
+  "sparql": "CQ-14.rq",
+  "cypher": "CQ-14.cypher",
+  "columns": ["beneficiaryId", "beneficiaryName", "enhancementType", "amountOriginal", "currency", "amountKrw", "amountBasis", "creditorName", "startDate", "endDate", "basisDate", "confidence", "filerId", "relationId"],
+  "cases": [
+    {
+      "name": "다솜건설 최신: 책임준공(금액 없음) + 자금보충(한도 200억)",
+      "params": {"x": "99990005", "asOf": "2026-12-01"},
+      "expected": [
+        ["99990008", "사랑개발피에프브이", "COMPLETION_GUARANTEE", null, null, null, null, null, null, null, "2025-12-31", 0.8, "99990005", "rel:0508202570000001"],
+        ["99990011", "하늘개발", "FUNDING_SUPPLEMENT", 20000000000, "KRW", 20000000000, "LIMIT", "누리캐피탈", "2025-06-30", "2027-06-30", "2025-12-31", 0.86, "99990005", "rel:0511202570000001"]
+      ]
+    },
+    {
+      "name": "다솜건설 2025-12-31: FY2025 보고서 이전 → 빈 결과",
+      "params": {"x": "99990005", "asOf": "2025-12-31"},
+      "expected": []
+    }
+  ]
+}

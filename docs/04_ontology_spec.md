@@ -1,6 +1,6 @@
 # 04. 온톨로지 명세 (kgraph ontology)
 
-- 스키마 버전: **v0.1.3** (2026-12-03, ontology-architect, T-35 U-04 확정·실데이터 피드백 — 15장) / v0.1.2 (2026-12-02, T-20·T-18 후속 — 14장, 부록 A.2·B.2) / v0.1.1 (2026-12-02, T-17) — v0.1.0(2026-12-01, M1 범위 CQ-01~09 + M2~M4 확장 지점 골격) + 실데이터 표본 기반 결정(13장, 부록 A·B)
+- 스키마 버전: **v0.2.0** (2026-12-06, ontology-architect, M2 스키마 CQ-10~17 — 16장, 확정 초안) / v0.1.3 (2026-12-03, T-35 U-04 확정·실데이터 피드백 — 15장) / v0.1.2 (2026-12-02, T-20·T-18 후속 — 14장, 부록 A.2·B.2) / v0.1.1 (2026-12-02, T-17) — v0.1.0(2026-12-01, M1 범위 CQ-01~09 + M2~M4 확장 지점 골격) + 실데이터 표본 기반 결정(13장, 부록 A·B)
 - 스키마 소유자: ontology-architect. 프로그래머는 `ontology/` 파일을 직접 고치지 않는다. 변경이 필요하면 `docs/decisions.md`에 요청을 남기고 architect를 호출한다.
 - 입력: `docs/01_prd.md` 7장(CQ), 9장 Q11 / `docs/02_features.md` 0.4·0.5절, F-03·F-08~F-12 / `docs/decisions.md` D-17~D-19
 
@@ -11,8 +11,9 @@
 | `ontology/kgraph.ttl` | OWL 스키마(TBox) + 코드 체계(SKOS). 스키마 원본 |
 | `ontology/shapes.ttl` | SHACL 제약(근거 1개 이상, 지분율 0~100, 날짜 필수 등) |
 | `ontology/examples.ttl` | 가상 기업 예시 인스턴스(모든 클래스·관계 1개 이상, as_of 검증용 시점 다른 스냅샷 포함) |
+| `ontology/examples_m2.ttl` | (v0.2.0) M2 추가 예시 — 보증·신용보강·거래·소속·재무·추출 활동. `examples.ttl`과 합쳐 쓴다(같은 IRI에 트리플 추가) |
 | `ontology/neo4j_mapping.md` | 논리 코드 ↔ OWL IRI ↔ Neo4j 레이블/관계 타입/속성 매핑, 제약·인덱스, as_of 질의 패턴, valid_to 규칙, RDF 내보내기 규칙 |
-| `ontology/cq_queries/CQ-0N.{cypher,rq,expected.json}` | CQ-01~09: Cypher(주, 미실행), SPARQL(RDF 검증용, 실행 검증), 기대 결과 |
+| `ontology/cq_queries/CQ-NN.{cypher,rq,expected.json}` | CQ-01~09(Cypher 픽스처 실행 검증 완료, 9장), CQ-10~17(v0.2.0, Cypher 미실행 초안). SPARQL(RDF 검증용, 실행 검증), 기대 결과 |
 | `ontology/tools/validate.py` | 검증 스크립트(파싱, 어휘 폐쇄성, SHACL 양성·음성, CQ SPARQL 기대 결과 비교) |
 
 실행: 프로젝트 루트에서 `.venv/Scripts/python ontology/tools/validate.py` (Python 3.11, rdflib 7.6.0, pyshacl 0.40.2)
@@ -29,9 +30,9 @@
 | 용도 | IRI | 접두어 |
 |---|---|---|
 | 온톨로지(TBox) | `https://w3id.org/kgraph/ontology/` | `kg:` |
-| 버전 IRI | `https://w3id.org/kgraph/ontology/0.1.2/` (이전 `0.1.1/`, `owl:priorVersion`) | |
-| 코드 체계 | `https://w3id.org/kgraph/code/{market,method,source-type,ksic}/` | `kgc-mkt:` 등 |
-| 인스턴스(ABox) | `https://w3id.org/kgraph/id/{entity,relation,evidence,event,financial-fact}/` | `kgd-e:` 등 |
+| 버전 IRI | `https://w3id.org/kgraph/ontology/0.2.0/` (이전 `0.1.3/`, `owl:priorVersion`) | |
+| 코드 체계 | `https://w3id.org/kgraph/code/{market,method,source-type,ksic,account}/` (account는 v0.2.0) | `kgc-mkt:`, `kgc-acct:` 등 |
+| 인스턴스(ABox) | `https://w3id.org/kgraph/id/{entity,relation,evidence,event,financial-fact,extraction}/` (extraction은 v0.2.0) | `kgd-e:`, `kgd-x:` 등 |
 | SHACL 도형 | `https://w3id.org/kgraph/shapes/` | `kgs:` |
 
 결정 이유
@@ -59,7 +60,10 @@
 | FND/Arrangements/ClassificationSchemes (`fibo-fnd-arr-cls`) | `IndustrySectorClassifier`, `IndustrySectorClassificationScheme` | KSIC 개념·`kg:KsicScheme` | 재사용(타입) | KSIC를 FIBO 업종 분류자로 타입 |
 | FND/Arrangements/Reporting (`fibo-fnd-arr-rep`) | `Report` | `kg:Evidence` | relatedMatch | 근거는 보고서 자체가 아니라 보고서 안의 위치 포인터. 보고서 노드(`kg:Filing` ⊑ `Report`)는 M4 |
 | FND/DatesAndTimes/Occurrences (`fibo-fnd-dt-oc`) | `Occurrence` | `kg:Event` (M3) | 확장 | |
-| FBC/DebtAndEquities/Guaranty (`fibo-fbc-dae-gty`) | `Guaranty`, `hasGuarantor` | `kg:GuaranteeRelation`, `kg:guarantor` (M2) | closeMatch | FIBO `Guaranty`는 약정(Commitment) 자체. 우리 클래스는 공시 스냅샷 기록 → M2에서 하위 클래스 여부 재검토 |
+| FBC/DebtAndEquities/Guaranty (`fibo-fbc-dae-gty`) | `Guaranty`, `hasGuarantor` | `kg:GuaranteeRelation`, `kg:guarantor` (M2) | closeMatch | FIBO `Guaranty`는 약정(Commitment) 자체. 우리 클래스는 공시 스냅샷 기록. **v0.2.0 재검토 결과 closeMatch 유지**(16.10) |
+| FND/ProductsAndServices/ProductsAndServices (`fibo-fnd-pas-pas`) (v0.2.0) | `Sale`, `Supplier`, `Customer`, `sellsTo` | `kg:SupplyRelation`, `kg:supplier`, `kg:customer` | relatedMatch | 역할·거래 1건은 있으나 "연간 공급 관계 + 비중" 클래스 없음(16.10) |
+| FND/Accounting/CurrencyAmount (`fibo-fnd-acc-cur`) (v0.2.0) | `MonetaryAmount`, `hasAmount`, `hasCurrency` | `kg:amountOriginal`, `kg:currency` | relatedMatch | FIBO는 금액을 객체로, 우리는 리터럴(16.10) |
+| BE/OwnershipAndControl/CorporateControl (`fibo-be-oac-cctl`) (v0.2.0) | `DomesticUltimateParent` | `kg:controllingPersonName` | relatedMatch | 공정위 동일인은 개인일 수 있는 규제 개념(16.5) |
 | FBC/DebtAndEquities/CreditEvents (`fibo-fbc-dae-cre`) | `CreditEvent` | `kg:Event` (M3) | relatedMatch | M3에서 이벤트 유형별 closeMatch(예: 부도 ↔ `DefaultEvent`, 회생 신청 ↔ `FilingForBankruptcy`) 정의 |
 | OMG Commons Organizations (`cmns-org`) | `Organization`, `Membership` | `kg:Organization`, `kg:GroupMembership` | 확장 | FIBO 2026Q3에서 `LegalEntity`, `LegalPerson`, `Organization`은 OMG Commons로 이동해 있음 |
 | OMG Commons PartiesAndSituations (`cmns-pts`) | `Party` | `kg:AnonymousCounterparty` (M2) | 확장 | |
@@ -72,7 +76,7 @@
 
 | 어휘 | 결정 | 이유 |
 |---|---|---|
-| PROV-O | **재사용**: `kg:Evidence`, `kg:Relation`, `kg:Event`, `kg:FinancialFact` ⊑ `prov:Entity`, `kg:hasEvidence` ⊑ `prov:wasDerivedFrom` | 근거 추적(CQ-06)이 곧 출처(provenance). M2(CQ-15)에서 `prov:wasGeneratedBy kg:ExtractionActivity`(모델·프롬프트 버전)로 확장 |
+| PROV-O | **재사용**: `kg:Evidence`, `kg:Relation`, `kg:Event`, `kg:FinancialFact` ⊑ `prov:Entity`, `kg:hasEvidence` ⊑ `prov:wasDerivedFrom` | 근거 추적(CQ-06)이 곧 출처(provenance). v0.2.0: `kg:ExtractionActivity` ⊑ `prov:Activity`, `kg:extractedBy` ⊑ `prov:wasGeneratedBy`(16.2) |
 | SKOS | **재사용**: 시장구분·획득 방식·출처 유형·KSIC를 `skos:Concept`로, 정렬 주석에 `skos:closeMatch/relatedMatch`, 정의에 `skos:definition` | 코드 목록 표준. KSIC 계층은 `skos:broader` |
 | Dublin Core Terms | 재사용(온톨로지 메타데이터만) | 제목·작성일 |
 | schema.org, FOAF | **미사용** | FIBO/Commons가 같은 개념(조직·개인)을 이미 제공. 금융기관 데이터 결합(PRD P4)이 목적이라 FIBO 정렬을 우선. 중복 정렬은 유지 비용만 늘림 |
@@ -83,7 +87,9 @@
 - `kg:Relation`과 공통 속성 `basisDate`, `disclosedAt`, `validTo`, `method`, `confidence`: FIBO에는 "어느 공시가 어느 기준일에 주장했는가"를 표현하는 스냅샷·신뢰도 개념이 없다. point-in-time 질의(D-05, CQ-20)와 LLM 추출 신뢰도(CQ-15)에 필수.
 - `kg:AnonymousCounterparty`: "익명으로 공시된 상대방"은 FIBO에 없음(D-14).
 - `kg:CreditEnhancementRelation`(PF 신용보강: 채무인수·자금보충·책임준공): 한국 PF 관행 특화. FIBO 2026Q3 Guaranty 모듈에 대응 개념 없음(확인한 범위 내).
-- `kg:SupplyRelation`: FIBO에서 공급자·매출처 관계 클래스를 찾지 못함(**미확인** — FND/ProductsAndServices 등은 검토하지 않았음, M2에서 재확인).
+- `kg:SupplyRelation`: FIBO FND/ProductsAndServices에 역할(`Supplier`·`Customer`)과 거래(`Sale`)는 있으나 연간 공급 관계 n-ary 클래스는 없음(v0.2.0 확인, relatedMatch만, 16.10).
+- `kg:ExtractionActivity`(v0.2.0): PROV-O `prov:Activity` 하위. FIBO에 대응 없음.
+- 재무 계정 체계 `kg:AccountScheme`(v0.2.0): FIBO 계정 클래스가 deprecated라 자체 SKOS 6개.
 - 식별자(종목코드·법인등록번호·사업자등록번호): FIBO/Commons는 식별자를 객체(`cmns-id:Identifier` + 발급 체계)로 모델링하지만, M1은 리터럴 속성으로 단순화. 이유: 질의 단순성과 Neo4j 속성과의 1:1 대응. M2 F-10에서 필요하면 내보내기 시 FIBO 식별자 패턴을 추가로 생성할 수 있음(스키마 변경 없이).
 
 ## 4. 개념 정의
@@ -96,7 +102,7 @@
 | `kg:Organization` | 법인 또는 법인명으로 등장하는 조직(미해소·해외 포함) | `ORG` | `:Organization` | `cmns-org:Organization` | M1 |
 | `kg:ListedCompany` | KOSPI·KOSDAQ·KONEX 상장 법인 | (`ORG`+market) | `:Listed` | `fibo-be-le-cb:PubliclyHeldCompany` | M1 |
 | `kg:Person` | 자연인 주주 | `PERSON` | `:Person` | `fibo-fnd-aap-ppl:Person` | M1 |
-| `kg:BusinessGroup` | 공정위 지정 기업집단 | `GROUP` | `:BusinessGroup` | `fibo-fnd-org-fm:Group` | M2 |
+| `kg:BusinessGroup` | 기업집단(공정위 지정 + 사업보고서에만 나오는 비지정 집단, v0.2.0 확장) | `GROUP` | `:BusinessGroup` | `fibo-fnd-org-fm:Group` | M2 |
 | `kg:AnonymousCounterparty` | "A사" 등 익명 거래처(보고 회사별 고유) | `ANONYMOUS` | `:AnonymousCounterparty` | `cmns-pts:Party` | M2 |
 | `kg:Evidence` | 공시 1건 안의 근거 위치(API 응답 또는 문서 위치 + 발췌) | `Evidence` | `:Evidence` | `prov:Entity` | M1 |
 | `kg:Relation` | 특정 근거가 특정 기준일에 대해 주장한 관계 1건(추상) | `Relation` | relationship | `prov:Entity` | M1 |
@@ -106,7 +112,8 @@
 | `kg:CreditEnhancementRelation` | PF 신용보강 | `CREDIT_ENHANCEMENT` | `CREDIT_ENHANCEMENT` | - | M2 |
 | `kg:SupplyRelation` | 재화·용역 공급(dst = 매출처) | `SUPPLIES_TO` | `SUPPLIES_TO` | - | M2 |
 | `kg:Event` | 공시된 기업 이벤트 | `Event` | `:Event` | `fibo-fnd-dt-oc:Occurrence` | M3 |
-| `kg:FinancialFact` | 회사·연도·계정별 재무 수치 | `FinancialFact` | `:FinancialFact` | `prov:Entity` | M2 |
+| `kg:FinancialFact` | 회사·연도·계정·재무제표 구분별 당기 재무 수치 | `FinancialFact` | `:FinancialFact` | `prov:Entity` | M2 |
+| `kg:ExtractionActivity` | LLM 추출 설정(모델·프롬프트·후처리 버전) 1개 | `ExtractionActivity` | `:ExtractionActivity` | `prov:Activity` | M2 (v0.2.0) |
 
 `kg:Organization`, `kg:Person`, `kg:BusinessGroup`, `kg:AnonymousCounterparty`는 서로 배타(`owl:AllDisjointClasses`).
 
@@ -217,6 +224,7 @@ CQ-07의 PRD 문구는 "T 시점"을 받을 수 있어야 한다고 하지만, 0
 | CR-08 | 0.4 정형 API `confidence` | "STRUCTURED_API=1.0" 주석을 "STRUCTURED_API 기본 1.0, FUZZY 해소면 해소 점수"로 수정 | F-08 완료 조건과 0.4 주석이 서로 다름 | F-00, F-08 |
 | CR-09 | 0.4 `Event.event_id`, FinancialFact ID | ID 형식 미정 → M2/M3 착수 시 정의 필요(지금 막지는 않음) | RDF IRI 생성 규칙 | F-04, F-06, F-10 |
 | CR-11 (v0.1.2) | 0.4 `props.share_class` 주석, 0.5 스냅샷 키, 0.4 PER:/UNR: 주석 | share_class: 타법인출자현황 행은 피출자명에 종류 표기가 있을 때만. 스냅샷 키에 출처 구분(`holder_role` 유무) 추가. ID 이름 인자 = F-08 정리명 + 동명이인 구분자(`neo4j_mapping.md` 2.6). **ID 공식 변경 없음** | 14장 | F-08, F-11, F-12 |
+| CR-12 ~ CR-19 (v0.2.0) | 0.4 M2 props·Evidence·FinancialFact·GROUP ID, 0.5 M2 스냅샷·valid_to, F-07·F-15·F-16 | 16.12 표 참고 | M2 스키마 | F-00, F-04, F-07, F-09~F-11, F-14~F-16, F-29 |
 | CR-10 (v0.1.1) | 0.4 HOLDS_SHARES `props`, F-08 | `source_row_count: int \| None`(≥2, 합산 관계만) 추가, `book_value_krw` 주석에 "원 단위 확정(U-07)", F-08 설명·완료 조건에 `neo4j_mapping.md` 2.5 합산 규칙 참조. **relation_id 공식은 변경 없음** | U-06 처리(13.4) | F-00(주석만), F-08, F-09, F-10 |
 
 참고(요청 아님): F-08은 해외 법인을 "해외로 표시"한다고 하지만 0.4 `Entity`에 표시 필드가 없다. M1 CQ에 필요하지 않아 스키마에 넣지 않았다. 필요하면 `is_foreign: bool`을 요청하면 architect가 v0.1.x로 추가한다.
@@ -261,11 +269,7 @@ CQ-07의 PRD 문구는 "T 시점"을 받을 수 있어야 한다고 하지만, 0
 
 | 마일스톤 | CQ | 추가 예정 | 현재 준비된 것 |
 |---|---|---|---|
-| M2 | CQ-10, 11, 14 | 보증·신용보강 금액(`amountKrw`, `currency`, `amountOriginal`), `creditorName`, 기간, `enhancementType`(SKOS) | 클래스·역할 속성·SHACL 끝점 제약 |
-| M2 | CQ-12 | `salesRatio`, `product`; 익명 거래처 보고회사 링크 | `kg:SupplyRelation`, `kg:AnonymousCounterparty` |
-| M2 | CQ-13 | 기업집단 동일인(`kg:controllingPerson` 등), 지정 연도 | `kg:BusinessGroup`, `kg:GroupMembership` |
-| M2 | CQ-15 | `kg:ExtractionActivity` ⊑ `prov:Activity`(모델·프롬프트 버전), `prov:wasGeneratedBy` | `kg:method`, `kg:confidence`, `kg:snippet`, LLM 근거 snippet 필수 SHACL |
-| M2 | CQ-16, 17 | 재무 계정 SKOS, `fiscalYear`, `valueKrw`, `fsDiv` | `kg:FinancialFact`, `kg:reportingEntity` |
+| ~~M2~~ | ~~CQ-10~17~~ | **v0.2.0에서 정의 완료(16장)**. `enhancementType`은 SKOS가 아닌 문자열 + `sh:in`, 익명 거래처 보고회사 링크는 ID(`ANO:` 해시)로 충분해 속성 추가 안 함, 동일인은 이름 속성 | - |
 | M3 | CQ-18~21 | `kg:EventTypeScheme`(FIBO CreditEvent closeMatch), 파생·가설 관계(`kg:DerivedRelation`, method=RULE/DERIVED, POSITIVE_HYPOTHESIS 구분) | `kg:Event`, `kg:eventSubject`, `disclosedAt`/`validTo` 기반 point-in-time |
 | M4 | CQ-22, 23 | `kg:Filing` ⊑ `fibo-fnd-arr-rep:Report`(접수번호·접수일·제출인), 이벤트 ↔ 공시 연결 | `kg:Evidence.rceptNo`·`filer`, 스냅샷+validTo로 신규·소멸 관계 판별 가능 |
 
@@ -279,7 +283,11 @@ CQ-07의 PRD 문구는 "T 시점"을 받을 수 있어야 한다고 하지만, 0
 - ~~정기 기간 밖 접수 보고서가 정정본인지 지연 제출인지~~: T-35(15장)에서 판별 없이 결정 가능 — 같은 기준일 접수본 순서 규칙 + `disclosedAt` 유지. 보고서명 "[기재정정]" 확보는 M2 이후 필요 시(약 617~3,062회 호출, 사용자 확인).
 - 비12월 결산 법인의 basis_date(표본은 전부 12-31).
 - DART 기업개황 `induty_code`의 KSIC 개정 차수(10차/11차).
-- FIBO에 공급자·매출처 관계 개념이 있는지(FND/ProductsAndServices 등 미검토).
+- ~~FIBO에 공급자·매출처 관계 개념이 있는지~~: v0.2.0에서 확인 — 역할·거래만 있고 n-ary 공급 관계 없음(16.10).
+- (v0.2.0) 공정위 소속회사 응답의 법인등록번호 포함 여부와 지정 구분 코드 값(`groupCategory` 매핑) — F-07 캔버스 첫 단계.
+- (v0.2.0) 실제 사업보고서 채무보증·신용보강 표에서 한도/잔액 구분이 어떻게 나오는지(`amountBasis` 판정) — F-29 정답셋 단계.
+- (v0.2.0) 외화 환산 정책(현재 환산 없음, 사용자 확인 항목 — `docs/reports/06_m2_schema_report.md` 6장).
+- (v0.2.0) Cypher CQ-10~17 미실행 — M2 픽스처 확장 후 실행.
 - KRX 시장의 ISO 10383 MIC 코드(XKRX/XKOS/XKON 추정)와 FIBO `MarketSegmentLevelMarket` 정렬 — 확인 전이라 정렬하지 않음.
 - Neo4j: ~~관계 유니크 제약·cjk·합집합 인덱스·QPP 지원~~(T-05에서 확인, 13.7), ~~M2 유형 제약 생성 후 01N51/01N52 소멸~~(T-09a 측정, D-90 — T-34 적재 때 integrator 한 번 재확인). 남은 것: QPP·가변 길이 경로의 실데이터 성능(SC-05 판정은 T-38 — T-35 실측: CQ-04 4홉은 연결 많은 쌍에서 수 초, QPP는 일관된 이득 없음, 매핑 5.1), 동적 레이블 문법(미사용).
 - ~~Cypher CQ 질의 9개 미실행~~: 픽스처 기준 26/26 통과(T-14·T-21, 9장). 실데이터 골든 질의는 F-28/T-36.
@@ -290,6 +298,7 @@ CQ-07의 PRD 문구는 "T 시점"을 받을 수 있어야 한다고 하지만, 0
 | 버전 | 날짜 | 변경 | 영향 기능 |
 |---|---|---|---|
 | v0.1.0 | 2026-12-01 | 최초 작성. M1 스키마(엔터티·지분 관계·근거·코드 체계), M2~M4 골격(기업집단·익명 거래처·보증·신용보강·공급·이벤트·재무), SHACL, 예시, CQ-01~09 질의, Neo4j 매핑. 0.4/0.5절 변경 요청 CR-01~09 | F-00, F-02, F-03, F-08, F-09, F-10, F-11, F-12, F-22, F-28 |
+| v0.2.0 | 2026-12-06 | **M2 스키마(16장, 확정 초안)**. TTL: LLM 출처(`ExtractionActivity`·`extractedBy`·모델/프롬프트/후처리 버전), 근거 `sectionId`·`sourceTextSha1`, 금액(`amountOriginal`·`currency`·`amountKrw`·`amountBasis`)·`creditorName`·`startDate`·`endDate`·`enhancementType`(영문 코드 4개)·`salesRatio`·`purchaseRatio`·`product`, 집단 `controllingPersonName`·`groupCategory`, 재무 `factId`·`fiscalYear`·`account`(`kg:AccountScheme` 6계정)·`valueKrw`·`fsDiv`, BusinessGroup 정의 확장, FIBO relatedMatch 3종. SHACL: LLM 출처 규칙, 금액·통화·기간·경계, 재무·추출 활동·소속 도형, FTC 근거 엔드포인트, 경고 전용 도형 4개(SPARQL 경고 심각도 결함 수정, M1 경고 1건 포함). 예시 `examples_m2.ttl`(새 파일). CQ-10~17 SPARQL·expected(25 케이스). validate.py 101/101, CQ 51/51·Cypher 초안(미실행). 매핑 v0.2.0: M2 속성 표, DDL 제약 9·인덱스 16, 재무 MERGE 키 `fact_id`, M2 보고서 단위 스냅샷(5.5), M2 valid_to(6.2), 매니페스트는 스키마 미포함(6.3). CR-12~CR-19. **M1 클래스·속성·ID 공식·CQ-01~09 불변** | **F-00**(CR-12~16 필드·ID 함수·픽스처 M2 행), **F-04**(fact_id·당기 값, CR-15), **F-05·F-14**(section_id·원문 해시), **F-07**(FTC 근거·지정년월 기준일·해소 가정, CR-16·18), **F-09**(DDL 2개·재무 MERGE 키·M2 적재·M2 valid_to — DDL 기대 개수 테스트 갱신), **F-10**(SHACL v0.2.0·새 IRI), **F-15·F-16**(extraction_id·유형 코드 매핑·비율 배치·중복 합치기·LLM HOLDS_SHARES 금지, CR-12~14·19), F-11·F-12(M2 스냅샷, `MEMBER_OF_GROUP` 경로 제외 권고, CR-17), F-22·F-24(M2 속성 표시), F-28·F-29(M2 골든·정답셋 필드), F-03(매니페스트 T-51과 충돌 없음, 변경 없음) |
 | v0.1.3 | 2026-12-03 | T-35(15장, D-109): **valid_to 규칙 변경** — 다음 보고서 = 범위 키 안 (basis_date, rcept_no) 순서의 바로 다음 보고서(같은 기준일 더 늦은 접수본 포함, U-04 확정), `valid_to = max(N.rcept_dt, disclosed_at)`. **SHACL** `disclosedAt sh:lessThan validTo` → `sh:lessThanOrEquals`(실데이터 FY2022 172관계가 validTo ≤ disclosedAt). TTL: 버전 IRI 0.1.3·priorVersion 0.1.2·`kg:validTo` 정의 문구. 매핑 6장·6.1 확정(T-16 전제 정정, 실측 수치), 2.3 범위 밖 지분율 → F-03이 None + 행 목록(R-1 (나)), 2.7-2 열 어긋남 복구 규칙 불필요(D-85 (a)), 원천 행 다이제스트 불필요(D-85 (b)), 4.4 실데이터 알림(R-5), 5.1·5.4 실데이터 PROFILE·허브 효과. CQ-09 `peer:Entity:Listed`(인덱스 사용, 결과 동일). validate.py 48/48, CQ 26/26. ID 공식·0.4 모델 변경 없음 | **F-09**(compute_valid_to 재작업 + 단위 테스트 → integrator 7687 재계산), **F-03**(R-1 범위 밖 지분율 None + 행 목록 → 재정규화·F-08 재실행·재적재, 관계 98,907 → 98,912), F-11(CQ-09 같은 수정 선택, 결과 동일), F-12·F-28/T-36(기본 as_of 결과 불변, 과거 as_of 3사 경로 중복 엣지 감소), F-10(M2, SHACL 완화 반영). F-08 코드 변경 없음 |
 | v0.1.2 보완 2 | 2026-12-02 | **TTL·SHACL·예시·CQ 질의 본문 변경 없음(스키마 버전 v0.1.2 유지)**. T-31a: (1) G1 — F-08 이름 해소에서 엄격 키 단일 후보가 상장사 변형 키에 밀리는 예외(`_listed_variant`) 폐지, 실데이터 5행은 제출회사 범위 보정 행으로 대체, `(주)아이에스씨` 1행은 규칙 기본값(매핑 2.6-6, D-95). (2) D-87 문구 정리 — 출생 표기가 없으면 구분자 `\|`도 붙이지 않음(매핑 2.6-3, 현 구현과 일치, D-96). T-23: Cypher CQ 26/26 실행 결과 기록(9장), 매핑 4.4·5.1·5.2·5.3 보완, 2.7-1·2.7-3 문구 정리(T-19 판정 1·2), `holder_role_map.yaml` fallback 주석 문구, 11장 정리(D-97). validate.py 47/47 | F-08(T-31b: 예외 제거·보정 행·테스트·T-30 재실행·해소기 버전), F-11·F-12(문서 확인만, 코드 변경 없음), F-03(주석만), F-28/T-36(대상 관계 1건 ID 변경 가능) |
 | v0.1.2 보완 | 2026-12-02 | T-30 후속(D-87): 매핑 2.6-3 동명이인 분리 비교 조합에 원문 괄호 출생 표기 추가. TTL 변경 없음 | F-08(T-30a) |
@@ -493,6 +502,200 @@ D-78 PER: 캐시 원응답으로 표본 3그룹과 T-18 전체를 봤다(`neo4j_
 | F-28 / T-36 | 경미 | 기본 as_of 골든 결과 불변(64관계 이미 닫힘). 3사(01011526·01098792·01494118)를 지나는 과거 as_of 골든, R-1 5관계(UNR 피출자: 신한은행·알에프텍·산일전기·대상홀딩스), 에이직랜드 CQ-02는 피하거나 재적재 후 갱신 | T-36 담당 확인 |
 | F-10 (M2) | 있음 | SHACL `disclosedAt <= validTo` | 구현 시 반영(아직 코드 없음) |
 | F-00 | 없음 | ID 공식·모델 필드 불변 | 없음 |
+
+## 16. M2 스키마 (v0.2.0, 2026-12-06)
+
+입력: `docs/01_prd.md` 7장 CQ-10~17, `docs/03_milestones.md` v0.1.4 M2, `docs/02_features.md` v0.2.7 F-04·F-05·F-07·F-10·F-14~F-16·F-24·F-29, `docs/reports/05_m2_prep_report.md`, D-150~D-166(특히 D-161 Q3 (a)·Q4 (b)·Q7 (a)→(b) 대체·Q9 (b)·P-1). DART 호출 0, Neo4j 사용 0(7687·7688 모두). 작업 보고서 `docs/reports/06_m2_schema_report.md`.
+
+**상태: 스키마 확정 초안.** TTL·SHACL·예시·SPARQL은 검증 완료(16.14). Cypher(CQ-10~17)는 **미실행 초안**이고, 0.4절 반영(CR-12~CR-19, 16.12)은 planner 몫이다. 키 의존 기능(F-07·F-15·F-16)의 실데이터 확인 결과(공정위 응답의 법인등록번호 유무, 실제 섹션 표 형태)에 따라 v0.2.x 보완이 있을 수 있다.
+
+### 16.1 결정 요약
+
+| 항목 | 결정 | 근거 절 |
+|---|---|---|
+| 하위 호환 | M1 클래스·속성·ID 공식·CQ-01~09 질의와 기대 결과 **불변**. M2는 선택 속성·새 클래스 추가만 | 16.11 |
+| LLM 출처 | `kg:ExtractionActivity` ⊑ `prov:Activity`(모델·프롬프트·후처리 버전) + 관계 `kg:extractedBy` ⊑ `prov:wasGeneratedBy`. 근거에 `kg:sectionId`·`kg:sourceTextSha1` | 16.2 |
+| 금액 | `amountOriginal`(원래 통화) + `currency`(ISO 4217) + `amountKrw`(KRW일 때만, 환산 없음) + `amountBasis`(LIMIT/BALANCE/UNSPECIFIED) | 16.3 |
+| 채무보증 ↔ 신용보강 경계 | 채무보증은 `GuaranteeRelation`만. 신용보강 `enhancementType` = DEBT_ASSUMPTION / FUNDING_SUPPLEMENT / COMPLETION_GUARANTEE / OTHER | 16.3 |
+| 거래 비중 | `salesRatio`(공급사 공시)와 `purchaseRatio`(매출처 공시)를 분리 | 16.4 |
+| 기업집단 | 비지정 집단 포함으로 정의 확장, 동일인 이름·지정 구분은 집단 속성(최신값), 출처 2종(공정위·사업보고서) 평행 | 16.5 |
+| 재무 | `FinancialFact` ID `fin:`+sha1[:16], 6계정 SKOS, 당기 값만, 시점은 `disclosedAt`만 | 16.6 |
+| CQ-17 | 노출 = 출자 장부가액 + X 자신이 공시한 KRW 보증 합계, 분모 = 보이는 최근 사업연도 자기자본 | 16.7 |
+| 스냅샷·valid_to | M2는 **보고서 단위 스냅샷**(출처별 최신 보고서 행 전부). valid_to: DART_DOC은 M1 규칙 + "추출 1건 이상 보고서만 다음 보고서", 공정위는 다음 지정년월(완전 수집일 때만) | 16.8 |
+| C-6 매니페스트 | 스키마에 넣지 않음(운영 데이터 계약, 형식은 T-51) | 16.9 |
+| FIBO | 하위 클래스 추가 없음. 공급·통화금액·동일인에 relatedMatch, 보증은 closeMatch 유지 | 16.10 |
+
+### 16.2 LLM 추출 출처와 SC-09 검증 (CQ-15)
+
+모델
+
+```
+관계(kg:Relation, method=LLM) ──kg:extractedBy──▶ kg:ExtractionActivity (modelId, promptVersion, pipelineVersion)
+        │
+        └─kg:hasEvidence──▶ kg:Evidence (sourceType=DART_DOC, rceptNo, filer, sectionId, docLocator, snippet, sourceTextSha1)
+```
+
+- **추출 활동 = (모델, 프롬프트 버전, 후처리 버전) 설정 1개**. ID `ext:` + sha1(`model_id|prompt_version|pipeline_version`)[:16]. 실행(run) 단위가 아니라 설정 단위로 둔 이유: CQ-15가 묻는 것은 "어떤 모델·프롬프트로 나온 값인가"이고, 같은 설정의 재실행은 F-15 캐시로 같은 결과를 낸다. 실행별 토큰·비용은 F-15 리포트에 남기고 그래프에는 넣지 않는다(과설계 금지).
+- `pipelineVersion` = F-16 후처리(단위 정규화·해소·confidence 계산) 버전. 같은 LLM 응답도 후처리가 바뀌면 값이 달라지므로 함께 기록한다.
+- confidence는 관계에 하나(= LLM confidence × 해소 점수, F-16 (4)). LLM 원래 confidence를 따로 둘지는 F-29 평가 뒤 필요하면 추가.
+- SHACL: method=LLM 관계는 `extractedBy` 정확히 1개, 그 밖 method는 0개(정형 API 관계에 LLM 출처가 섞이지 않게). LLM 관계의 근거는 모두 DART_DOC이고 `sectionId`·`sourceTextSha1`·`snippet`이 있어야 한다.
+- F-16 (6) "정형 API와 겹치면 정형 API 우선, LLM은 evidence만 추가": 이때 관계는 STRUCTURED_API이므로 `extractedBy`를 붙이지 않는다. 추가된 DART_DOC 근거에는 `sectionId`·`sourceTextSha1`을 그대로 채운다(SHACL은 선택으로 검사). 어느 추출 설정에서 왔는지는 이 경우 잃는다 — M2 CQ에 필요 없어 받아들인다.
+
+**SC-09(근거 원문 일치) 검증 방법** — 스키마가 보장하는 재현 경로
+1. 근거의 `rceptNo` + `sectionId`로 F-05 원문 캐시에서 섹션을 찾고, F-14와 같은 청크 규칙으로 청크를 다시 만든다.
+2. 청크 원문(UTF-8)의 SHA-1이 `sourceTextSha1`과 같은지 본다(다르면 원문·청크 규칙이 바뀐 것 → 불일치로 집계, 검증 불가).
+3. 공백·줄바꿈을 정규화한 `snippet`이 정규화한 청크 원문의 부분 문자열인지 본다. 500자를 넘는 발췌는 **말줄임표 없이 앞 500자로 자른다**(말줄임표를 붙이면 부분 문자열 검사가 깨진다).
+- `docLocator`는 사람이 보는 위치 설명(예: `XI.3 채무보증 내역 표 2행`), 기계 검증은 `sectionId` + `sourceTextSha1`로 한다. F-16 완료 조건 "doc_locator에 섹션 ID 포함"은 그대로 둔다(중복이지만 표시용).
+
+M1 Evidence와의 호환: 새 속성 2개는 선택(정형 API 근거에는 없음). `kg:Evidence` 클래스·`evidenceId` 공식·SHACL M1 규칙은 그대로다.
+
+### 16.3 금액, 채무보증 ↔ 신용보강 경계 (CQ-10·11·14·17)
+
+| 속성 | 타입 | 규칙 |
+|---|---|---|
+| `kg:amountOriginal` | xsd:decimal | 원래 통화 금액. 공시 단위(천원·백만원·억원·천달러 등)를 곱해 통화 1단위로 바꾼 값 |
+| `kg:currency` | 문자열, ISO 4217 | `amountOriginal`과 항상 짝(SHACL) |
+| `kg:amountKrw` | xsd:integer, 원 | `currency = KRW`일 때만, `amountOriginal`과 같은 값(SHACL). KRW인데 없으면 경고 |
+| `kg:amountBasis` | LIMIT / BALANCE / UNSPECIFIED | 한도와 잔액(실행액)이 다르면 BALANCE 1건만(위험 노출에 가까운 값). 금액이 있는데 기준이 없으면 경고 |
+| `kg:creditorName` | 문자열 | 채권자 원문. 엔터티로 해소하지 않는다(금융기관 해소는 M2 CQ에 필요 없음) |
+| `kg:startDate` / `kg:endDate` | xsd:date | 계약 기간. `basisDate`(공시 기준일)·`validTo`(공시 시점 모델)와 별개. start ≤ end |
+
+- **환율 환산을 하지 않는 이유**: 기준 환율(기준일? 공시일? 매매기준율?)이 정해지지 않았고, 환산값을 저장하면 출처가 공시가 아닌 값이 근거처럼 보인다. 외화 보증은 CQ-10에 원래 통화로 나오고, CQ-17 합계에서는 빠지며 건수(`foreignGuaranteeCount`)로 따로 알린다. 환산 정책은 사용자 확인 항목(보고서 6장).
+- **경계 규칙**: F-15 출력 `enhancement_type`의 "채무보증"은 `GUARANTEES`로, "채무인수·자금보충·책임준공·기타"는 `CREDIT_ENHANCEMENT` + 영문 코드로 F-16이 매핑한다(CR-12). 신용보강에 `enhancementType` "채무보증"이 오면 SHACL 위반. 이렇게 나눈 이유: 상법·공시상 채무보증은 별도 표(사업보고서 "채무보증 내역")로 공시되고 FIBO `Guaranty`와 정렬되는 반면, 자금보충·책임준공은 조건부 의무라 금액 의미가 다르다(합산하면 과대). CQ-17은 채무보증만 더한다.
+- `enhancementType`을 SKOS가 아닌 문자열 + `sh:in`으로 둔 이유: 관계 1종 전용 작은 열거(6.6 규칙과 같음).
+- 보증인 = 피보증인, 신용보강 제공자 = 수혜자는 SHACL 위반(자기 보증은 공시 오독).
+
+### 16.4 거래 관계와 익명 거래처 (CQ-12)
+
+- 방향은 항상 공급사 → 매출처(`SUPPLIES_TO`). X가 공급사면 상대 역할 CUSTOMER, 매출처면 SUPPLIER(CQ-12 `role`).
+- **`salesRatio` vs `purchaseRatio`**: 공급사가 "주요 매출처 A사 32%"로 공시하면 `salesRatio` = 공급사 매출 중 비중, 매출처가 "주요 매입처 B사 45%"로 공시하면 `purchaseRatio` = 매출처 매입 중 비중. 분모가 다른 두 값을 한 속성에 넣으면 비교가 틀어지므로 분리했다(CR-13). F-15 출력은 `ratio_pct` 하나이므로 F-16이 공시 회사(filer)가 src면 salesRatio, dst면 purchaseRatio로 넣는다.
+- 익명 거래처: `ANO:` + sha1(보고회사 corp_code + 원문명)[:12](CR-06, 불변). **주의**: 같은 회사가 해마다 "A사"라고 써도 실제 상대가 바뀔 수 있다. 같은 ID라고 같은 회사로 해석하지 말라는 문구를 클래스 정의에 넣었다. 실명 추정 금지(F-15 규칙)는 그대로.
+- 금액(`amountKrw` 등)은 거래 관계에서도 선택으로 쓸 수 있다(매출액이 공시된 경우).
+
+### 16.5 기업집단 — Q7 이중 경로와 해소 가정 (CQ-13)
+
+**클래스·속성**
+- `kg:BusinessGroup` 정의 확장: 공정위 지정 집단 + 사업보고서 "계열회사 현황"에만 나오는 비지정 집단. 지정 여부는 `kg:groupCategory`(CROSS_SHAREHOLDING_RESTRICTED 상호출자제한 / DISCLOSURE_SUBJECT 공시대상 / NOT_DESIGNATED / UNKNOWN).
+- `kg:controllingPersonName`: 동일인 이름. 동일인이 개인이면 `kg:Person` 엔터티를 만들지 않는다 — 공정위 자료에는 개인 식별자가 없고, 지분 관계(M1)의 PER: ID(보고회사 범위 이름)와 같은 사람인지 확정할 수 없다. 동일인이 법인이면 이름만 두고 해소는 하지 않는다(필요 시 M3). FIBO `DomesticUltimateParent`와는 relatedMatch(FIBO는 지배 법인, 우리는 공정위 규제 개념).
+- 동일인·지정 구분은 **집단 노드의 최신값**(엔터티 속성은 시점 무관, 0.5절과 같음). 연도별 지정 이력은 `GroupMembership` 스냅샷의 `basisDate`로 본다.
+- 집단 ID(CR-16): 공정위 집단코드가 있으면 `GRP:` + 코드, 없으면 `GRP:NAME-` + sha1(정규화 집단명)[:12]. 비지정 집단이 나중에 지정되면 두 ID가 생길 수 있어 F-08 별칭 보정으로 합친다.
+
+**출처 2종 (D-161 (3))**
+
+| 경로 | 근거 | method | 날짜 | 소속 회사 |
+|---|---|---|---|---|
+| (a) 공정위 OpenAPI | FTC_API, `apiEndpoint`(필수, SHACL) = `appnGroupSttusList`/`affiliationCompSttusList`, `docLocator` = 요청 파라미터(경고 수준 필수) | STRUCTURED_API | basisDate = disclosedAt = 지정년월 1일 | 상장·비상장 전부(공정위 목록) |
+| (b) 사업보고서 계열회사 현황 | DART_DOC + `sectionId`·`sourceTextSha1` | LLM | 사업보고서 기준일·접수일 | 보고회사가 적은 계열사 |
+
+- 두 경로는 **동시에 존재할 수 있다**(평행 출처). (a) 키가 있어도 (b)를 막지 않는다. CQ-13은 출처별 최신 스냅샷을 모두 내고 `sourceType`으로 구분한다. 어느 쪽을 실제로 수집할지는 D-161 (3) 전환 조건대로 pm이 정한다.
+- method는 STRUCTURED_API 또는 LLM만(SHACL). RULE(예: 지분율로 계열 추정)은 M2에서 만들지 않는다.
+
+**법인등록번호가 없을 때의 해소 가정** (05_m2_prep_report: 소속회사 응답의 법인등록번호 포함 여부 미확인, F-07 캔버스 첫 단계에서 확인)
+1. **있으면**: 법인등록번호 → 마스터(`kg:corpRegNo`) 정확 일치. 단, DART `corpCode.xml`에는 법인등록번호가 없어 비상장사 마스터의 corp_reg_no는 기업개황(company.json) 수집분에만 있다 → 비상장 계열사는 법인등록번호가 있어도 이름 해소로 떨어질 수 있다.
+2. **없으면**: 상장 계열사는 공정위 API의 법인등록번호 요청 필터(있는 경우)로 상장사별 확인 가능(상장사당 약 1회, 2,770회 수준 — 사용 여부는 F-07 캔버스에서 호출량과 함께 결정). 그 외는 F-08 이름 해소: EXACT·ALIAS는 마스터 + corpCode 이름표 범위, FUZZY는 상장 마스터만(D-76 조건과 같음).
+3. 모호(동명 2개 이상)하거나 실패하면 `UNR:` 엔터티(`isResolved false`)로 남긴다. CQ-13은 `memberResolved`로 표시한다. 미해소 계열사가 많으면 D-161 (3)의 (b) 전환 조건(해소율 낮음)에 해당 — 해소율 기준은 F-07 캔버스에서 pm이 정한다.
+4. 해소 결과(EXACT/ALIAS/FUZZY)는 소속 관계의 `confidence`에 반영한다(정형 API라도 FUZZY면 1 미만, CR-08과 같음).
+
+**경로 탐색과의 관계**: `MEMBER_OF_GROUP`은 경로·노출 질의(CQ-03~05, F-12)에 넣지 않기를 권고한다(매핑 5.4). 집단 노드는 계열사 수십 개와 이어진 허브라 넣으면 같은 집단 계열사가 모두 2홉 이웃이 된다. M3 경로 확장 때 확정.
+
+### 16.6 재무 사실 (CQ-16)
+
+- 속성: `kg:factId`(`fin:` + sha1(`entity_id|fiscal_year|account|fs_div`)[:16], CR-15 — CR-09 해소), `kg:reportingEntity`, `kg:fiscalYear`, `kg:account` → `kgc-acct:{CODE}`(`kg:AccountScheme`), `kg:valueKrw`(xsd:integer, 원), `kg:fsDiv`(CFS/OFS), `kg:disclosedAt`, `kg:hasEvidence`.
+- 계정 6개: REVENUE, OPERATING_INCOME, NET_INCOME, TOTAL_ASSETS, TOTAL_LIABILITIES, TOTAL_EQUITY. TOTAL_EQUITY는 **연결이면 비지배지분 포함 자본총계**(DART 주요계정 "자본총계")임을 scopeNote에 적었다. CQ-17 분모도 이 값이다.
+- **당기 값만 저장**: DART 주요계정 응답에는 전기·전전기 값도 있지만, 같은 (회사, 연도, 계정, 구분)에 공시가 여러 개 생기면 ID가 충돌한다. 3개년 추이(CQ-16)는 각 연도 보고서의 당기 값으로 만든다. 그 결과 FY2024 값은 FY2024 보고서 공시일부터 보인다(FY2025 보고서의 전기 값으로 당겨 보이지 않음 — 누수 없음).
+- **시점**: `disclosedAt`만 쓰고 `basisDate`·`validTo`는 두지 않는다(SHACL maxCount 0). 정정 공시로 값이 바뀌면 같은 factId를 덮어쓴다 — 정정 전 값의 point-in-time 재현은 하지 않는다(M2 CQ에 필요 없음, M3 백테스트 한계로 기록).
+- CFS 우선: CQ-16은 같은 (연도, 계정)에 CFS가 있으면 CFS, 없으면 OFS를 낸다(F-04 설명과 같음). 둘 다 저장해도 된다(factId가 다름).
+- Neo4j `value_krw`는 기존 F-09 그대로 FLOAT, RDF는 integer(내보내기 때 변환). 적재 MERGE 키는 `fact_id` 하나로 바꾼다(매핑 4.2 — 기존 4속성 MERGE는 인덱스가 없어 건수 제곱으로 느려진다).
+
+### 16.7 CQ-17 노출 비율
+
+`ratio = (출자 장부가액 + 보증 금액) / 자기자본`, 모두 as_of에 보이는 값.
+
+| 항 | 정의 | 이유 |
+|---|---|---|
+| 출자 장부가액 | X → Z `HOLDS_SHARES` 중 타법인출자현황 행(`holderRole` 없음)의 주식종류별 최신 스냅샷 `bookValueKrw` 합계 | 최대주주현황 행에는 장부가액이 없다. 주식종류별로 따로 있는 행은 합친다 |
+| 보증 금액 | X → Z `GUARANTEES` 중 **X 자신이 공시한(filer = X) 최신 보고서** 행의 `amountKrw` 합계 | Z가 공시한 같은 보증을 더하면 이중 계산. 같은 보고서에 여러 건(채권자별)이면 모두 더한다 |
+| 외화 보증 | 합계에서 빼고 `foreignGuaranteeCount`로 건수만 | 환산 안 함(16.3) |
+| 신용보강 | 넣지 않는다 | 조건부 의무, 금액 의미가 다름(16.3). 필요하면 별도 컬럼으로 M3에서 |
+| 자기자본 | as_of에 보이는 가장 최근 사업연도 TOTAL_EQUITY(CFS 우선) + 그 연도 | 분모 연도를 함께 내야 해석 가능 |
+| ratio | 자기자본이 없거나 0 이하면 null | 자본잠식 회사의 비율은 의미가 없다 |
+
+- `amountBasis`가 LIMIT과 BALANCE로 섞여 있어도 그대로 더한다(한 보고서 안에서 F-16이 행마다 하나만 고르므로 이중 계산은 아님). 한도 기준 합계는 실제 노출보다 클 수 있다 — 사용자 확인 항목(보고서 6장).
+
+### 16.8 스냅샷 선택과 valid_to (M2)
+
+**M2 보고서 단위 스냅샷**(CQ-10~14, 매핑 5.5)
+- 그룹 키 = (rel_type, src, dst, 출처 키), 출처 키 = 주 근거의 `filer`, 없으면 `sourceType`.
+- 그룹에서 보이는 관계 중 (basisDate, disclosedAt)이 가장 늦은 것 **전부**.
+- 이유: M1 규칙(그룹당 1건)을 쓰면 같은 보고서에 같은 쌍의 행이 여러 개(채권자·한도가 다른 보증)일 때 하나만 남는다. M1은 (주식종류, 출처 구분)으로 행을 갈랐지만 보증·거래는 행을 가를 자연 키가 없다(채권자명은 원문 표기라 해마다 흔들림).
+- 같은 출처의 더 새 보고서가 있으면 옛 보고서 행은 valid_to가 열려 있어도 숨는다 — 아래 보수적 valid_to 규칙의 보완.
+- HOLDS_SHARES(CQ-01·02·08)는 M1 규칙 그대로(바뀌지 않음).
+
+**valid_to**(매핑 6.2)
+- DART_DOC(LLM): 범위 키 (filer, DART_DOC, rel_type), 순서·하한은 M1 6장과 같다. **다음 보고서 = 같은 범위 키로 추출된 관계가 1건 이상인 보고서**. 추출 0건 보고서로는 닫지 않는다(실제 소멸과 추출 실패를 구분할 수 없음). 대안 "섹션을 읽은 보고서면 0건이어도 닫음"은 F-14가 섹션 탐지 결과를 기록하게 되면 다시 검토(정확도는 오르지만 추출 누락이 곧 관계 소멸로 보임).
+- FTC: 범위 키 (FTC_API, endpoint, rel_type), 다음 지정년월이 **완전 수집**(매니페스트 실패 0건)일 때만 그 1일로 닫는다.
+- 예시: FY2022 보증(2023-03-27 공시)은 FY2025 보고서 접수일 2026-03-25에 닫힘, 2025-05 지정 소속은 2026-05-01에 닫힘(`examples_m2.ttl`).
+
+### 16.9 C-6 매니페스트 — 스키마 매핑 불필요
+
+판단: **매핑하지 않는다.** 이유 (1) 매니페스트가 답하는 질문("이 회사·연도·API를 수집했나, 결과가 무엇이었나")은 CQ에 없다. (2) 6장 valid_to 결과를 바꾸지 않는다 — 원인 분류에만 쓴다(D-153 (b), T-51 R5). (3) 그래프에 넣으면 회사 × 연도 × API 수만 개 노드가 생기지만 질의하는 기능이 없다. 스키마 쪽에서 필요한 최소 조건(상태, 관계 생성 행 수, 접수번호, F-07 지정년월 실패 여부)은 매핑 6.3에 적었고, 확정된 T-51 결과(02_features v0.2.8 F-03 "M2 확장", 상태 5종 OK·EMPTY·NOT_TARGET·SKIPPED·FAILED, D-167·D-169)가 DART 쪽 조건을 모두 충족한다. F-07(공정위) 매니페스트는 F-07 캔버스에서 같은 형식으로 요청한다. 매니페스트로 원인을 분류한 뒤 valid_to 규칙을 바꾸기로 하면 그때 architect가 6장을 개정한다.
+
+### 16.10 FIBO 재검토 (master_2026Q3)
+
+모듈을 GitHub 태그 `master_2026Q3`에서 내려받아 rdflib로 파싱해 IRI를 확인했다(M1과 같은 버전).
+
+| 대상 | FIBO 용어 (확인) | 결정 | 이유 |
+|---|---|---|---|
+| 채무보증 | `fibo-fbc-dae-gty:Guaranty` ⊑ `Commitment`, `hasGuarantor`, `isGuarantorOf`, `hasGuaranteedAmount` | `closeMatch` 유지(하위 클래스 안 함), `guaranteedParty` relatedMatch `isGuarantorOf` | FIBO Guaranty는 약정 자체, 우리 클래스는 "어느 공시가 어느 기준일에 주장한 보증" 스냅샷. 하위 클래스로 두면 같은 약정의 연도별 스냅샷이 서로 다른 약정이 된다 |
+| 신용보강(채무인수·자금보충·책임준공) | 대응 개념 없음 | 신규 유지 | 한국 PF 관행 |
+| 공급 관계 | `fibo-fnd-pas-pas:Supplier`, `Customer`, `Seller`, `Buyer`, `sellsTo`, `buysFrom`, `Sale` | `kg:SupplyRelation` relatedMatch `Sale`, `supplier`/`customer` relatedMatch `sellsTo`·`Supplier`/`Customer` | FIBO는 역할·거래 1건은 있지만 "연간 공급 관계 + 매출 비중" n-ary 클래스가 없다. 11장 미확인 항목 해소 |
+| 금액·통화 | `fibo-fnd-acc-cur:MonetaryAmount`, `hasAmount`, `hasCurrency` | relatedMatch | FIBO는 금액을 객체로, 우리는 관계 속성 리터럴(Neo4j 1:1). F-10이 필요하면 내보내기 때 객체를 만들 수 있다(스키마 변경 없이) |
+| 동일인 | `fibo-be-oac-cctl:DomesticUltimateParent` | `controllingPersonName` relatedMatch | 공정위 동일인은 개인일 수 있고 규제 개념 |
+| 계약 | `fibo-fnd-agr-ctr` (`Contract` 등) | 접두어만 선언, 정렬 없음 | 보증 계약 문서를 모델링하지 않음 |
+| 재무 계정 | AccountingEquity 계정 클래스는 2026Q3에서 deprecated | 정렬 없음 | 안정된 FIBO 계정 어휘가 없다. 우리 6계정 SKOS로 충분 |
+| 추출 활동 | 해당 없음 | PROV-O `prov:Activity` 재사용 | 출처 모델은 PROV-O가 표준(3.2) |
+
+### 16.11 하위 호환과 이행
+
+| M1 요소 | 변경 | 영향 |
+|---|---|---|
+| `kg:ShareholdingRelation`(HOLDS_SHARES)·속성·SHACL | 없음 | 없음 |
+| `kg:Evidence` | 선택 속성 `sectionId`·`sourceTextSha1` 추가, FTC_API 근거에 `apiEndpoint` 필수(M1 데이터에 FTC 근거 없음) | M1 데이터 위반 0 |
+| `kg:Entity`·ID 공식 | 없음(집단 ID 규칙만 추가) | 없음 |
+| SHACL 경고 배치 | SPARQL 경고 제약을 경고 전용 도형으로 이동(M1 "정형 API 관계에 API 근거 없음" 포함). pyshacl은 SPARQL 제약 노드의 `sh:severity`를 무시하고 도형 심각도를 쓴다 — M1 경고는 예시·실데이터 검증에서 발생한 적이 없어 드러나지 않았던 결함 | 판정 내용 동일, 심각도만 의도대로(F-10) |
+| CQ-01~09 `.rq`·`.cypher`·expected | 없음. 예시 합본에서도 26 케이스 그대로 통과 | 없음 |
+| Neo4j DDL | 제약 2개 추가(`extraction_id_unique`, `financial_fact_id_unique`) → 제약 9·인덱스 16 | **DDL 기대 개수 테스트 갱신 필요**(integrator) |
+| `:FinancialFact` 적재 키 | 4속성 → `fact_id` | F-09 수정(F-04 착수 전) |
+| `tests/fixtures/mini_graph` M2 행 | `enhancement_type` 한글("책임준공") → 영문 코드, LLM 관계 `extraction_id`, DOC 근거 `section_id`·`source_text_sha1` 필요 | F-00 픽스처 M2 확장 때(F-10 SHACL 통과 조건) |
+| 예시 FTC 근거 `apiEndpoint` "affiliateList" | 실제 엔드포인트 이름과 다름 → 경고만(sh:in 아님) | 픽스처 갱신 때 `affiliationCompSttusList`로 |
+
+`examples.ttl`은 고치지 않았다(`tests/common/test_fixtures.py`가 픽스처와 ID 집합·validTo 개수를 1:1 대조). M2 추가분은 `examples_m2.ttl`에 두고 같은 IRI에 트리플을 덧붙였다.
+
+### 16.12 `docs/02_features.md` 변경 요청 (CR-12 ~ CR-19, planner/F-00)
+
+| ID | 대상 | 요청 | 영향 기능 |
+|---|---|---|---|
+| CR-12 | 0.4 `Relation.props` (GUARANTEES·CREDIT_ENHANCEMENT), F-15·F-16 | `amount_orig`(원래 통화, 단위 적용 후), `currency`, `amount_krw`(KRW일 때만, 환산 없음), `amount_basis`(LIMIT/BALANCE/UNSPECIFIED), `creditor_name`, `start_date`, `end_date`. `enhancement_type`은 CREDIT_ENHANCEMENT 필수, 영문 코드 DEBT_ASSUMPTION/FUNDING_SUPPLEMENT/COMPLETION_GUARANTEE/OTHER — F-15 출력의 한글 "채무보증"은 GUARANTEES로, 나머지는 코드로 F-16이 매핑 | F-00, F-15, F-16, F-09, F-10, F-11, F-24 |
+| CR-13 | 0.4 SUPPLIES_TO props, F-16 | `sales_ratio`(공급사 공시) / `purchase_ratio`(매출처 공시) 분리, `product`. F-15 `ratio_pct` → filer 위치로 결정 | F-00, F-16, F-11 |
+| CR-14 | 0.4 `Relation`·`Evidence`, F-15·F-16 | 관계 `extraction_id`(LLM 필수, `ext:`+sha1(model\|prompt_version\|pipeline_version)[:16]), 추출 활동 레코드(model_id, prompt_version, pipeline_version) 출력, Evidence `section_id`·`source_text_sha1`(LLM 근거 필수), snippet 500자 초과 시 말줄임표 없이 자름. F-16 중복 합치기: 한 문서 안 (rel_type, src, dst, basis_date, amount_orig, currency, creditor_name, start_date, end_date) 같으면 관계 1개 + 근거 여러 개, 주 근거 = evidence_id 사전순 첫 건 | F-00, F-14, F-15, F-16, F-09, F-10, F-29 |
+| CR-15 | 0.4 `FinancialFact`, F-04 | `fact_id = "fin:" + sha1(entity_id\|fiscal_year\|account\|fs_div)[:16]`(CR-09 해소), 당기 값만, `disclosed_at` 필수 | F-00, F-04, F-09 |
+| CR-16 | 0.4 GROUP 엔터티, F-07 | 집단 ID `GRP:`+공정위 코드 / `GRP:NAME-`+sha1(정규화 집단명)[:12](F-00 `ids`에 함수 추가), 집단 속성 `controlling_person_name`, `group_category` | F-00, F-07, F-16 |
+| CR-17 | 0.5 스냅샷·valid_to, F-09·F-11 | M2 유형은 보고서 단위 스냅샷(매핑 5.5), M2 valid_to(매핑 6.2) | F-09, F-11, F-12, F-28 |
+| CR-18 | F-07, F-03 | FTC 근거 `api_endpoint` 필수, `doc_locator` = 요청 파라미터, `basis_date = disclosed_at` = 지정년월 1일. 매니페스트에 지정년월 × 엔드포인트 실패 여부(매핑 6.3) | F-07, F-09 |
+| CR-19 | F-15 출력 `rel_type` | LLM은 HOLDS_SHARES를 만들지 않는다(정형 API가 있음, F-16 (6)로 근거만 추가 가능). MEMBER_OF_GROUP은 Q7 (b) 경로를 쓸 때만 | F-15, F-16, F-29 |
+
+### 16.13 Neo4j 매핑 요약
+
+`ontology/neo4j_mapping.md` v0.2.0: 1.2 집단 속성, 2.4 M2 관계 속성 표, 3장 근거 새 속성·`:ExtractionActivity`·`:FinancialFact` 속성, 4장 DDL(제약 9·인덱스 16)·M2 적재 패턴, 5.4 `MEMBER_OF_GROUP` 경로 제외 권고, 5.5 보고서 단위 스냅샷, 6.2 M2 valid_to, 6.3 매니페스트와 스키마의 관계, 7장 IRI(`/id/extraction/`, `/id/financial-fact/`, `/code/account/`).
+
+### 16.14 검증 결과 (v0.2.0)
+
+`ontology/tools/validate.py`(예시 = `examples.ttl` + `examples_m2.ttl`): 검사 **101/101 통과, 실패 0** (2026-12-06, `.venv/Scripts/python ontology/tools/validate.py`, 종료 코드 0, 약 20분). 파싱 4파일(kgraph 884·shapes 713·examples 622·examples_m2 454 트리플), 어휘 폐쇄성 4, SHACL 양성 위반 0·경고 1(examples.ttl 공정위 근거 docLocator 없음 — 의도된 경고), 음성 테스트 35건(M1 14 + M2 21) 전부 검출, 경고만 내는지 6건(M1 2 + M2 4), **CQ SPARQL 51/51**(M1 26 + M2 25), 회귀 3건(CQ-01 출처 구분 키, CQ-10 보고서 단위 스냅샷 2건).
+
+- CQ SPARQL: M1 26 케이스 + M2 25 케이스(CQ-10 4, CQ-11 3, CQ-12 3, CQ-13 4, CQ-14 2, CQ-15 4, CQ-16 2, CQ-17 3).
+- SHACL 음성 테스트: M1 14건 + M2 21건(LLM 출처 누락·오용, 근거 섹션·해시, 통화·금액 짝·KRW 일치, 기간 순서, 금액 기준 목록, 자기 보증, 신용보강 유형 누락·경계 위반, 비율 범위, 소속 method, FTC 엔드포인트, 추출 ID 형식·모델 누락, 재무 구분·basisDate·계정·ID 형식).
+- 회귀: CQ-01 출처 구분 키(M1), CQ-10 보고서 단위 스냅샷(열린 옛 보고서 행이 같은 출처 새 보고서에 가려짐, 과거 as_of에서는 옛 행이 최신).
+- Cypher CQ-10~17: **미실행**(Neo4j 사용 금지). M2 픽스처 확장 후 F-11/F-28 담당이 실행해 대조한다.
 
 ## 부록 A. stock_knd → share_class 확정 표 (D-66)
 

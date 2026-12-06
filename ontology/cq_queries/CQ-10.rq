@@ -1,0 +1,40 @@
+PREFIX kg:   <https://w3id.org/kgraph/ontology/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+# CQ-10: X가 채무보증을 제공한 피보증인, 보증 금액, 통화, 기간, 채권자는?
+# 파라미터(사전 바인딩): ?x = X(보증인) 엔터티 IRI, ?asOf = xsd:date
+# 규칙 (docs/04_ontology_spec.md 16.8)
+#  - 가시성(0.5절): disclosedAt <= asOf 이고 (validTo 없음 또는 validTo > asOf)
+#  - M2 스냅샷(보고서 단위): (보증인, 피보증인, 출처 키) 그룹에서 (basisDate, disclosedAt)이 가장 늦은 관계 **전부**.
+#    출처 키 = 근거의 제출인(filer), 제출인이 없으면 출처 유형. 같은 보고서의 여러 보증(채권자·대출별)은 모두 남는다.
+#  - 금액은 원통화(amountOriginal·currency)와 원화(amountKrw, KRW일 때만)를 함께 낸다. 외화는 환산하지 않는다.
+SELECT DISTINCT ?guaranteedId ?guaranteedName ?isAnonymous ?amountOriginal ?currency ?amountKrw ?amountBasis
+       ?creditorName ?startDate ?endDate ?basisDate ?method ?confidence ?filerId ?relationId
+WHERE {
+    ?r a kg:GuaranteeRelation ; kg:guarantor ?x ; kg:guaranteedParty ?z ;
+       kg:relationId ?relationId ; kg:basisDate ?basisDate ; kg:disclosedAt ?d ;
+       kg:method/skos:notation ?method ; kg:confidence ?confidence ; kg:hasEvidence ?ev .
+    FILTER(?d <= ?asOf)
+    FILTER NOT EXISTS { ?r kg:validTo ?vt . FILTER(?vt <= ?asOf) }
+    ?ev kg:sourceType ?st . OPTIONAL { ?ev kg:filer ?f }
+    BIND(COALESCE(?f, ?st) AS ?srcKey)
+    FILTER NOT EXISTS {
+        ?r2 a kg:GuaranteeRelation ; kg:guarantor ?x ; kg:guaranteedParty ?z ;
+            kg:basisDate ?b2 ; kg:disclosedAt ?d2 ; kg:hasEvidence ?ev2 .
+        FILTER(?d2 <= ?asOf)
+        FILTER NOT EXISTS { ?r2 kg:validTo ?vt2 . FILTER(?vt2 <= ?asOf) }
+        ?ev2 kg:sourceType ?st2 . OPTIONAL { ?ev2 kg:filer ?f2 }
+        FILTER(COALESCE(?f2, ?st2) = ?srcKey)
+        FILTER(?b2 > ?basisDate || (?b2 = ?basisDate && ?d2 > ?d))
+    }
+    ?z kg:entityId ?guaranteedId ; kg:nameKo ?guaranteedName .
+    BIND(EXISTS { ?z a kg:AnonymousCounterparty } AS ?isAnonymous)
+    OPTIONAL { ?f kg:entityId ?filerId }
+    OPTIONAL { ?r kg:amountOriginal ?amountOriginal }
+    OPTIONAL { ?r kg:currency ?currency }
+    OPTIONAL { ?r kg:amountKrw ?amountKrw }
+    OPTIONAL { ?r kg:amountBasis ?amountBasis }
+    OPTIONAL { ?r kg:creditorName ?creditorName }
+    OPTIONAL { ?r kg:startDate ?startDate }
+    OPTIONAL { ?r kg:endDate ?endDate }
+}
+ORDER BY ?guaranteedId ?relationId

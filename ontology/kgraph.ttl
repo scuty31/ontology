@@ -1,5 +1,5 @@
 # =====================================================================
-# kgraph ontology (TBox) v0.1.3
+# kgraph ontology (TBox) v0.2.0 (M2: CQ-10~17 — 보증·신용보강·거래·기업집단·재무·추출 출처, 2026-12-06)
 # 한국 기업 관계 그래프 온톨로지 - 스키마 원본 (single source of truth)
 # 소유자: ontology-architect. 프로그래머는 직접 수정하지 않는다(변경 요청은 docs/04_ontology_spec.md 참조).
 #
@@ -9,7 +9,9 @@
 #  - FIBO(master_2026Q3)와 OMG Commons에는 rdfs:subClassOf / rdfs:subPropertyOf(의미가 일치할 때만) 또는
 #    skos:closeMatch / skos:relatedMatch(유사하지만 동일하지 않을 때, 추론 효과 없음)로 정렬한다.
 #  - FIBO는 owl:imports 하지 않는다(참조만). 정렬 검증이 필요하면 FIBO 2026Q3 모듈을 함께 로드한다.
-#  - "M2"/"M3" 표시 요소는 확장 지점 골격이다. 속성은 해당 마일스톤에서 정의한다.
+#  - "M3"/"M4" 표시 요소는 확장 지점 골격이다. 속성은 해당 마일스톤에서 정의한다.
+#  - v0.2.0: M2 요소(kg:milestone "M2")의 속성을 정의했다. M1 요소(HOLDS_SHARES·Evidence·Entity)의 기존 정의는 바꾸지 않았다
+#    (추가된 Evidence 속성 kg:sectionId·kg:sourceTextSha1은 선택 속성). 설명 docs/04_ontology_spec.md 16장.
 # =====================================================================
 
 @prefix kg:       <https://w3id.org/kgraph/ontology/> .
@@ -17,6 +19,7 @@
 @prefix kgc-mth:  <https://w3id.org/kgraph/code/method/> .
 @prefix kgc-src:  <https://w3id.org/kgraph/code/source-type/> .
 @prefix kgc-ksic: <https://w3id.org/kgraph/code/ksic/> .
+@prefix kgc-acct: <https://w3id.org/kgraph/code/account/> .
 
 @prefix owl:      <http://www.w3.org/2002/07/owl#> .
 @prefix rdf:      <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
@@ -42,19 +45,22 @@
 @prefix fibo-fnd-dt-oc:   <https://spec.edmcouncil.org/fibo/ontology/FND/DatesAndTimes/Occurrences/> .
 @prefix fibo-fbc-dae-gty: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Guaranty/> .
 @prefix fibo-fbc-dae-cre: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/CreditEvents/> .
+@prefix fibo-fnd-pas-pas: <https://spec.edmcouncil.org/fibo/ontology/FND/ProductsAndServices/ProductsAndServices/> .
+@prefix fibo-fnd-acc-cur: <https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/> .
+@prefix fibo-fnd-agr-ctr: <https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Contracts/> .
 
 # ---------------------------------------------------------------------
 # Ontology header
 # ---------------------------------------------------------------------
 <https://w3id.org/kgraph/ontology/>
     a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/kgraph/ontology/0.1.3/> ;
-    owl:versionInfo "0.1.3" ;
-    owl:priorVersion <https://w3id.org/kgraph/ontology/0.1.2/> ;
+    owl:versionIRI <https://w3id.org/kgraph/ontology/0.2.0/> ;
+    owl:versionInfo "0.2.0" ;
+    owl:priorVersion <https://w3id.org/kgraph/ontology/0.1.3/> ;
     dcterms:title "kgraph - Korean corporate relationship ontology"@en , "kgraph - 한국 기업 관계 온톨로지"@ko ;
     dcterms:description "DART 공시 기반 기업 간 지분·계열·보증·거래 관계와 근거(provenance)를 표현하는 온톨로지. FIBO master_2026Q3에 정렬."@ko ;
     dcterms:created "2026-12-01"^^xsd:date ;
-    dcterms:modified "2026-12-03"^^xsd:date ;
+    dcterms:modified "2026-12-06"^^xsd:date ;
     rdfs:comment "FIBO alignment target: EDM Council FIBO release master_2026Q3 (published 2026-10-20). FIBO is referenced, not imported."@en ;
     rdfs:seeAlso <https://github.com/edmcouncil/fibo/releases/tag/master_2026Q3> .
 
@@ -100,7 +106,8 @@ kg:Person a owl:Class ;
 kg:BusinessGroup a owl:Class ;
     rdfs:subClassOf kg:Entity , fibo-fnd-org-fm:Group ;
     rdfs:label "business group"@en , "기업집단"@ko ;
-    skos:definition "공정거래위원회가 지정한 대규모기업집단(공시대상기업집단·상호출자제한기업집단)."@ko ;
+    skos:definition "공정거래법상 기업집단(동일인이 사실상 사업내용을 지배하는 회사의 집단). 공정위 지정 대규모기업집단(공시대상·상호출자제한)이 기본이고, 사업보고서 '계열회사 등에 관한 사항'에만 나오는 비지정 기업집단도 포함한다(v0.2.0, PRD Q7 (b) 경로). 지정 여부는 kg:groupCategory."@ko ;
+    rdfs:comment "ID: 공정위 기업집단코드가 있으면 'GRP:'+코드, 없으면(사업보고서 추출만) 'GRP:NAME-'+sha1(정규화 집단명)[:12] (docs/04_ontology_spec.md 16.5). 엔터티 속성은 0.5절처럼 시점 무관 최신값."@ko ;
     kg:logicalCode "GROUP" ;
     kg:milestone "M2" .
 
@@ -108,6 +115,7 @@ kg:AnonymousCounterparty a owl:Class ;
     rdfs:subClassOf kg:Entity , cmns-pts:Party ;
     rdfs:label "anonymous counterparty"@en , "익명 거래처"@ko ;
     skos:definition "공시에서 'A사' 등 익명으로만 표기된 거래 상대방. 보고 회사별로 고유하며 실명 추정하지 않는다(D-14)."@ko ;
+    rdfs:comment "v0.2.0: ID는 (보고 회사, 원문 표기)로 정해지므로 같은 보고 회사의 다른 연도 'A사'는 같은 노드가 된다(실제로는 다른 회사일 수 있음). 시점 질의는 관계 스냅샷으로 구분되므로 결과는 틀리지 않으나, 연도 간 '같은 거래처'로 해석하면 안 된다(16.4)."@ko ;
     kg:logicalCode "ANONYMOUS" ;
     kg:milestone "M2" .
 
@@ -177,6 +185,23 @@ kg:industry a owl:ObjectProperty ;
     skos:definition "DART 기업개황 induty_code에 해당하는 KSIC 개념. 개념은 skos:broader로 KSIC 중분류(2자리) 개념에 연결된다."@ko ;
     kg:milestone "M1" .
 
+
+# ---- 기업집단 속성 (v0.2.0, M2, CQ-13) -----------------------------------
+# 0.5절 원칙대로 엔터티 속성은 시점 무관 최신값이다(동일인·지정 구분의 연도별 이력은 저장하지 않는다, 16.5).
+
+kg:controllingPersonName a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:BusinessGroup ; rdfs:range xsd:string ;
+    rdfs:label "controlling person name"@en , "동일인명"@ko ;
+    skos:definition "공정거래법상 동일인(기업집단을 사실상 지배하는 자연인 또는 법인)의 공시상 이름. 최신 지정 기준. 개인 엔터티로 잇지 않는다(PRD 5.2-7, PER: ID는 제출회사 범위라 연결 근거가 없음)."@ko ;
+    skos:relatedMatch fibo-be-oac-cctl:DomesticUltimateParent ;
+    kg:milestone "M2" .
+
+kg:groupCategory a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:BusinessGroup ; rdfs:range xsd:string ;
+    rdfs:label "group category"@en , "기업집단 지정 구분"@ko ;
+    skos:definition "CROSS_SHAREHOLDING_RESTRICTED(상호출자제한기업집단) / DISCLOSURE_SUBJECT(공시대상기업집단, 상호출자제한 아님) / NOT_DESIGNATED(비지정, 사업보고서에만 나옴) / UNKNOWN. 최신 지정 기준."@ko ;
+    kg:milestone "M2" .
+
 # =====================================================================
 # 2. 근거(Provenance)
 # =====================================================================
@@ -186,7 +211,7 @@ kg:Evidence a owl:Class ;
     rdfs:label "evidence"@en , "근거"@ko ;
     skos:definition "관계·이벤트·재무 사실의 출처 1건: 공시(접수번호)의 특정 API 응답 또는 문서 위치와 원문 발췌."@ko ;
     skos:relatedMatch fibo-fnd-arr-rep:Report , cmns-doc:Document ;
-    rdfs:comment "근거는 보고서 자체가 아니라 보고서 안의 위치를 가리키는 포인터다. 보고서(공시 문서) 자체를 노드로 두는 kg:Filing은 M4(CQ-23)에서 도입 예정."@ko ;
+    rdfs:comment "근거는 보고서 자체가 아니라 보고서 안의 위치를 가리키는 포인터다. 보고서(공시 문서) 자체를 노드로 두는 kg:Filing은 M4(CQ-23)에서 도입 예정. v0.2.0: DART_DOC(LLM 추출) 근거는 kg:sectionId·kg:sourceTextSha1로 발췌 검증 대상 텍스트를 고정한다(SC-09, 16.2)."@ko ;
     kg:milestone "M1" .
 
 kg:hasEvidence a owl:ObjectProperty ;
@@ -257,6 +282,19 @@ kg:filer a owl:ObjectProperty ;
     skos:definition "근거 공시를 제출한 회사. 관계 유효기간 종료(validTo) 계산의 범위 키로 쓴다. [0.4절 추가 요청: Evidence.filer_id]"@ko ;
     kg:milestone "M1" .
 
+
+kg:sectionId a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Evidence ; rdfs:range xsd:string ;
+    rdfs:label "section id"@en , "섹션 ID"@ko ;
+    skos:definition "(v0.2.0) 원문 근거(DART_DOC)의 섹션 식별자 = F-05 ParsedDoc Section.section_id(예: 'XI.3'). kg:docLocator는 표시용 문자열이고, 기계 대조는 이 값으로 한다."@ko ;
+    kg:milestone "M2" .
+
+kg:sourceTextSha1 a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Evidence ; rdfs:range xsd:string ;
+    rdfs:label "source text SHA-1"@en , "발췌 검증 텍스트 해시"@ko ;
+    skos:definition "(v0.2.0) LLM에 입력한 청크 텍스트(F-14 Chunk.text, UTF-8) 전체의 SHA-1 16진 40자. SC-09 검사기는 이 해시와 같은 텍스트를 다시 만들어(또는 청크 캐시에서 찾아) 공백 정규화한 kg:snippet이 그 부분 문자열인지 확인한다(16.2). evidence_id 해시 입력에는 넣지 않는다."@ko ;
+    kg:milestone "M2" .
+
 # =====================================================================
 # 3. 관계(Reified relation)
 # =====================================================================
@@ -307,7 +345,7 @@ kg:method a owl:ObjectProperty , owl:FunctionalProperty ;
     rdfs:domain kg:Relation ; rdfs:range skos:Concept ;
     rdfs:label "method"@en , "획득 방식"@ko ;
     skos:definition "kg:MethodScheme 개념(STRUCTURED_API/LLM/RULE)."@ko ;
-    rdfs:comment "M2(CQ-15)에서 prov:wasGeneratedBy kg:ExtractionActivity(모델명·프롬프트 버전)를 추가할 확장 지점."@ko ;
+    rdfs:comment "v0.2.0: method=LLM 관계는 kg:extractedBy로 kg:ExtractionActivity(모델·프롬프트·파이프라인 버전)를 정확히 1개 가리킨다(CQ-15, shapes.ttl)."@ko ;
     kg:milestone "M1" .
 
 kg:confidence a owl:DatatypeProperty , owl:FunctionalProperty ;
@@ -392,7 +430,8 @@ kg:holderRelationRaw a owl:DatatypeProperty , owl:FunctionalProperty ;
 kg:GroupMembership a owl:Class ;
     rdfs:subClassOf kg:Relation , cmns-org:Membership ;
     rdfs:label "business group membership"@en , "기업집단 소속"@ko ;
-    skos:definition "groupMember 법인이 기업집단 group에 소속된다는 주장."@ko ;
+    skos:definition "groupMember 법인이 기업집단 group에 소속된다는 주장. 출처는 공정위 기업집단포털 API(method=STRUCTURED_API, 근거 FTC_API) 또는 사업보고서 '계열회사 등에 관한 사항' 추출(method=LLM, 근거 DART_DOC). 두 출처는 숨기지 않고 평행 스냅샷으로 둔다(16.5)."@ko ;
+    rdfs:comment "공정위 출처의 basisDate·disclosedAt = 지정년월 1일(예: 202605 → 2026-05-01). 연중 편입·제외는 반영하지 않는다(다음 지정까지 열림)."@ko ;
     kg:logicalCode "MEMBER_OF_GROUP" ;
     kg:milestone "M2" .
 
@@ -413,7 +452,7 @@ kg:GuaranteeRelation a owl:Class ;
     rdfs:label "debt guarantee relation"@en , "채무보증 관계"@ko ;
     skos:definition "guarantor가 guaranteedParty(피보증인)의 채무를 보증한다는 주장."@ko ;
     skos:closeMatch fibo-fbc-dae-gty:Guaranty ;
-    rdfs:comment "fibo Guaranty는 약정(Commitment) 자체다. 이 클래스는 공시 스냅샷 기록이므로 M2에서 하위 클래스 여부를 재검토한다."@ko ;
+    rdfs:comment "v0.2.0 결정: fibo Guaranty(⊑ Commitment, 약정 자체)의 하위 클래스로 두지 않고 closeMatch 유지. 이 클래스는 '어느 공시가 어느 기준일에 보고한 보증 1건'의 기록이고, 같은 약정이 연도·보고 회사별로 여러 인스턴스가 된다. 금액은 FIBO MonetaryAmount 객체 대신 리터럴(kg:amountOriginal·kg:currency·kg:amountKrw)로 단순화했다(16.3). 경계: 채무보증 약정은 이 클래스, 채무인수·자금보충·책임준공 등 보증이 아닌 신용보강은 kg:CreditEnhancementRelation."@ko ;
     kg:logicalCode "GUARANTEES" ;
     kg:milestone "M2" .
 
@@ -428,13 +467,16 @@ kg:guaranteedParty a owl:ObjectProperty , owl:FunctionalProperty ;
     rdfs:subPropertyOf kg:hasTarget ;
     rdfs:domain kg:GuaranteeRelation ; rdfs:range kg:Entity ;
     rdfs:label "guaranteed party"@en , "피보증인"@ko ;
+    skos:definition "보증 대상 채무의 채무자(주채무자)."@ko ;
+    skos:relatedMatch fibo-fbc-dae-gty:isGuarantorOf ;
     kg:milestone "M2" .
 
 kg:CreditEnhancementRelation a owl:Class ;
     rdfs:subClassOf kg:Relation ;
     rdfs:label "credit enhancement relation"@en , "PF 신용보강 관계"@ko ;
-    skos:definition "provider가 beneficiary(PF 시행사·SPC 등)에 채무인수·자금보충·책임준공 등 신용보강을 제공한다는 주장."@ko ;
+    skos:definition "provider가 beneficiary(PF 시행사·SPC 등)에 채무인수·자금보충·책임준공 등 신용보강을 제공한다는 주장. 유형은 kg:enhancementType."@ko ;
     skos:relatedMatch fibo-fbc-dae-gty:Guaranty ;
+    rdfs:comment "FIBO 2026Q3 Guaranty 모듈에 채무인수·자금보충·책임준공 대응 개념이 없다(CollateralizedGuaranty·JointGuaranty·LetterOfCreditGuaranty 등만 있음, 2026-12-06 확인). 채무보증이면 이 클래스가 아니라 kg:GuaranteeRelation."@ko ;
     kg:logicalCode "CREDIT_ENHANCEMENT" ;
     kg:milestone "M2" .
 
@@ -453,7 +495,9 @@ kg:enhancementBeneficiary a owl:ObjectProperty , owl:FunctionalProperty ;
 kg:SupplyRelation a owl:Class ;
     rdfs:subClassOf kg:Relation ;
     rdfs:label "supply relation"@en , "공급(매출처) 관계"@ko ;
-    skos:definition "supplier가 customer에 재화·용역을 공급한다는 주장(customer는 supplier의 매출처)."@ko ;
+    skos:definition "supplier가 customer에 재화·용역을 공급한다는 주장(customer는 supplier의 매출처). 공급사 공시(주요 매출처)와 매출처 공시(주요 매입처) 모두 이 클래스이고, 비중의 분모가 다르므로 kg:salesRatio / kg:purchaseRatio로 구분한다."@ko ;
+    skos:relatedMatch fibo-fnd-pas-pas:sellsTo , fibo-fnd-pas-pas:Sale ;
+    rdfs:comment "FIBO 2026Q3 FND/ProductsAndServices에는 Supplier·Customer·Seller·Buyer(PartyRole)와 sellsTo·buysFrom(역할 간 직접 속성), Sale(거래 이벤트)만 있고 지속적 공급 관계를 n-ary로 표현하는 클래스는 없다(2026-12-06 확인) → 신규 정의."@ko ;
     kg:logicalCode "SUPPLIES_TO" ;
     kg:milestone "M2" .
 
@@ -461,12 +505,127 @@ kg:supplier a owl:ObjectProperty , owl:FunctionalProperty ;
     rdfs:subPropertyOf kg:hasSource ;
     rdfs:domain kg:SupplyRelation ; rdfs:range kg:Entity ;
     rdfs:label "supplier"@en , "공급사"@ko ;
+    skos:relatedMatch fibo-fnd-pas-pas:Supplier ;
     kg:milestone "M2" .
 
 kg:customer a owl:ObjectProperty , owl:FunctionalProperty ;
     rdfs:subPropertyOf kg:hasTarget ;
     rdfs:domain kg:SupplyRelation ; rdfs:range kg:Entity ;
     rdfs:label "customer"@en , "매출처"@ko ;
+    skos:relatedMatch fibo-fnd-pas-pas:Customer ;
+    kg:milestone "M2" .
+
+
+# ---- 3.3 M2 관계 수치·기간 속성 (v0.2.0) ---------------------------------------
+# 금액 규칙(16.3): kg:amountOriginal = 원통화 금액(단위 환산 후, 예: '30,000 백만원' → 30000000000),
+# kg:currency = ISO 4217 코드, kg:amountKrw = currency가 KRW일 때만 amountOriginal과 같은 값(외화는 환산하지 않고 비움).
+
+kg:amountOriginal a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Relation ; rdfs:range xsd:decimal ;
+    rdfs:label "amount (original currency)"@en , "금액(원통화)"@ko ;
+    skos:definition "보증·신용보강·거래 관계의 공시 금액을 원통화 기본 단위로 환산한 값(백만원·억원·천USD 등 단위 반영). 통화는 kg:currency."@ko ;
+    skos:relatedMatch fibo-fbc-dae-gty:hasGuaranteedAmount , fibo-fnd-acc-cur:hasAmount ;
+    kg:milestone "M2" .
+
+kg:currency a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Relation ; rdfs:range xsd:string ;
+    rdfs:label "currency"@en , "통화"@ko ;
+    skos:definition "ISO 4217 3자리 통화 코드(KRW, USD 등). kg:amountOriginal이 있으면 필수."@ko ;
+    skos:relatedMatch fibo-fnd-acc-cur:hasCurrency ;
+    kg:milestone "M2" .
+
+kg:amountKrw a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Relation ; rdfs:range xsd:integer ;
+    rdfs:label "amount (KRW)"@en , "금액(원)"@ko ;
+    skos:definition "원화 금액(원 단위 정수). currency = KRW일 때만 두며 kg:amountOriginal과 같다. 외화 금액은 환산하지 않고 비운다(F-16, 환율 출처·시점 결정 전). 노출 합산(CQ-17)은 이 값만 쓴다."@ko ;
+    kg:milestone "M2" .
+
+kg:amountBasis a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Relation ; rdfs:range xsd:string ;
+    rdfs:label "amount basis"@en , "금액 기준"@ko ;
+    skos:definition "보증·신용보강 금액의 뜻: LIMIT(보증·약정 한도) / BALANCE(보증 잔액·실행액) / UNSPECIFIED(원문에서 구분 불가). 공시는 한도와 잔액을 함께 적는 경우가 많아, 둘 다 있으면 BALANCE를 쓴다(16.3)."@ko ;
+    kg:milestone "M2" .
+
+kg:creditorName a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Relation ; rdfs:range xsd:string ;
+    rdfs:label "creditor name"@en , "채권자(대주)"@ko ;
+    skos:definition "보증·신용보강 대상 채무의 채권자(금융기관·대주단) 원문 이름. 엔터티로 해소하지 않는다(경로 탐색 대상이 아님, 16.3). 여럿이면 원문 순서대로 ' / '로 연결."@ko ;
+    kg:milestone "M2" .
+
+kg:startDate a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Relation ; rdfs:range xsd:date ;
+    rdfs:label "start date"@en , "약정 시작일"@ko ;
+    skos:definition "보증·신용보강 약정 기간의 시작일(공시 원문). 관계 가시성(disclosedAt·validTo)과 무관한 계약 속성."@ko ;
+    kg:milestone "M2" .
+
+kg:endDate a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:Relation ; rdfs:range xsd:date ;
+    rdfs:label "end date"@en , "약정 만기일"@ko ;
+    skos:definition "보증·신용보강 약정 기간의 만기일(공시 원문). 지나도 관계를 닫지 않는다 — 닫는 것은 다음 보고서(validTo)."@ko ;
+    kg:milestone "M2" .
+
+kg:enhancementType a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:CreditEnhancementRelation ; rdfs:range xsd:string ;
+    rdfs:label "enhancement type"@en , "신용보강 유형"@ko ;
+    skos:definition "DEBT_ASSUMPTION(채무인수) / FUNDING_SUPPLEMENT(자금보충) / COMPLETION_GUARANTEE(책임준공) / OTHER(그 밖, 예: 이자지급 보장·담보제공). 채무보증은 이 값이 아니라 kg:GuaranteeRelation."@ko ;
+    kg:milestone "M2" .
+
+kg:salesRatio a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:SupplyRelation ; rdfs:range xsd:decimal ;
+    rdfs:label "sales ratio (%)"@en , "매출 비중(%)"@ko ;
+    skos:definition "공급사(supplier) 공시 기준: 이 매출처에 대한 매출이 공급사 매출에서 차지하는 비중, 0~100."@ko ;
+    kg:milestone "M2" .
+
+kg:purchaseRatio a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:SupplyRelation ; rdfs:range xsd:decimal ;
+    rdfs:label "purchase ratio (%)"@en , "매입 비중(%)"@ko ;
+    skos:definition "매출처(customer) 공시 기준: 이 공급사로부터의 매입이 매출처 매입에서 차지하는 비중, 0~100."@ko ;
+    kg:milestone "M2" .
+
+kg:product a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:SupplyRelation ; rdfs:range xsd:string ;
+    rdfs:label "product"@en , "거래 품목"@ko ;
+    skos:definition "공급 품목·용역 원문(여럿이면 ', '로 연결)."@ko ;
+    kg:milestone "M2" .
+
+# ---- 3.4 추출 활동 (v0.2.0, M2, CQ-15) -------------------------------------------
+
+kg:ExtractionActivity a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "extraction activity"@en , "추출 활동(설정)"@ko ;
+    skos:definition "LLM 관계 추출 설정 1개: (모델 ID, 프롬프트 버전, 후처리 파이프라인 버전). 같은 설정으로 만든 관계는 실행 시각·캐시 재사용과 무관하게 같은 활동을 가리킨다(결정론적 ID, 0.3-5)."@ko ;
+    rdfs:comment "실행 1회(배치·시각·토큰 수)는 온톨로지 개념이 아니라 비용 리포트(F-15) 몫이다. Neo4j :ExtractionActivity 노드, 관계는 extraction_id 속성으로 참조(근거와 같은 방식, 경로 홉 수 불변)."@ko ;
+    kg:milestone "M2" .
+
+kg:extractedBy a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf prov:wasGeneratedBy ;
+    rdfs:domain kg:Relation ; rdfs:range kg:ExtractionActivity ;
+    rdfs:label "extracted by"@en , "추출 활동"@ko ;
+    skos:definition "관계를 만든 LLM 추출 설정. method=LLM이면 정확히 1개 필수, 그 밖 method에는 두지 않는다(shapes.ttl)."@ko ;
+    kg:milestone "M2" .
+
+kg:extractionId a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:ExtractionActivity ; rdfs:range xsd:string ;
+    rdfs:label "extraction id"@en , "추출 활동 ID"@ko ;
+    skos:definition "'ext:'+sha1(model_id|prompt_version|pipeline_version)[:16]."@ko ;
+    kg:milestone "M2" .
+
+kg:modelId a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:ExtractionActivity ; rdfs:range xsd:string ;
+    rdfs:label "model id"@en , "모델 ID"@ko ;
+    skos:definition "API에 보낸 모델 ID 문자열 그대로(설정값, PRD Q3 D-161)."@ko ;
+    kg:milestone "M2" .
+
+kg:promptVersion a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:ExtractionActivity ; rdfs:range xsd:string ;
+    rdfs:label "prompt version"@en , "프롬프트 버전"@ko ;
+    skos:definition "F-15 프롬프트 파일 버전(src/kgraph/extract/prompts/{prompt_version}.md)."@ko ;
+    kg:milestone "M2" .
+
+kg:pipelineVersion a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:ExtractionActivity ; rdfs:range xsd:string ;
+    rdfs:label "pipeline version"@en , "후처리 버전"@ko ;
+    skos:definition "F-14 청크 규칙·F-16 후처리 정책(단위 정규화, 임계값, 중복 병합)을 묶은 버전 문자열. 이 값이 바뀌면 같은 모델·프롬프트라도 다른 활동이다."@ko ;
     kg:milestone "M2" .
 
 # =====================================================================
@@ -489,12 +648,45 @@ kg:eventSubject a owl:ObjectProperty , owl:FunctionalProperty ;
 kg:FinancialFact a owl:Class ;
     rdfs:subClassOf prov:Entity ;
     rdfs:label "financial fact"@en , "재무 사실"@ko ;
-    skos:definition "특정 회사·사업연도·계정·연결/별도 구분의 재무 수치 1건."@ko ;
+    skos:definition "특정 회사·사업연도·계정·연결/별도 구분의 재무 수치 1건. 값은 그 사업연도 사업보고서의 당기 값(이후 보고서의 전기 비교값은 쓰지 않음, 16.6)."@ko ;
+    rdfs:comment "관계(kg:Relation)가 아니다: basisDate·validTo를 쓰지 않는다. 시점 가시성은 disclosedAt <= as_of만. FIBO 2026Q3에는 재무제표 항목 값 클래스가 없다(FND/Accounting/AccountingEquity의 항목 클래스는 deprecated, 2026-12-06 확인) → 신규 정의."@ko ;
     kg:milestone "M2" .
 
 kg:reportingEntity a owl:ObjectProperty , owl:FunctionalProperty ;
     rdfs:domain kg:FinancialFact ; rdfs:range kg:Organization ;
     rdfs:label "reporting entity"@en , "보고 회사"@ko ;
+    kg:milestone "M2" .
+
+
+kg:factId a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:FinancialFact ; rdfs:range xsd:string ;
+    rdfs:label "financial fact id"@en , "재무 사실 ID"@ko ;
+    skos:definition "(v0.2.0, U-03/CR-09) 'fin:'+sha1(entity_id|fiscal_year|account|fs_div)[:16]. 같은 키의 정정 값은 같은 ID로 덮어쓴다(16.6)."@ko ;
+    kg:milestone "M2" .
+
+kg:fiscalYear a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:FinancialFact ; rdfs:range xsd:integer ;
+    rdfs:label "fiscal year"@en , "사업연도"@ko ;
+    skos:definition "DART bsns_year(사업연도). 비12월 결산 법인도 DART 사업연도 표기를 그대로 쓴다."@ko ;
+    kg:milestone "M2" .
+
+kg:account a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:FinancialFact ; rdfs:range skos:Concept ;
+    rdfs:label "account"@en , "계정"@ko ;
+    skos:definition "kg:AccountScheme 개념(REVENUE 등 6개, 0.4절 FinAccount)."@ko ;
+    kg:milestone "M2" .
+
+kg:valueKrw a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:FinancialFact ; rdfs:range xsd:integer ;
+    rdfs:label "value (KRW)"@en , "금액(원)"@ko ;
+    skos:definition "계정 값, 원 단위 정수(DART 공시 값). 손실·결손은 음수."@ko ;
+    skos:relatedMatch fibo-fnd-acc-cur:MonetaryAmount ;
+    kg:milestone "M2" .
+
+kg:fsDiv a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain kg:FinancialFact ; rdfs:range xsd:string ;
+    rdfs:label "financial statement division"@en , "연결/별도 구분"@ko ;
+    skos:definition "CFS(연결) / OFS(별도). F-04는 연결이 있으면 연결만, 없으면 별도를 쓴다."@ko ;
     kg:milestone "M2" .
 
 # =====================================================================
@@ -534,6 +726,20 @@ kgc-src:DART_DOC a skos:Concept ; skos:inScheme kg:SourceTypeScheme ; skos:notat
 kgc-src:FTC_API  a skos:Concept ; skos:inScheme kg:SourceTypeScheme ; skos:notation "FTC_API" ;  skos:prefLabel "공정위 기업집단포털 API"@ko .
 kgc-src:DERIVED  a skos:Concept ; skos:inScheme kg:SourceTypeScheme ; skos:notation "DERIVED" ;  skos:prefLabel "파생(계산)"@ko .
 kgc-src:USER     a skos:Concept ; skos:inScheme kg:SourceTypeScheme ; skos:notation "USER" ;     skos:prefLabel "사용자 입력"@ko .
+
+kg:AccountScheme a skos:ConceptScheme ;
+    skos:prefLabel "재무 주요계정"@ko , "key financial accounts"@en ;
+    rdfs:comment "(v0.2.0) 0.4절 FinAccount 6개. 계정명 변형 → 코드 매핑은 config/account_map.yaml(F-04). FIBO 2026Q3에 대응 클래스 없음(16.6)."@ko ;
+    skos:hasTopConcept kgc-acct:REVENUE , kgc-acct:OPERATING_INCOME , kgc-acct:NET_INCOME ,
+                       kgc-acct:TOTAL_ASSETS , kgc-acct:TOTAL_LIABILITIES , kgc-acct:TOTAL_EQUITY .
+
+kgc-acct:REVENUE           a skos:Concept ; skos:inScheme kg:AccountScheme ; skos:notation "REVENUE" ;           skos:prefLabel "매출액(영업수익)"@ko , "revenue"@en .
+kgc-acct:OPERATING_INCOME  a skos:Concept ; skos:inScheme kg:AccountScheme ; skos:notation "OPERATING_INCOME" ;  skos:prefLabel "영업이익"@ko , "operating income"@en .
+kgc-acct:NET_INCOME        a skos:Concept ; skos:inScheme kg:AccountScheme ; skos:notation "NET_INCOME" ;        skos:prefLabel "당기순이익"@ko , "net income"@en .
+kgc-acct:TOTAL_ASSETS      a skos:Concept ; skos:inScheme kg:AccountScheme ; skos:notation "TOTAL_ASSETS" ;      skos:prefLabel "자산총계"@ko , "total assets"@en .
+kgc-acct:TOTAL_LIABILITIES a skos:Concept ; skos:inScheme kg:AccountScheme ; skos:notation "TOTAL_LIABILITIES" ; skos:prefLabel "부채총계"@ko , "total liabilities"@en .
+kgc-acct:TOTAL_EQUITY      a skos:Concept ; skos:inScheme kg:AccountScheme ; skos:notation "TOTAL_EQUITY" ;      skos:prefLabel "자본총계"@ko , "total equity"@en ;
+    skos:scopeNote "연결이면 비지배지분 포함 자본총계. CQ-17의 '자기자본'은 이 값이다(16.7)."@ko .
 
 kg:KsicScheme a skos:ConceptScheme , fibo-fnd-arr-cls:IndustrySectorClassificationScheme ;
     skos:prefLabel "한국표준산업분류(KSIC)"@ko , "Korean Standard Industrial Classification"@en ;

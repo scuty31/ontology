@@ -1,5 +1,11 @@
 # 상태 보고 (status)
 
+6일차 pm T-47 done(2026-12-06, D-176): QA 1차 PASS(새 세션, 반려 0) — README만으로 데모 3 재현(HTTP 200·100개·`ev:2ef68460f76c54b6`, t39_demo 첫 세 상장사 일치), README 밖 정보 필요 0. pm diff 확인: 금지 패턴 0줄, R11 원문 1줄, 161 추가·0 삭제, 키 값 0. **M1 조건 C-1~C-3 모두 충족 → M2 착수 조건 (2) 충족, M2 착수 조건 3/4**(남은 것: 사용자 키 2건, 12-07 예정). QA 경미 2건(적재 표 11,941 칸 실측·추정 혼재, 데모 3 시간 "약 2~3초" vs 실측 3.4초)은 T-54(재적재 뒤 README 적재본 수치 갱신)에서 함께 고친다.
+
+6일차 pm T-46 done(2026-12-06, D-175): Claude QA 1차 PASS(반려 0), pm 재실행 `tests/api tests/query tests/e2e`(비DB) 39 passed·9 skipped·실패 0, 실데이터 e2e는 QA 실측 9 passed(데모 3·5·6 Result-Limited true/true/false). **M1 조건 C-1 충족**, C-3은 OpenAPI 부분 완료·T-47 done 뒤 충족. 전체 비DB 고정 명령의 실패 4건(`tests/ingest/test_manifest.py`)은 T-52 진행 중 파일이라 T-46 무관으로 분리 — T-52 판정에서 해소 확인. T-55·T-57의 T-46 의존 해소, T-47 done 판정 선행 조건 충족(T-47 QA 진행 중).
+
+6일차 pm M2 스키마 사용자 결정·착수 조건 판정(2026-12-06, D-173·D-174): 사용자가 `docs/reports/06_m2_schema_report.md` 6장 3건을 **권장안**으로 확정(D-173) — 외화 보증 환산 없음(CQ-17 합계 제외·건수만), CQ-17 한도 금액 합산 + 한도/잔액 기준 표시, w3id.org 미등록(외부 공개 시 등록). 세 결정 모두 architect v0.2.0(04 스펙 2·16장)과 같아 **스키마 수정 0**. **M2 착수 조건 (3) "architect M2 스키마" 충족**(D-174, 오케스트레이터 `validate.py` 재실행 실패 0 확인 조건부) — TTL·SHACL·SPARQL CQ-10~17 검증 101/101, Cypher 미실행은 M1 선례(T-23)처럼 M2 픽스처 뒤 F-11/F-28 완료 조건으로 이관. **M2 착수 조건 2/4**. 스키마 대기 해제: T-54(남은 의존 T-53·T-50·F-09 DDL 작업), T-56(남은 의존 planner CR-15·DART), T-58(남은 의존 T-57·planner F-24 표시 요구). D-165 (7)(8) 확정(architect 동의). **알려진 실패 1(Neo4j 테스트, 스키마 선행)**: 매핑 DDL 15 → 17문장이라 `tests/infra/test_neo4j_capabilities.py::test_mapping_ddl_runs_twice_and_matches`가 실패 — F-09 DDL 작업(integrator, 2차 분해)에서 해소, 그 전까지 다른 작업 판정에서 제외.
+
 6일차 pm T-48 done(2026-12-06, D-171): QA 1차 PASS(반려 0), pm 재실행 `tests/resolve` 198 passed. 새 시트 `eval/sc03/sc03_sheet_20261206_m2.csv` 200행(이전 표본과 키·name_clean 겹침 0, 해소기 0.2.3 단일, 검수 열 빈칸 200/200). SC-03 공식 지표 = 표본 전체 정확도 점추정 O/(O+X) ≥ 0.95(PRD·`score_sheet`·M1 선례)라 비례 표본으로 판정 가능 — 해소 행 정밀도(67행, Wilson 하한 약 0.946 한계)·ALIAS/FUZZY 방법별은 참고값·알려진 한계로만 기록, 보강 표본 불필요(D-164 변경 없음). **T-49 사용자 검수 착수 가능**(12-08~12-09, D-168 (2)).
 
 6일차 pm 사용자 결정·T-51 done·T-52 캔버스(2026-12-06, D-168~D-170): 사용자가 D-166·T-51 확인 4건을 **모두 권장안**으로 확정(D-168) — D-166 해소. ① T-53 DART 2일 분할 승인(일 상한 18,000, 1일차 FY2024+FY2023 최대 16,092·2일차 FY2021 최대 8,046 + F-04 소량), 실행은 **T-52 done 다음 날부터**(빨라도 12-08), 착수 시 `dart_usage.json` 잔량 확인, 합계 24,138·일 18,000 초과 예상 시 재확인. ② T-49 검수 12-08~12-09 중 하루(3~4시간), 시트는 12-07까지. ③ 확장 연도 대상 = 종목코드 보유 전체 4,023사. ④ FY2025 E 회사 보충 수집은 보류(T-52 리포트 뒤 재결정). **T-51 done**(D-169: R1~R6 대조, `git diff` hunk 10개 의도 범위, pm 확인 4건 처리 — `client.py` 정보 노출만 T-52 소유, 매니페스트 필드·경로·시그니처 T-52 캔버스 확정, 머리 버전 줄 승인). **T-52 캔버스 확정**(D-170, [캔버스](specs/T-52.md)) → programmer(Claude, sonnet) 착수 가능(DART 0·Neo4j 0).
@@ -12,7 +18,7 @@
 
 5일차 마감(2026-12-05): **M1 조건부 Go 확정(D-154)** — 사용자가 D-152 6건 권장안 확정(D-153). M1 done **63/63(100%)**. 조건 C-1~C-3은 M2 착수 전, C-4 M2 첫 주, C-5 M2 첫 재적재, C-6 M2 첫 재수집 전. 6일차 첫 일: planner(03_milestones·PRD Q3·Q4·Q7·Q9). (4일차 마감 [pm 대행 GPT]: done 55/63, review 5, T-45 신설로 분모 62→63.)
 
-- 마지막 점검: 2026-12-06 6일차 pm T-48 done (D-171, pm 재실행 `tests/resolve` 198 passed, SC-03 지표 정의 확인). 이전: 2026-12-06 6일차 pm 사용자 결정·T-51 done·T-52 캔버스 (D-168~D-170, pm 재실행 `tests/ingest` 231 passed·1 deselected = T-52 기준선). 이전: 2026-12-06 6일차 pm 키 일정·M2 1차 분해 (D-163~D-166: 키 12-07 예정, 키 없는 작업 선행 착수 규칙, T-48~T-58, 캔버스 T-48·T-51, P-1 세부, 사용자 확인 2건). 이전: 2026-12-06 6일차 pm 사용자 결정 기록 (D-161: Q3·Q4·Q7·Q9·P-1 모두 권장안, D-155 확정. T-46 GPT 착수 전 보류 `docs/claude_gpt/2026-12-06_T-46_gpt.md`, T-47 integrator 재개 중 `docs/claude_gpt/2026-12-06_T-47_integrator_claude.md`). 이전: 2026-12-06 6일차 pm C 단계 (D-156~D-159: C-1~C-3 → T-46·T-47 파일 기준 분할, T-46 GPT·T-47 integrator 배정, C-1 헤더 `X-KGraph-Result-Limited`·`X-KGraph-Result-Limit` 채택·e2e true 비고정, C-3 인용 규칙·705 줄 제외, C-2 재현은 qa-tester 새 세션). 이전: 2026-12-05 5일차 마감 (D-153·D-154: 사용자 D-152 확정, T-41 done·M1 조건부 Go 확정, 일일 보고·6일차 인계). 이전: T-40·T-41 판정 (D-150~D-152: T-40 done, 교차 검증 1라운드 종결·사실 보정 2건, M1 조건부 Go 잠정·조건 C-1~C-6, 사용자 결정 6건). 이전: T-39 판정 (D-148·D-149: T-39 done, pm 판정 5건 — `--report` 명시 규칙, 키 grep 픽스처 예외, SC-03 같은 표본 한계·M2 재측정, 데모 단건 2초 초과는 T-40 관찰, 데모 5 차이 수치 인용 금지). 이전: 13:40 KST (D-146·D-147: 7687 재기동 뒤 pm 재실행 ② 20/20 → T-45·T-38b done, T-39 캔버스·GPT 요청 글). 이전: 13:20 KST (D-142~D-145: 5일차 계획 승인·T-40 Claude evaluator, D-136(3) 세션 분리 교차 검증 인정, T-37·T-32·T-33 done, T-45·T-38b review 유지 — 7687 호스트 포트 미게시로 재실행 ② 실패). 이전: 2026-12-03 3일차 마감 후 추가 (pm — D-134·D-135: T-37 사용자 판단 4건 기록, 판단 대기 0, 골든 yaml 변경 0). 이전: (pm — D-132·D-133: T-38a done, SC-05 여유 처리. 그 전 D-130 PRD v0.1.5, D-131 T-38 분할). 이전: 3일차 마감 (pm — D-126~D-129: T-36 done, 사용자 결정 CQ-05_2 (a)·4일차 일정, 일일 보고·인계). 이전: (pm — D-123~D-125: T-44·T-34b done, 비밀값 검사 테스트 보정 기록, GPT T-36 재추출 요청). 이전: (pm — D-122: T-44 허브 기준 B 9개 채택·허브 58, T-34b 신설, T-37 사전 대조 링크, 0주 관계 정책 질문 사용자 확인 필요). 이전: (pm — D-119~D-121: T-42·T-43 done, T-36 review(QA는 T-44 뒤), T-44 착수 조건 충족). 이전: (pm — D-118: T-17d done, T-42·T-43 review → GPT QA 요청). 이전: (pm — D-110~D-116: T-35·T-17c done, T-34a·T-36 예외 사후 기록, 후속 T-42·T-43·T-44·T-17d 신설, 재적재 전략, 허브 기준 B). 이전: T-34a done, T-35·T-36·T-17c 캔버스 확정
+- 마지막 점검: 2026-12-06 6일차 pm M2 스키마 사용자 결정·착수 조건 판정 (D-173·D-174, pm 대조: 04 스펙 2·16장, `git diff ontology/neo4j_mapping.md` DDL +2, `tests/infra/test_neo4j_capabilities.py` 15문장 단언, `service.py` `_REL_UNION`). 이전: 2026-12-06 6일차 pm T-48 done (D-171, pm 재실행 `tests/resolve` 198 passed, SC-03 지표 정의 확인). 이전: 2026-12-06 6일차 pm 사용자 결정·T-51 done·T-52 캔버스 (D-168~D-170, pm 재실행 `tests/ingest` 231 passed·1 deselected = T-52 기준선). 이전: 2026-12-06 6일차 pm 키 일정·M2 1차 분해 (D-163~D-166: 키 12-07 예정, 키 없는 작업 선행 착수 규칙, T-48~T-58, 캔버스 T-48·T-51, P-1 세부, 사용자 확인 2건). 이전: 2026-12-06 6일차 pm 사용자 결정 기록 (D-161: Q3·Q4·Q7·Q9·P-1 모두 권장안, D-155 확정. T-46 GPT 착수 전 보류 `docs/claude_gpt/2026-12-06_T-46_gpt.md`, T-47 integrator 재개 중 `docs/claude_gpt/2026-12-06_T-47_integrator_claude.md`). 이전: 2026-12-06 6일차 pm C 단계 (D-156~D-159: C-1~C-3 → T-46·T-47 파일 기준 분할, T-46 GPT·T-47 integrator 배정, C-1 헤더 `X-KGraph-Result-Limited`·`X-KGraph-Result-Limit` 채택·e2e true 비고정, C-3 인용 규칙·705 줄 제외, C-2 재현은 qa-tester 새 세션). 이전: 2026-12-05 5일차 마감 (D-153·D-154: 사용자 D-152 확정, T-41 done·M1 조건부 Go 확정, 일일 보고·6일차 인계). 이전: T-40·T-41 판정 (D-150~D-152: T-40 done, 교차 검증 1라운드 종결·사실 보정 2건, M1 조건부 Go 잠정·조건 C-1~C-6, 사용자 결정 6건). 이전: T-39 판정 (D-148·D-149: T-39 done, pm 판정 5건 — `--report` 명시 규칙, 키 grep 픽스처 예외, SC-03 같은 표본 한계·M2 재측정, 데모 단건 2초 초과는 T-40 관찰, 데모 5 차이 수치 인용 금지). 이전: 13:40 KST (D-146·D-147: 7687 재기동 뒤 pm 재실행 ② 20/20 → T-45·T-38b done, T-39 캔버스·GPT 요청 글). 이전: 13:20 KST (D-142~D-145: 5일차 계획 승인·T-40 Claude evaluator, D-136(3) 세션 분리 교차 검증 인정, T-37·T-32·T-33 done, T-45·T-38b review 유지 — 7687 호스트 포트 미게시로 재실행 ② 실패). 이전: 2026-12-03 3일차 마감 후 추가 (pm — D-134·D-135: T-37 사용자 판단 4건 기록, 판단 대기 0, 골든 yaml 변경 0). 이전: (pm — D-132·D-133: T-38a done, SC-05 여유 처리. 그 전 D-130 PRD v0.1.5, D-131 T-38 분할). 이전: 3일차 마감 (pm — D-126~D-129: T-36 done, 사용자 결정 CQ-05_2 (a)·4일차 일정, 일일 보고·인계). 이전: (pm — D-123~D-125: T-44·T-34b done, 비밀값 검사 테스트 보정 기록, GPT T-36 재추출 요청). 이전: (pm — D-122: T-44 허브 기준 B 9개 채택·허브 58, T-34b 신설, T-37 사전 대조 링크, 0주 관계 정책 질문 사용자 확인 필요). 이전: (pm — D-119~D-121: T-42·T-43 done, T-36 review(QA는 T-44 뒤), T-44 착수 조건 충족). 이전: (pm — D-118: T-17d done, T-42·T-43 review → GPT QA 요청). 이전: (pm — D-110~D-116: T-35·T-17c done, T-34a·T-36 예외 사후 기록, 후속 T-42·T-43·T-44·T-17d 신설, 재적재 전략, 허브 기준 B). 이전: T-34a done, T-35·T-36·T-17c 캔버스 확정
 - 현재 마일스톤: **M1 — 최소 그래프 + 경로 탐색** (LLM·UI 없음)
 - 작업 보드: `docs/tasks.md` (M1 작업 62개: T-01~T-44(T-38은 T-38a·T-38b로 분할, D-131) + T-07a·T-07b·T-09a·T-14b·T-17b·T-17c·**T-17d**·T-18a·T-18b·T-20a·T-21a·T-24a·T-30a·T-31a·T-31b·T-34a·**T-34b**)
 
@@ -21,9 +27,9 @@
 | 구분 | 값 | 근거 |
 |---|---|---|
 | M1 작업 done | **63/63 (100%)** · D-154: T-41 | 5일차 pm D-144: T-37·T-32·T-33, D-146: T-45·T-38b, D-148: T-39, D-150: T-40 done |
-| M1 조건 C-1~C-3 작업(M2 착수 전) | **0/2 done**, tasks.md 표기 todo 2(T-46·T-47). 실제: T-46 GPT 착수 전 검수 **보류**, T-47 integrator 재개 중 | D-156: C-1 = T-46, C-2 = T-47, C-3 = T-46 + T-47. 캔버스 `docs/specs/T-46.md`·`T-47.md` 확정. T-46 보류 근거 `docs/claude_gpt/2026-12-06_T-46_gpt.md`(T-47 알림에 종료 기록 없음, GPT PowerShell에서 `docker` 명령 없음 → 포트·관계 수 미확인, 구현 0). T-47 알림: 13:41 시작 → 14:09 중단(세션 종료, 8010 정리) → 14:10 재개(7687 읽기·8010, 쓰기 0·DART 0) |
-| M2 착수 조건 | **1/4 충족** | (1) PRD Q3·Q4·Q7·Q9 결정 — **충족(D-161)**. (2) M1 조건 C-1~C-3 = T-46·T-47 done — 0/2. (3) ontology-architect M2 스키마(CQ-10~17) — 미착수(Q 결정으로 착수 가능). (4) 사용자 키 발급 2건(Anthropic, 공정위 data.go.kr) — 미완료. 주: (4)는 03_milestones 선행 조건 문구에는 없지만 F-07·F-15 실행 전에 필요해 pm이 추적한다. Q7 키는 architect 스키마를 막지 않는다 |
-| M2 1차 작업(키 없는 작업, D-164) | **2/11 done**(T-51 D-169, **T-48 D-171**). T-49 사용자 검수 착수 가능(12-08~12-09). 착수 가능 1(T-52 캔버스 확정 D-170), T-46 done 대기 2(T-55·T-57), 스키마 대기 3(T-54·T-56·T-58), 선행 작업 대기 3(T-49 = T-48 뒤·12-08~09, T-50 = T-49 뒤, T-53 = T-52 done 다음 날부터, 사용자 DART 승인 완료 D-168) | tasks.md 2M2절. 키 의존 작업(F-07·F-15·F-16·F-29·F-05·F-14)은 작업ID 없이 "다음 분해" — 키 확인(12-07 예정, D-163) + architect `06_m2_schema_report.md` 뒤 2차 분해 |
+| M1 조건 C-1~C-3 작업(M2 착수 전) | **2/2 done**(T-46 D-175, T-47 D-176). C-1·C-2·C-3 **모두 충족** | 근거 `docs/qa/T-46.md`·`docs/qa/T-47.md`·D-175·D-176. 이전 기록: D-156: C-1 = T-46, C-2 = T-47, C-3 = T-46 + T-47. 캔버스 `docs/specs/T-46.md`·`T-47.md` 확정. T-46 보류 근거 `docs/claude_gpt/2026-12-06_T-46_gpt.md`(T-47 알림에 종료 기록 없음, GPT PowerShell에서 `docker` 명령 없음 → 포트·관계 수 미확인, 구현 0). T-47 알림: 13:41 시작 → 14:09 중단(세션 종료, 8010 정리) → 14:10 재개(7687 읽기·8010, 쓰기 0·DART 0) |
+| M2 착수 조건 | **3/4 충족**(D-176로 (2) 충족. (3)은 D-174 validate.py 재실행 확인 조건부, 남은 것 (4) 키 2건) | (1) PRD Q3·Q4·Q7·Q9 결정 — **충족(D-161)**. (2) M1 조건 C-1~C-3 = T-46·T-47 done — **충족(T-46 D-175, T-47 D-176)**. (3) ontology-architect M2 스키마(CQ-10~17) — **충족(D-174)**: v0.2.0 확정 초안, validate.py 101/101(architect), 사용자 확인 3건 해소(D-173), Cypher CQ-10~17 실행은 M2 픽스처 뒤 F-11/F-28로 이관. (4) 사용자 키 발급 2건(Anthropic, 공정위 data.go.kr) — 미완료. 주: (4)는 03_milestones 선행 조건 문구에는 없지만 F-07·F-15 실행 전에 필요해 pm이 추적한다. Q7 키는 architect 스키마를 막지 않는다 |
+| M2 1차 작업(키 없는 작업, D-164) | **2/11 done**(T-51 D-169, **T-48 D-171**). T-49 사용자 검수 착수 가능(12-08~12-09). 착수 가능 1(T-52 캔버스 확정 D-170), T-46 done 대기 2(T-55·T-57), 스키마 대기 해제 3(D-174: T-54 = T-53·T-50·F-09 DDL 작업 대기, T-56 = planner CR-15·DART 대기, T-58 = T-57·planner F-24 대기), 선행 작업 대기 3(T-49 = T-48 뒤·12-08~09, T-50 = T-49 뒤, T-53 = T-52 done 다음 날부터, 사용자 DART 승인 완료 D-168) | tasks.md 2M2절. 키 의존 작업(F-07·F-15·F-16·F-29·F-05·F-14)은 작업ID 없이 "다음 분해" — 키 확인(12-07 예정, D-163) + architect `06_m2_schema_report.md` 뒤 2차 분해 |
 | doing | 0 | |
 | review | 0 | |
 | todo | 0 | |
@@ -56,6 +62,9 @@
 
 ## 2. 완료·차단 작업
 
+- **2026-12-06 6일차 pm(D-176)**: done **T-47**(QA 1차 PASS, 반려 0, 새 세션 데모 3 재현). C-2·C-3 충족, M1 조건 C-1~C-3 완료. QA 경미 2건은 T-54 캔버스로. blocked 없음
+- **2026-12-06 6일차 pm(D-175)**: done **T-46**(Claude QA 1차 PASS, 반려 0, pm 재실행 비DB 39 passed·9 skipped). C-1 충족. QA 경미 2건(헤더 limit 상수 분리·조기 반환 키 집합)은 T-55 캔버스에 넣음. blocked 없음
+- **2026-12-06 6일차 pm(D-173·D-174)**: 작업 행 done 변경 없음. M2 착수 조건 (3) 충족(조건부). blocked 없음
 - **2026-12-06 6일차 pm(D-171)**: done **T-48**(QA 1차 PASS, 반려 0, pm 재실행 `tests/resolve` 198 passed). 알려진 한계: 해소 행 정밀도 판정력 약함(67행)·ALIAS/FUZZY 방법별 추정 불가 — 공식 지표(전체 정확도)와 무관. blocked 없음
 
 - **2026-12-05 마감(D-153·D-154)**: done **T-41** — M1 조건부 Go 확정. 5일차 done 8건(T-37·T-32·T-33·T-45·T-38b·T-39·T-40·T-41), 5일차 QA FAIL 0, blocked 0
@@ -106,10 +115,13 @@
 | R13 | **해소(D-123: 평행 쌍 0·valid_to < disclosed_at 0)** ~~U-04 정정 동반 평행 관계 32쌍(FY2022 3사) + valid_to < disclosed_at 48건(SHACL v0.1.3 위반) | 과거 as_of 중복 엣지, F-10 내보내기 실패 | D-109 규칙 확정 → T-42 → T-44(평행 쌍 0·위반 0 확인). 기본 as_of CQ 결과는 불변 |
 | R17 | 7687 쓰기(T-44)와 T-36 GPT 읽기·T-33 재적재 순서 | 읽는 중 데이터 변경, 골든 재작업 2회 | D-115: T-44는 T-36 읽기 종료 뒤, T-37은 T-44 뒤 골든으로만. T-33이 relation_id를 바꾸면 reset 재적재 1회 더(불가피) |
 | R18 | 허브 기준 B(D-116)로 CQ-03/04/05 결과 변화 | T-36 골든 갱신 | T-44에서 정확히 6개일 때만 자동 반영, 다르면 pm 확정. T-36 갱신(9장 2항)에 포함 |
+| R19 | 매핑 v0.2.0 DDL(제약 9·인덱스 16)과 코드·테스트 불일치 — `tests/infra` 매핑 DDL 테스트 1건 실패(Neo4j 마커), `schema.py` 제약 7 | 다른 작업 Neo4j 테스트 판정 혼선, T-54 재적재 2회 위험 | D-174 ①: 알려진 실패로 분류(판정 제외), F-09 DDL 작업(integrator, 7688)을 T-54 전에 끝냄 |
+| R20 | `MEMBER_OF_GROUP` 적재 시 경로·노출 질의 허브화(`_REL_UNION` 기본값이 모든 유형) | CQ-03~05·SC-05 결과·성능 악화 | D-174 ④: T-55 캔버스에 기본 유형 제외 포함, 첫 MEMBER_OF_GROUP 7687 적재 전 완료 |
 | R14 | `scripts/neo4j.py`가 scripts/ 안 스크립트의 `import neo4j`를 가림 | T-36·T-39 스크립트 오동작 | M1 이름 유지, sys.path 우회 또는 scripts/ 밖 배치(D-105 7항), M2 이름 변경 후보 |
 
 ## 4. 사용자 확인 필요
 
+- ~~**(2026-12-06 06_m2_schema_report 6장) 외화 환산·CQ-17 한도 합산·w3id.org 3건**~~ → **해소(D-173, 모두 권장안)**. 새로 올릴 항목 없음
 - ~~**(2026-12-06 D-166) M2 1차 분해 — 사용자가 정할 것 2건**~~ → **해소(D-168, 모두 권장안)**: T-53은 T-52 done 다음 날부터 2일 분할(합계 상한 24,138·일 18,000, 초과 예상 시 재확인), T-49는 12-08~12-09 중 하루, 확장 대상 4,023사, FY2025 E 보충 보류(T-52 리포트 뒤 재결정 — 하기로 하면 +2,506회라 별도 승인). 원문:
   1. **F-03 확장 DART 호출(T-53)**: FY2021·FY2023·FY2024 × 2 API, 약 1.7만~2.4만 회 → 하루 한도 19,000을 넘을 수 있어 **2일 분할**(1일차 FY2024+FY2023 최대 16,092회, 2일차 FY2021 최대 8,046회 + F-04 재무 소량, 하루 상한 18,000). 실행 날짜·분할안 승인. 실행은 T-52(매니페스트) done 뒤라 빨라도 12-08 이후.
   2. **C-4 SC-03 새 표본 검수(T-49) 일정**: 약 3~4시간, M2 첫 주. pm 제안 **12-08(화)~12-09(수) 중 하루**(시트 T-48은 12-07까지 준비 목표, 키 발급일 12-07과 분리).
@@ -135,6 +147,24 @@
 - **3일차 첫 일**: 운영 규칙 변경안(우아한형제들 방식 3개, `docs/reports/daily/2026-12-02_plan.md` 3b절) 초안 승인.
 
 ## 5. 다음 액션 (우선순위 순)
+
+**2026-12-06 6일차 pm D-176(T-47 done) 뒤 — 최신**
+0. 오케스트레이터: 커밋(commit-keycheck) — T-47 묶음(`README.md`, `docs/reports/t47_report.md`, `docs/specs/T-47.md`(11장), `docs/claude_gpt/2026-12-06_T-47_integrator_claude.md`, `docs/claude_gpt/2026-12-06_T-47qa_claude.md`, `docs/qa/T-47.md`) + pm 묶음(decisions D-176, tasks T-47 행, status). T-46 묶음은 아래 D-175 항목
+1. pm T-55·T-57 캔버스(아래 D-175 항목 2·3). T-54 캔버스 작성 때 D-176 README 경미 2건(11,941 칸 분리, 데모 3 시간 범위) 포함
+2. M2 착수 조건 남은 (4) 키 2건(12-07) 확인 → pm 2차 분해
+
+**2026-12-06 6일차 pm D-175(T-46 done) 뒤**
+0. 오케스트레이터: 커밋(commit-keycheck) — T-46 묶음(`src/kgraph/query/paths.py`, `src/kgraph/api/main.py`, `tests/api/test_api.py`, `tests/query/test_paths_c1.py`, `tests/api/test_api_c1.py`, `tests/e2e/test_c1_result_limit.py`, `docs/reports/t46_report.md`, `docs/claude_gpt/2026-12-06_T-46_gpt.md`, `docs/claude_gpt/2026-12-06_T-46qa_claude.md`, `docs/qa/T-46.md`) + pm 묶음(decisions D-175, tasks T-46 행, status). T-47·T-52·architect 파일·옛 시트 제외
+1. qa-tester T-47 QA 마무리 → pm T-47 done 판정(선행 T-46 done 충족) → C-2·C-3 충족 확인
+2. pm T-55 캔버스: D-165 (1)~(8) + D-174 ④(`MEMBER_OF_GROUP` 기본 제외) + D-175 QA 경미 2건(헤더 limit과 finder 호출 limit을 같은 값에서 얻기, 조기 반환 키 집합 채우기 권장)
+3. pm T-57 캔버스(T-46 의존 해소). 그 밖은 아래 D-173·D-174 항목 그대로
+
+**2026-12-06 6일차 pm D-173·D-174(M2 스키마 판정) 뒤 — 최신**
+0. 오케스트레이터: `ontology/tools/validate.py` 재실행 결과(실패 0, 101/101)를 pm 판정 근거로 전달 → 실패 0이면 D-174 조건 해소(다음 pm 기록에 한 줄), 실패가 있으면 D-174 철회·architect 재작업. 이어서 커밋 2묶음(commit-keycheck): **architect 묶음** `ontology/kgraph.ttl`·`shapes.ttl`·`neo4j_mapping.md`·`tools/validate.py`·`cq_queries/README.md`·`examples_m2.ttl`·`cq_queries/CQ-10~17.{rq,cypher,expected.json}`(24개)·`docs/04_ontology_spec.md`·`docs/reports/06_m2_schema_report.md`·`docs/decisions.md` D-172 / **pm 묶음** `docs/decisions.md` D-173·D-174, `docs/tasks.md`(T-54·T-56·T-58 의존), `docs/status.md`. decisions.md는 한 파일이라 한 커밋에 D-172~D-174를 함께 넣거나 `git add -p`로 나눔. T-46·T-47·T-52 진행 파일, `eval/sc03/sc03_sheet_20261202.csv`는 제외
+1. **planner(opus) 1회 호출** — `docs/04_ontology_spec.md` 16.12 CR-12~CR-19를 `docs/02_features.md` 0.4·0.5·F-00·F-04·F-07·F-09·F-11·F-15·F-16에 반영(우선 CR-15 → T-56 해제), D-173 ② F-24(및 CQ-17 응답)에 "한도/잔액 기준 표시" 요구 추가, D-173 ③ PRD Q11 결정 칸(w3id 미등록), D-173 ① 외화 미환산을 F-24·CQ-17 설명에. T-51 후속(03_milestones M2 F-03 행 4,023사)도 함께. T-46·T-52 진행 중이라 그 소유 파일은 안 건드림(planner 문서만)
+2. pm **2차 분해**(키 확인 12-07과 함께): F-09 DDL 작업(integrator, 제약 2·FinancialFact MERGE 키 fact_id·기대 개수 테스트 3곳, 7688, T-54 전), F-00 M2 필드·픽스처 M2 행(programmer, planner CR 반영 뒤), F-07·F-15·F-16·F-29·F-05·F-14, F-10(F-00 M2 뒤), F-28 M2 골든(픽스처 뒤, Cypher CQ-10~17 실행 = 완료 조건)
+3. T-55 캔버스(T-46 done 뒤): D-165 (1)~(8) 확정본 + `MEMBER_OF_GROUP` 기본 경로 유형 제외(D-174 ④) + 보고서에 "지분율 미상으로 제외된 경로 수"
+4. 그 밖은 아래 D-171·D-168~D-170 항목 그대로(T-46 QA·T-52 진행 중, T-49 사용자 검수 12-08~09)
 
 **2026-12-06 6일차 pm D-171(T-48 done) 뒤 — 최신**
 0. 오케스트레이터: 커밋(commit-keycheck) — T-48 묶음(`src/kgraph/resolve/sc03.py`, `tests/resolve/test_sc03_exclude.py`, `tests/resolve/test_sc03_exclude_qa.py`, `eval/sc03/sc03_sheet_20261206_m2.csv`·`.meta.json`, `docs/reports/t48_report.md`, `docs/qa/T-48.md`) + pm 묶음(decisions D-171, tasks T-48 행, status). `eval/sc03/sc03_sheet_20261202.csv`(무관 미커밋 변경)는 제외

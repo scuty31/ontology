@@ -1,0 +1,35 @@
+PREFIX kg:   <https://w3id.org/kgraph/ontology/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+# CQ-11: X를 위해 채무보증을 제공한 회사는? (CQ-10의 역방향: X = 피보증인)
+# 파라미터(사전 바인딩): ?x = X(피보증인) 엔터티 IRI, ?asOf = xsd:date
+# 가시성·M2 스냅샷 규칙은 CQ-10과 같다. 같은 보증을 보증인 공시와 피보증인 공시가 각각 보고하면
+# 출처 키(filer)가 달라 2행이 된다(평행 출처를 숨기지 않음, 6.3). filerId로 누구의 공시인지 구분한다.
+SELECT DISTINCT ?guarantorId ?guarantorName ?market ?amountOriginal ?currency ?amountKrw ?amountBasis ?creditorName
+       ?basisDate ?method ?confidence ?filerId ?relationId
+WHERE {
+    ?r a kg:GuaranteeRelation ; kg:guaranteedParty ?x ; kg:guarantor ?g ;
+       kg:relationId ?relationId ; kg:basisDate ?basisDate ; kg:disclosedAt ?d ;
+       kg:method/skos:notation ?method ; kg:confidence ?confidence ; kg:hasEvidence ?ev .
+    FILTER(?d <= ?asOf)
+    FILTER NOT EXISTS { ?r kg:validTo ?vt . FILTER(?vt <= ?asOf) }
+    ?ev kg:sourceType ?st . OPTIONAL { ?ev kg:filer ?f }
+    BIND(COALESCE(?f, ?st) AS ?srcKey)
+    FILTER NOT EXISTS {
+        ?r2 a kg:GuaranteeRelation ; kg:guaranteedParty ?x ; kg:guarantor ?g ;
+            kg:basisDate ?b2 ; kg:disclosedAt ?d2 ; kg:hasEvidence ?ev2 .
+        FILTER(?d2 <= ?asOf)
+        FILTER NOT EXISTS { ?r2 kg:validTo ?vt2 . FILTER(?vt2 <= ?asOf) }
+        ?ev2 kg:sourceType ?st2 . OPTIONAL { ?ev2 kg:filer ?f2 }
+        FILTER(COALESCE(?f2, ?st2) = ?srcKey)
+        FILTER(?b2 > ?basisDate || (?b2 = ?basisDate && ?d2 > ?d))
+    }
+    ?g kg:entityId ?guarantorId ; kg:nameKo ?guarantorName .
+    OPTIONAL { ?g kg:market/skos:notation ?market }
+    OPTIONAL { ?f kg:entityId ?filerId }
+    OPTIONAL { ?r kg:amountOriginal ?amountOriginal }
+    OPTIONAL { ?r kg:currency ?currency }
+    OPTIONAL { ?r kg:amountKrw ?amountKrw }
+    OPTIONAL { ?r kg:amountBasis ?amountBasis }
+    OPTIONAL { ?r kg:creditorName ?creditorName }
+}
+ORDER BY ?guarantorId ?relationId

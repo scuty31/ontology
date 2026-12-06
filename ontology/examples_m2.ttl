@@ -1,0 +1,344 @@
+# =====================================================================
+# kgraph 예시 인스턴스 — M2 추가분 v0.2.0 (2026-12-06) — 전부 가상 데이터
+#  - examples.ttl(M1 + M2 골격)과 **합쳐서** 쓴다. 이 파일은 examples.ttl의 엔터티·근거·M2 골격 관계 IRI를 재사용하고,
+#    골격 관계에 M2 속성(금액·유형·추출 활동 등)을 덧붙인다(같은 주어에 대한 트리플을 이 파일에 둠).
+#  - examples.ttl을 고치지 않은 이유: tests/common/test_fixtures.py가 examples.ttl의 엔터티 ID·근거 ID 집합과
+#    kg:validTo 개수를 F-00 픽스처(tests/fixtures/mini_graph)와 1:1로 대조한다. 새 엔터티·근거·validTo는 이 파일에만 둔다.
+#  - 접수번호(일련번호 99xxxx)·고유번호(9999xxxx)·해시는 모두 가상이다. DART·공정위를 조회하지 말 것.
+#  - CQ-10~17 기대 결과(ontology/cq_queries/CQ-1N.expected.json)는 examples.ttl + 이 파일 기준이다.
+#
+# 시나리오 (FY2025 = 2025-12-31 기준 / 2026-03 공시, FY2022 = 2022-12-31 기준 / 2023-03 공시)
+#   채무보증   다솜건설 → 사랑개발PFV  30,000백만원 KRW (FY2025, 골격 관계에 속성 추가)
+#              다솜건설 → 사랑개발PFV  20,000백만원 KRW (FY2022, FY2025 보고서 접수일 2026-03-25에 종료)
+#              다솜건설 → 하늘개발      USD 10,000,000 (FY2025, 외화 → amountKrw 없음)
+#              가온전자 → 아라테크      50,000백만원 KRW 한도 (FY2025)
+#   신용보강   다솜건설 → 사랑개발PFV  책임준공, 금액 없음 (FY2025, 골격 관계에 속성 추가)
+#              다솜건설 → 하늘개발      자금보충 20,000백만원 한도 (FY2025)
+#   거래       마루소재 → A사(익명)     매출 비중 32% (마루소재 공시, 골격 관계에 속성 추가)
+#              마루소재 → 가온전자      매출 비중 18.5% (마루소재 공시)
+#              B사(익명) → 가온전자     매입 비중 45% (가온전자 공시)
+#   기업집단   라온(GRP:G9001, 동일인 김가온, 공시대상기업집단)
+#              공정위 2025-05 지정: 라온홀딩스(골격 관계), 가온전자 → 2026-05-01 지정으로 종료
+#              공정위 2026-05 지정: 라온홀딩스, 가온전자, 라온물류(미해소 UNR)
+#              가온전자 FY2025 사업보고서 계열회사 현황(LLM): 아라테크
+#   재무       가온전자 FY2023~FY2025 연결 6개 계정
+# =====================================================================
+
+@prefix kg:       <https://w3id.org/kgraph/ontology/> .
+@prefix kgc-mkt:  <https://w3id.org/kgraph/code/market/> .
+@prefix kgc-mth:  <https://w3id.org/kgraph/code/method/> .
+@prefix kgc-src:  <https://w3id.org/kgraph/code/source-type/> .
+@prefix kgc-acct: <https://w3id.org/kgraph/code/account/> .
+@prefix kgc-ksic: <https://w3id.org/kgraph/code/ksic/> .
+@prefix kgd-e:    <https://w3id.org/kgraph/id/entity/> .
+@prefix kgd-r:    <https://w3id.org/kgraph/id/relation/> .
+@prefix kgd-ev:   <https://w3id.org/kgraph/id/evidence/> .
+@prefix kgd-ff:   <https://w3id.org/kgraph/id/financial-fact/> .
+@prefix kgd-x:    <https://w3id.org/kgraph/id/extraction/> .
+@prefix rdf:      <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------------------------------------------------------------------
+# 추출 활동 (LLM 설정)
+# ---------------------------------------------------------------------
+kgd-x:9e0000000000a001 a kg:ExtractionActivity ;
+    kg:extractionId "ext:9e0000000000a001" ;
+    kg:modelId "example-llm-1" ; kg:promptVersion "rel-v1" ; kg:pipelineVersion "pp-0.1" .
+
+kgd-x:9e0000000000a002 a kg:ExtractionActivity ;
+    kg:extractionId "ext:9e0000000000a002" ;
+    kg:modelId "example-llm-1" ; kg:promptVersion "affil-v1" ; kg:pipelineVersion "pp-0.1" .
+
+# ---------------------------------------------------------------------
+# 엔터티 (새로 등장하는 것만)
+# ---------------------------------------------------------------------
+kgd-e:99990011 a kg:Organization ;
+    kg:entityId "99990011" ; kg:nameKo "하늘개발" ;
+    kg:market kgc-mkt:UNLISTED ; kg:isResolved true ;
+    rdfs:comment "PF 시행사(가상)."@ko .
+
+# 공정위 소속회사 응답에 있으나 법인등록번호가 없어 이름 해소에 실패한 법인(16.5 해소 가정)
+kgd-e:UNR-c0ffee000011 a kg:Organization ;
+    kg:entityId "UNR:c0ffee000011" ; kg:nameKo "라온물류" ;
+    kg:market kgc-mkt:UNKNOWN ; kg:isResolved false .
+
+kgd-e:ANO-c2c2c2c2c2c2 a kg:AnonymousCounterparty ;
+    kg:entityId "ANO:c2c2c2c2c2c2" ; kg:nameKo "B사" ;
+    rdfs:comment "가온전자 사업보고서에 'B사'로만 표기된 원재료 매입처."@ko .
+
+# 기업집단 속성 (examples.ttl 골격 노드에 추가)
+kgd-e:GRP-G9001 kg:controllingPersonName "김가온" ; kg:groupCategory "DISCLOSURE_SUBJECT" ;
+    kg:hasEvidence kgd-ev:fc22026500000000 .
+
+# ---------------------------------------------------------------------
+# 근거
+# ---------------------------------------------------------------------
+# 공정위: 지정된 대규모기업집단(2026-05) — 집단 속성의 근거
+kgd-ev:fc22026500000000 a kg:Evidence ;
+    kg:evidenceId "ev:fc22026500000000" ; kg:sourceType kgc-src:FTC_API ;
+    kg:apiEndpoint "appnGroupSttusList" ; kg:docLocator "presentnYear=202605" ; kg:bsnsYear 2026 .
+
+# 공정위: 소속회사 개요(2026-05, 라온)
+kgd-ev:fc12026500000000 a kg:Evidence ;
+    kg:evidenceId "ev:fc12026500000000" ; kg:sourceType kgc-src:FTC_API ;
+    kg:apiEndpoint "affiliationCompSttusList" ; kg:docLocator "presentnYear=202605/unityGrupCode=G9001" ; kg:bsnsYear 2026 .
+
+# 다솜건설 FY2022 사업보고서 원문(우발부채)
+kgd-ev:f052022300000001 a kg:Evidence ;
+    kg:evidenceId "ev:f052022300000001" ; kg:sourceType kgc-src:DART_DOC ;
+    kg:rceptNo "20230327990505" ; kg:reportName "사업보고서 (2022.12)" ; kg:rceptDate "2023-03-27"^^xsd:date ;
+    kg:bsnsYear 2022 ; kg:filer kgd-e:99990005 ;
+    kg:sectionId "XI.3" ; kg:docLocator "XI.3.우발부채/table=2/row=1" ;
+    kg:sourceTextSha1 "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a01" ;
+    kg:snippet "| 사랑개발피에프브이 | 가상은행 | 20,000 | 보증잔액 |" .
+
+# 다솜건설 FY2025 사업보고서 원문 — 외화 보증, 자금보충
+kgd-ev:f052025300000003 a kg:Evidence ;
+    kg:evidenceId "ev:f052025300000003" ; kg:sourceType kgc-src:DART_DOC ;
+    kg:rceptNo "20260325990505" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-25"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:filer kgd-e:99990005 ;
+    kg:sectionId "XI.3" ; kg:docLocator "XI.3.우발부채/table=2/row=2" ;
+    kg:sourceTextSha1 "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a02" ;
+    kg:snippet "| 하늘개발 | Global Bank | USD 10,000,000 | 보증한도 | 2025.03.01~2028.02.28 |" .
+
+kgd-ev:f052025300000004 a kg:Evidence ;
+    kg:evidenceId "ev:f052025300000004" ; kg:sourceType kgc-src:DART_DOC ;
+    kg:rceptNo "20260325990505" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-25"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:filer kgd-e:99990005 ;
+    kg:sectionId "XI.3" ; kg:docLocator "XI.3.우발부채/para=6" ;
+    kg:sourceTextSha1 "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a02" ;
+    kg:snippet "당사는 하늘개발의 PF 대출(대주: 누리캐피탈)에 대하여 20,000백만원 한도의 자금보충 약정을 체결하였습니다(약정기간 2025.06.30~2027.06.30)." .
+
+# 가온전자 FY2025 사업보고서 원문 — 보증, 매입처, 계열회사
+kgd-ev:f022025300000001 a kg:Evidence ;
+    kg:evidenceId "ev:f022025300000001" ; kg:sourceType kgc-src:DART_DOC ;
+    kg:rceptNo "20260319990202" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-19"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:filer kgd-e:99990002 ;
+    kg:sectionId "X.2" ; kg:docLocator "X.2.대주주 이외의 이해관계자와의 거래/table=1/row=1" ;
+    kg:sourceTextSha1 "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b01" ;
+    kg:snippet "| 아라테크 | 누리은행 | 50,000 | 채무보증한도 |" .
+
+kgd-ev:f022025300000002 a kg:Evidence ;
+    kg:evidenceId "ev:f022025300000002" ; kg:sourceType kgc-src:DART_DOC ;
+    kg:rceptNo "20260319990202" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-19"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:filer kgd-e:99990002 ;
+    kg:sectionId "II.3" ; kg:docLocator "II.3.원재료 및 생산설비/para=2" ;
+    kg:sourceTextSha1 "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b02" ;
+    kg:snippet "주요 원재료인 반도체 기판은 B사로부터 전체 매입액의 45%를 매입하고 있습니다." .
+
+kgd-ev:f022025300000003 a kg:Evidence ;
+    kg:evidenceId "ev:f022025300000003" ; kg:sourceType kgc-src:DART_DOC ;
+    kg:rceptNo "20260319990202" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-19"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:filer kgd-e:99990002 ;
+    kg:sectionId "IX.1" ; kg:docLocator "IX.1.계열회사 현황/table=1/row=3" ;
+    kg:sourceTextSha1 "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b03" ;
+    kg:snippet "| 비상장 | 아라테크 | 1101119000007 |" .
+
+# 마루소재 FY2025 사업보고서 원문 — 매출처
+kgd-ev:f032025300000002 a kg:Evidence ;
+    kg:evidenceId "ev:f032025300000002" ; kg:sourceType kgc-src:DART_DOC ;
+    kg:rceptNo "20260324990303" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-24"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:filer kgd-e:99990003 ;
+    kg:sectionId "II.4" ; kg:docLocator "II.4.매출/para=13" ;
+    kg:sourceTextSha1 "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c01" ;
+    kg:snippet "그 밖의 주요 매출처는 가온전자(매출액의 18.5%, 전자소재)입니다." .
+
+# examples.ttl 골격 근거에 섹션 ID·검증 해시 추가(LLM 근거 필수 속성)
+kgd-ev:f052025300000001 kg:sectionId "XI.3" ; kg:sourceTextSha1 "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a02" .
+kgd-ev:f052025300000002 kg:sectionId "XI.3" ; kg:sourceTextSha1 "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a02" .
+kgd-ev:f032025300000001 kg:sectionId "II.4" ; kg:sourceTextSha1 "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c01" .
+
+# 가온전자 재무 주요계정(fnlttSinglAcnt) FY2023·FY2024 (FY2025는 examples.ttl ev:f022025700000000)
+kgd-ev:f022024700000000 a kg:Evidence ;
+    kg:evidenceId "ev:f022024700000000" ; kg:sourceType kgc-src:DART_API ;
+    kg:rceptNo "20250318990202" ; kg:reportName "사업보고서 (2024.12)" ; kg:rceptDate "2025-03-18"^^xsd:date ;
+    kg:bsnsYear 2024 ; kg:apiEndpoint "fnlttSinglAcnt" ; kg:filer kgd-e:99990002 .
+
+kgd-ev:f022023700000000 a kg:Evidence ;
+    kg:evidenceId "ev:f022023700000000" ; kg:sourceType kgc-src:DART_API ;
+    kg:rceptNo "20240319990202" ; kg:reportName "사업보고서 (2023.12)" ; kg:rceptDate "2024-03-19"^^xsd:date ;
+    kg:bsnsYear 2023 ; kg:apiEndpoint "fnlttSinglAcnt" ; kg:filer kgd-e:99990002 .
+
+# ---------------------------------------------------------------------
+# 채무보증 (GUARANTEES)
+# ---------------------------------------------------------------------
+# examples.ttl 골격(다솜건설 → 사랑개발PFV FY2025)에 속성 추가
+kgd-r:0508202560000001
+    kg:amountOriginal 30000000000.0 ; kg:currency "KRW" ; kg:amountKrw 30000000000 ;
+    kg:amountBasis "UNSPECIFIED" ; kg:creditorName "가상은행" ;
+    kg:extractedBy kgd-x:9e0000000000a001 .
+
+kgd-r:0508202260000001 a kg:GuaranteeRelation ;
+    kg:relationId "rel:0508202260000001" ;
+    kg:guarantor kgd-e:99990005 ; kg:guaranteedParty kgd-e:99990008 ;
+    kg:amountOriginal 20000000000.0 ; kg:currency "KRW" ; kg:amountKrw 20000000000 ;
+    kg:amountBasis "BALANCE" ; kg:creditorName "가상은행" ;
+    kg:basisDate "2022-12-31"^^xsd:date ; kg:disclosedAt "2023-03-27"^^xsd:date ; kg:validTo "2026-03-25"^^xsd:date ;
+    kg:method kgc-mth:LLM ; kg:confidence 0.90 ; kg:extractedBy kgd-x:9e0000000000a001 ;
+    kg:hasEvidence kgd-ev:f052022300000001 .
+
+kgd-r:0511202560000001 a kg:GuaranteeRelation ;
+    kg:relationId "rel:0511202560000001" ;
+    kg:guarantor kgd-e:99990005 ; kg:guaranteedParty kgd-e:99990011 ;
+    kg:amountOriginal 10000000.0 ; kg:currency "USD" ;
+    kg:amountBasis "LIMIT" ; kg:creditorName "Global Bank" ;
+    kg:startDate "2025-03-01"^^xsd:date ; kg:endDate "2028-02-28"^^xsd:date ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-25"^^xsd:date ;
+    kg:method kgc-mth:LLM ; kg:confidence 0.85 ; kg:extractedBy kgd-x:9e0000000000a001 ;
+    kg:hasEvidence kgd-ev:f052025300000003 .
+
+kgd-r:0207202560000001 a kg:GuaranteeRelation ;
+    kg:relationId "rel:0207202560000001" ;
+    kg:guarantor kgd-e:99990002 ; kg:guaranteedParty kgd-e:99990007 ;
+    kg:amountOriginal 50000000000.0 ; kg:currency "KRW" ; kg:amountKrw 50000000000 ;
+    kg:amountBasis "LIMIT" ; kg:creditorName "누리은행" ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-19"^^xsd:date ;
+    kg:method kgc-mth:LLM ; kg:confidence 0.92 ; kg:extractedBy kgd-x:9e0000000000a001 ;
+    kg:hasEvidence kgd-ev:f022025300000001 .
+
+# ---------------------------------------------------------------------
+# PF 신용보강 (CREDIT_ENHANCEMENT)
+# ---------------------------------------------------------------------
+kgd-r:0508202570000001
+    kg:enhancementType "COMPLETION_GUARANTEE" ;
+    kg:extractedBy kgd-x:9e0000000000a001 .
+
+kgd-r:0511202570000001 a kg:CreditEnhancementRelation ;
+    kg:relationId "rel:0511202570000001" ;
+    kg:enhancementProvider kgd-e:99990005 ; kg:enhancementBeneficiary kgd-e:99990011 ;
+    kg:enhancementType "FUNDING_SUPPLEMENT" ;
+    kg:amountOriginal 20000000000.0 ; kg:currency "KRW" ; kg:amountKrw 20000000000 ;
+    kg:amountBasis "LIMIT" ; kg:creditorName "누리캐피탈" ;
+    kg:startDate "2025-06-30"^^xsd:date ; kg:endDate "2027-06-30"^^xsd:date ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-25"^^xsd:date ;
+    kg:method kgc-mth:LLM ; kg:confidence 0.86 ; kg:extractedBy kgd-x:9e0000000000a001 ;
+    kg:hasEvidence kgd-ev:f052025300000004 .
+
+# ---------------------------------------------------------------------
+# 거래 (SUPPLIES_TO)
+# ---------------------------------------------------------------------
+kgd-r:03b1202580000001
+    kg:salesRatio 32.0 ;
+    kg:extractedBy kgd-x:9e0000000000a001 .
+
+kgd-r:0302202580000001 a kg:SupplyRelation ;
+    kg:relationId "rel:0302202580000001" ;
+    kg:supplier kgd-e:99990003 ; kg:customer kgd-e:99990002 ;
+    kg:salesRatio 18.5 ; kg:product "전자소재" ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-24"^^xsd:date ;
+    kg:method kgc-mth:LLM ; kg:confidence 0.87 ; kg:extractedBy kgd-x:9e0000000000a001 ;
+    kg:hasEvidence kgd-ev:f032025300000002 .
+
+kgd-r:c202202580000001 a kg:SupplyRelation ;
+    kg:relationId "rel:c202202580000001" ;
+    kg:supplier kgd-e:ANO-c2c2c2c2c2c2 ; kg:customer kgd-e:99990002 ;
+    kg:purchaseRatio 45.0 ; kg:product "반도체 기판" ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-19"^^xsd:date ;
+    kg:method kgc-mth:LLM ; kg:confidence 0.91 ; kg:extractedBy kgd-x:9e0000000000a001 ;
+    kg:hasEvidence kgd-ev:f022025300000002 .
+
+# ---------------------------------------------------------------------
+# 기업집단 소속 (MEMBER_OF_GROUP) — 공정위(정형) + 사업보고서(LLM) 이중 출처
+# ---------------------------------------------------------------------
+# examples.ttl 골격(라온홀딩스 2025-05 지정): 2026-05 지정 데이터가 수집 완료되어 그 날짜로 종료(16.8 FTC 규칙)
+kgd-r:01c1202540000001 kg:validTo "2026-05-01"^^xsd:date .
+
+kgd-r:02c1202540000001 a kg:GroupMembership ;
+    kg:relationId "rel:02c1202540000001" ;
+    kg:groupMember kgd-e:99990002 ; kg:group kgd-e:GRP-G9001 ;
+    kg:basisDate "2025-05-01"^^xsd:date ; kg:disclosedAt "2025-05-01"^^xsd:date ; kg:validTo "2026-05-01"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:fc12025500000000 .
+
+kgd-r:01c1202640000001 a kg:GroupMembership ;
+    kg:relationId "rel:01c1202640000001" ;
+    kg:groupMember kgd-e:99990001 ; kg:group kgd-e:GRP-G9001 ;
+    kg:basisDate "2026-05-01"^^xsd:date ; kg:disclosedAt "2026-05-01"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:fc12026500000000 .
+
+kgd-r:02c1202640000001 a kg:GroupMembership ;
+    kg:relationId "rel:02c1202640000001" ;
+    kg:groupMember kgd-e:99990002 ; kg:group kgd-e:GRP-G9001 ;
+    kg:basisDate "2026-05-01"^^xsd:date ; kg:disclosedAt "2026-05-01"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:fc12026500000000 .
+
+# 법인등록번호 없이 이름 해소 실패 → UNR 끝점, 신뢰도는 정형 기본값 1.0(해소 실패는 isResolved=false로 표시)
+kgd-r:ac11202640000001 a kg:GroupMembership ;
+    kg:relationId "rel:ac11202640000001" ;
+    kg:groupMember kgd-e:UNR-c0ffee000011 ; kg:group kgd-e:GRP-G9001 ;
+    kg:basisDate "2026-05-01"^^xsd:date ; kg:disclosedAt "2026-05-01"^^xsd:date ;
+    kg:method kgc-mth:STRUCTURED_API ; kg:confidence 1.0 ;
+    kg:hasEvidence kgd-ev:fc12026500000000 .
+
+# 사업보고서 계열회사 현황 추출(PRD Q7 (b) 경로) — 제출인 가온전자
+kgd-r:07c1202590000001 a kg:GroupMembership ;
+    kg:relationId "rel:07c1202590000001" ;
+    kg:groupMember kgd-e:99990007 ; kg:group kgd-e:GRP-G9001 ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-19"^^xsd:date ;
+    kg:method kgc-mth:LLM ; kg:confidence 0.95 ; kg:extractedBy kgd-x:9e0000000000a002 ;
+    kg:hasEvidence kgd-ev:f022025300000003 .
+
+# ---------------------------------------------------------------------
+# 재무 사실 (가온전자, 연결)
+#   examples.ttl 골격 kgd-ff:f02fy2025revenuecfs는 옛 IRI 꼴(ID 해시 아님)을 그대로 두고 속성만 채운다.
+# ---------------------------------------------------------------------
+kgd-ff:f02fy2025revenuecfs a kg:FinancialFact ;
+    kg:factId "fin:02f2025000000001" ; kg:fiscalYear 2025 ; kg:account kgc-acct:REVENUE ;
+    kg:valueKrw 1500000000000 ; kg:fsDiv "CFS" .
+
+kgd-ff:02f2025000000002 a kg:FinancialFact ; kg:factId "fin:02f2025000000002" ; kg:reportingEntity kgd-e:99990002 ;
+    kg:fiscalYear 2025 ; kg:account kgc-acct:OPERATING_INCOME ; kg:valueKrw 120000000000 ; kg:fsDiv "CFS" ;
+    kg:disclosedAt "2026-03-19"^^xsd:date ; kg:hasEvidence kgd-ev:f022025700000000 .
+kgd-ff:02f2025000000003 a kg:FinancialFact ; kg:factId "fin:02f2025000000003" ; kg:reportingEntity kgd-e:99990002 ;
+    kg:fiscalYear 2025 ; kg:account kgc-acct:NET_INCOME ; kg:valueKrw 90000000000 ; kg:fsDiv "CFS" ;
+    kg:disclosedAt "2026-03-19"^^xsd:date ; kg:hasEvidence kgd-ev:f022025700000000 .
+kgd-ff:02f2025000000004 a kg:FinancialFact ; kg:factId "fin:02f2025000000004" ; kg:reportingEntity kgd-e:99990002 ;
+    kg:fiscalYear 2025 ; kg:account kgc-acct:TOTAL_ASSETS ; kg:valueKrw 2000000000000 ; kg:fsDiv "CFS" ;
+    kg:disclosedAt "2026-03-19"^^xsd:date ; kg:hasEvidence kgd-ev:f022025700000000 .
+kgd-ff:02f2025000000005 a kg:FinancialFact ; kg:factId "fin:02f2025000000005" ; kg:reportingEntity kgd-e:99990002 ;
+    kg:fiscalYear 2025 ; kg:account kgc-acct:TOTAL_LIABILITIES ; kg:valueKrw 1200000000000 ; kg:fsDiv "CFS" ;
+    kg:disclosedAt "2026-03-19"^^xsd:date ; kg:hasEvidence kgd-ev:f022025700000000 .
+kgd-ff:02f2025000000006 a kg:FinancialFact ; kg:factId "fin:02f2025000000006" ; kg:reportingEntity kgd-e:99990002 ;
+    kg:fiscalYear 2025 ; kg:account kgc-acct:TOTAL_EQUITY ; kg:valueKrw 800000000000 ; kg:fsDiv "CFS" ;
+    kg:disclosedAt "2026-03-19"^^xsd:date ; kg:hasEvidence kgd-ev:f022025700000000 .
+
+kgd-ff:02f2024000000001 a kg:FinancialFact ; kg:factId "fin:02f2024000000001" ; kg:reportingEntity kgd-e:99990002 ;
+    kg:fiscalYear 2024 ; kg:account kgc-acct:REVENUE ; kg:valueKrw 1400000000000 ; kg:fsDiv "CFS" ;
+    kg:disclosedAt "2025-03-18"^^xsd:date ; kg:hasEvidence kgd-ev:f022024700000000 .
+kgd-ff:02f2024000000002 a kg:FinancialFact ; kg:factId "fin:02f2024000000002" ; kg:reportingEntity kgd-e:99990002 ;
+    kg:fiscalYear 2024 ; kg:account kgc-acct:OPERATING_INCOME ; kg:valueKrw 100000000000 ; kg:fsDiv "CFS" ;
+    kg:disclosedAt "2025-03-18"^^xsd:date ; kg:hasEvidence kgd-ev:f022024700000000 .
+kgd-ff:02f2024000000003 a kg:FinancialFact ; kg:factId "fin:02f2024000000003" ; kg:reportingEntity kgd-e:99990002 ;
+    kg:fiscalYear 2024 ; kg:account kgc-acct:NET_INCOME ; kg:valueKrw 70000000000 ; kg:fsDiv "CFS" ;
+    kg:disclosedAt "2025-03-18"^^xsd:date ; kg:hasEvidence kgd-ev:f022024700000000 .
+kgd-ff:02f2024000000004 a kg:FinancialFact ; kg:factId "fin:02f2024000000004" ; kg:reportingEntity kgd-e:99990002 ;
+    kg:fiscalYear 2024 ; kg:account kgc-acct:TOTAL_ASSETS ; kg:valueKrw 1900000000000 ; kg:fsDiv "CFS" ;
+    kg:disclosedAt "2025-03-18"^^xsd:date ; kg:hasEvidence kgd-ev:f022024700000000 .
+kgd-ff:02f2024000000005 a kg:FinancialFact ; kg:factId "fin:02f2024000000005" ; kg:reportingEntity kgd-e:99990002 ;
+    kg:fiscalYear 2024 ; kg:account kgc-acct:TOTAL_LIABILITIES ; kg:valueKrw 1140000000000 ; kg:fsDiv "CFS" ;
+    kg:disclosedAt "2025-03-18"^^xsd:date ; kg:hasEvidence kgd-ev:f022024700000000 .
+kgd-ff:02f2024000000006 a kg:FinancialFact ; kg:factId "fin:02f2024000000006" ; kg:reportingEntity kgd-e:99990002 ;
+    kg:fiscalYear 2024 ; kg:account kgc-acct:TOTAL_EQUITY ; kg:valueKrw 760000000000 ; kg:fsDiv "CFS" ;
+    kg:disclosedAt "2025-03-18"^^xsd:date ; kg:hasEvidence kgd-ev:f022024700000000 .
+
+kgd-ff:02f2023000000001 a kg:FinancialFact ; kg:factId "fin:02f2023000000001" ; kg:reportingEntity kgd-e:99990002 ;
+    kg:fiscalYear 2023 ; kg:account kgc-acct:REVENUE ; kg:valueKrw 1300000000000 ; kg:fsDiv "CFS" ;
+    kg:disclosedAt "2024-03-19"^^xsd:date ; kg:hasEvidence kgd-ev:f022023700000000 .
+kgd-ff:02f2023000000002 a kg:FinancialFact ; kg:factId "fin:02f2023000000002" ; kg:reportingEntity kgd-e:99990002 ;
+    kg:fiscalYear 2023 ; kg:account kgc-acct:OPERATING_INCOME ; kg:valueKrw 80000000000 ; kg:fsDiv "CFS" ;
+    kg:disclosedAt "2024-03-19"^^xsd:date ; kg:hasEvidence kgd-ev:f022023700000000 .
+kgd-ff:02f2023000000003 a kg:FinancialFact ; kg:factId "fin:02f2023000000003" ; kg:reportingEntity kgd-e:99990002 ;
+    kg:fiscalYear 2023 ; kg:account kgc-acct:NET_INCOME ; kg:valueKrw -5000000000 ; kg:fsDiv "CFS" ;
+    kg:disclosedAt "2024-03-19"^^xsd:date ; kg:hasEvidence kgd-ev:f022023700000000 .
+kgd-ff:02f2023000000004 a kg:FinancialFact ; kg:factId "fin:02f2023000000004" ; kg:reportingEntity kgd-e:99990002 ;
+    kg:fiscalYear 2023 ; kg:account kgc-acct:TOTAL_ASSETS ; kg:valueKrw 1750000000000 ; kg:fsDiv "CFS" ;
+    kg:disclosedAt "2024-03-19"^^xsd:date ; kg:hasEvidence kgd-ev:f022023700000000 .
+kgd-ff:02f2023000000005 a kg:FinancialFact ; kg:factId "fin:02f2023000000005" ; kg:reportingEntity kgd-e:99990002 ;
+    kg:fiscalYear 2023 ; kg:account kgc-acct:TOTAL_LIABILITIES ; kg:valueKrw 1050000000000 ; kg:fsDiv "CFS" ;
+    kg:disclosedAt "2024-03-19"^^xsd:date ; kg:hasEvidence kgd-ev:f022023700000000 .
+kgd-ff:02f2023000000006 a kg:FinancialFact ; kg:factId "fin:02f2023000000006" ; kg:reportingEntity kgd-e:99990002 ;
+    kg:fiscalYear 2023 ; kg:account kgc-acct:TOTAL_EQUITY ; kg:valueKrw 700000000000 ; kg:fsDiv "CFS" ;
+    kg:disclosedAt "2024-03-19"^^xsd:date ; kg:hasEvidence kgd-ev:f022023700000000 .

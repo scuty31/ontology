@@ -1,0 +1,20 @@
+PREFIX kg:   <https://w3id.org/kgraph/ontology/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+# CQ-16: 사업연도 Y의 X 매출·영업이익·순이익·자산·부채·자본은? 3개년 추이는?
+# 파라미터(사전 바인딩): ?x = X 엔터티 IRI, ?year = Y(xsd:integer), ?asOf = xsd:date
+# 결과 = (사업연도, 계정) 행, 사업연도 Y-2 ~ Y. 표(연도 × 계정) 변환은 호출자가 한다.
+# 규칙 (16.6): 재무 사실은 disclosedAt <= asOf일 때만 보인다(validTo 없음). 같은 (연도, 계정)에 연결(CFS)이 보이면 연결만,
+#              없으면 별도(OFS). 값은 그 사업연도 사업보고서의 당기 값.
+SELECT ?fiscalYear ?account ?valueKrw ?fsDiv ?disclosedAt ?factId
+WHERE {
+    ?f a kg:FinancialFact ; kg:reportingEntity ?x ; kg:fiscalYear ?fiscalYear ; kg:account ?acc ;
+       kg:valueKrw ?valueKrw ; kg:fsDiv ?fsDiv ; kg:disclosedAt ?disclosedAt ; kg:factId ?factId .
+    ?acc skos:notation ?account .
+    FILTER(?fiscalYear <= ?year && ?fiscalYear >= ?year - 2)
+    FILTER(?disclosedAt <= ?asOf)
+    FILTER(?fsDiv = "CFS" || NOT EXISTS {
+        ?f2 a kg:FinancialFact ; kg:reportingEntity ?x ; kg:fiscalYear ?fiscalYear ; kg:account ?acc ;
+            kg:fsDiv "CFS" ; kg:disclosedAt ?d2 .
+        FILTER(?d2 <= ?asOf) })
+}
+ORDER BY ?fiscalYear ?account

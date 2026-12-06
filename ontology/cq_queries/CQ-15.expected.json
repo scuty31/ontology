@@ -1,0 +1,37 @@
+{
+  "cq": "CQ-15",
+  "question": "이 관계의 획득 방식(정형 API/LLM/규칙), 신뢰도, 원문 발췌",
+  "sparql": "CQ-15.rq",
+  "cypher": "CQ-15.cypher",
+  "columns": ["relType", "method", "confidence", "extractionId", "modelId", "promptVersion", "pipelineVersion", "evidenceId", "sourceType", "rceptNo", "reportName", "apiEndpoint", "sectionId", "docLocator", "snippet", "sourceTextSha1", "filerId"],
+  "cases": [
+    {
+      "name": "LLM 추출 채무보증: 추출 활동(모델·프롬프트·후처리 버전) + 섹션·발췌·검증 해시",
+      "params": {"relationId": "rel:0508202560000001"},
+      "expected": [
+        ["GUARANTEES", "LLM", 0.88, "ext:9e0000000000a001", "example-llm-1", "rel-v1", "pp-0.1", "ev:f052025300000001", "DART_DOC", "20260325990505", "사업보고서 (2025.12)", null, "XI.3", "XI.3.우발부채/table=2/row=1", "당사는 사랑개발피에프브이의 PF 대출 30,000백만원에 대하여 채무보증을 제공하고 있습니다.", "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a02", "99990005"]
+      ]
+    },
+    {
+      "name": "정형 API 지분 관계: 추출 활동 없음, API명",
+      "params": {"relationId": "rel:0102202510000001"},
+      "expected": [
+        ["HOLDS_SHARES", "STRUCTURED_API", 1, null, null, null, null, "ev:f012025100000000", "DART_API", "20260318990101", "사업보고서 (2025.12)", "otrCprInvstmntSttus", null, null, null, null, "99990001"]
+      ]
+    },
+    {
+      "name": "공정위 API 기업집단 소속(미해소 계열사): FTC_API 근거, 조회 인자 위치",
+      "params": {"relationId": "rel:ac11202640000001"},
+      "expected": [
+        ["MEMBER_OF_GROUP", "STRUCTURED_API", 1, null, null, null, null, "ev:fc12026500000000", "FTC_API", null, null, "affiliationCompSttusList", null, "presentnYear=202605/unityGrupCode=G9001", null, null, null]
+      ]
+    },
+    {
+      "name": "사업보고서 계열회사 현황 추출(LLM) 소속 관계",
+      "params": {"relationId": "rel:07c1202590000001"},
+      "expected": [
+        ["MEMBER_OF_GROUP", "LLM", 0.95, "ext:9e0000000000a002", "example-llm-1", "affil-v1", "pp-0.1", "ev:f022025300000003", "DART_DOC", "20260319990202", "사업보고서 (2025.12)", null, "IX.1", "IX.1.계열회사 현황/table=1/row=3", "| 비상장 | 아라테크 | 1101119000007 |", "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b03", "99990002"]
+      ]
+    }
+  ]
+}

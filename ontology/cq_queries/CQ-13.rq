@@ -1,0 +1,39 @@
+PREFIX kg:   <https://w3id.org/kgraph/ontology/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+# CQ-13: X가 소속된 기업집단(대규모기업집단)과 그 계열사 목록, 동일인은?
+# 파라미터(사전 바인딩): ?x = X 엔터티 IRI, ?asOf = xsd:date
+# 규칙 (docs/04_ontology_spec.md 16.5·16.8)
+#  - X의 소속 관계가 asOf에 하나라도 보이는 기업집단 G를 찾고, G의 소속 관계 중 asOf에 보이는 것을 모두 낸다.
+#  - 출처 2종(공정위 API = STRUCTURED_API/FTC_API, 사업보고서 계열회사 현황 = LLM/DART_DOC)은 평행 스냅샷으로 둘 다 낸다.
+#    M2 스냅샷 키 = (계열사, G, 출처 키), 출처 키 = 근거 제출인(없으면 출처 유형).
+#  - 동일인명·지정 구분은 기업집단 엔터티의 최신값이다(시점 무관, 0.5절). 미해소 계열사는 memberResolved=false(UNR).
+SELECT DISTINCT ?groupId ?groupName ?controllingPersonName ?groupCategory
+       ?memberId ?memberName ?memberMarket ?memberResolved ?method ?sourceType ?basisDate ?relationId
+WHERE {
+    ?mx a kg:GroupMembership ; kg:groupMember ?x ; kg:group ?g ; kg:disclosedAt ?dx .
+    FILTER(?dx <= ?asOf)
+    FILTER NOT EXISTS { ?mx kg:validTo ?vtx . FILTER(?vtx <= ?asOf) }
+    ?r a kg:GroupMembership ; kg:group ?g ; kg:groupMember ?y ;
+       kg:relationId ?relationId ; kg:basisDate ?basisDate ; kg:disclosedAt ?d ;
+       kg:method/skos:notation ?method ; kg:hasEvidence ?ev .
+    FILTER(?d <= ?asOf)
+    FILTER NOT EXISTS { ?r kg:validTo ?vt . FILTER(?vt <= ?asOf) }
+    ?ev kg:sourceType ?st . ?st skos:notation ?sourceType . OPTIONAL { ?ev kg:filer ?f }
+    BIND(COALESCE(?f, ?st) AS ?srcKey)
+    FILTER NOT EXISTS {
+        ?r2 a kg:GroupMembership ; kg:group ?g ; kg:groupMember ?y ;
+            kg:basisDate ?b2 ; kg:disclosedAt ?d2 ; kg:hasEvidence ?ev2 .
+        FILTER(?d2 <= ?asOf)
+        FILTER NOT EXISTS { ?r2 kg:validTo ?vt2 . FILTER(?vt2 <= ?asOf) }
+        ?ev2 kg:sourceType ?st2 . OPTIONAL { ?ev2 kg:filer ?f2 }
+        FILTER(COALESCE(?f2, ?st2) = ?srcKey)
+        FILTER(?b2 > ?basisDate || (?b2 = ?basisDate && ?d2 > ?d))
+    }
+    ?g kg:entityId ?groupId ; kg:nameKo ?groupName .
+    OPTIONAL { ?g kg:controllingPersonName ?controllingPersonName }
+    OPTIONAL { ?g kg:groupCategory ?groupCategory }
+    ?y kg:entityId ?memberId ; kg:nameKo ?memberName .
+    OPTIONAL { ?y kg:market/skos:notation ?memberMarket }
+    OPTIONAL { ?y kg:isResolved ?memberResolved }
+}
+ORDER BY ?groupId ?memberId ?relationId

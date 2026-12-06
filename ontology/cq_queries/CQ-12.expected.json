@@ -1,0 +1,30 @@
+{
+  "cq": "CQ-12",
+  "question": "X의 주요 매출처·공급처와 매출(매입) 비중, 익명 거래처 구분",
+  "sparql": "CQ-12.rq",
+  "cypher": "CQ-12.cypher",
+  "columns": ["role", "counterpartyId", "counterpartyName", "isAnonymous", "salesRatio", "purchaseRatio", "product", "amountKrw", "filerId", "basisDate", "confidence", "relationId"],
+  "cases": [
+    {
+      "name": "마루소재 최신: 매출처 2곳(실명 가온전자, 익명 A사) — salesRatio(공급사 매출 대비)",
+      "params": {"x": "99990003", "asOf": "2026-12-01"},
+      "expected": [
+        ["CUSTOMER", "99990002", "가온전자", false, 18.5, null, "전자소재", null, "99990003", "2025-12-31", 0.87, "rel:0302202580000001"],
+        ["CUSTOMER", "ANO:b1b1b1b1b1b1", "A사", true, 32, null, null, null, "99990003", "2025-12-31", 0.9, "rel:03b1202580000001"]
+      ]
+    },
+    {
+      "name": "가온전자 최신: 공급처 2곳 — 마루소재(마루소재 공시, salesRatio), 익명 B사(가온전자 공시, purchaseRatio)",
+      "params": {"x": "99990002", "asOf": "2026-12-01"},
+      "expected": [
+        ["SUPPLIER", "99990003", "마루소재", false, 18.5, null, "전자소재", null, "99990003", "2025-12-31", 0.87, "rel:0302202580000001"],
+        ["SUPPLIER", "ANO:c2c2c2c2c2c2", "B사", true, null, 45, "반도체 기판", null, "99990002", "2025-12-31", 0.91, "rel:c202202580000001"]
+      ]
+    },
+    {
+      "name": "마루소재 2025-12-31: FY2025 보고서 이전 → 빈 결과",
+      "params": {"x": "99990003", "asOf": "2025-12-31"},
+      "expected": []
+    }
+  ]
+}
