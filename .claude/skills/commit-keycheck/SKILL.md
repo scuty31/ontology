@@ -20,7 +20,7 @@ git diff --cached --name-only | grep -E '(^|/)\.env' | grep -v '\.env\.example$'
 git diff --cached --name-only | grep -E '^data/'
 
 # (2) 형식 패턴 — 출력 없어야 함
-git diff --cached -U0 | grep -nE 'crtfc_key=[0-9A-Za-z]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|(DART_API_KEY|ANTHROPIC_API_KEY|NEO4J_PASSWORD)[[:space:]]*=[[:space:]]*[^<"$[:space:]]{6,}'
+git diff --cached -U0 | grep -nE 'crtfc_key=[0-9A-Za-z]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|(DART_API_KEY|ANTHROPIC_API_KEY|DATA_API_KEY|NEO4J_PASSWORD)[[:space:]]*=[[:space:]]*[^<"$[:space:]]{6,}'
 
 # (3) 실제 키 값 대조 — 값은 출력하지 않고 항목별 0/HIT만
 .venv/Scripts/python - <<'PY'
@@ -28,8 +28,8 @@ import subprocess
 from kgraph.common.config import get_settings
 s = get_settings()
 diff = subprocess.run(["git", "diff", "--cached"], capture_output=True, text=True, encoding="utf-8").stdout
-for name in ("dart_api_key", "anthropic_api_key", "neo4j_password"):
-    v = getattr(s, name)
+for name in ("dart_api_key", "anthropic_api_key", "data_api_key", "neo4j_password"):
+    v = getattr(s, name, None)  # data_api_key는 T-62 전에는 필드가 없어 None
     v = v.get_secret_value() if v is not None else ""
     print(name, "HIT" if len(v) >= 6 and v in diff else "0")
 PY
