@@ -1,5 +1,12 @@
 # 8일차(2026-12-08) Claude 세션 인계 — 7일차에서
 
+> **마감 뒤 갱신 (2026-12-07 23:40 KST, 오케스트레이터)** — 아래 본문보다 이 절이 우선한다.
+> - **T-55 done(D-211)**: GPT r3 → qa-tester 2차 QA PASS(비DB 943 passed·실패 0, 7688 93 passed, e2e 11 passed) → pm done. 커밋 b8a96f1·5cadf83·bdb2d56, 푸시 완료(origin/main = bdb2d56). 본문 아침 일 2번(T-55 QA)은 끝났다.
+> - `test_edge_args` 임시 알려진 실패는 종료. 남은 알려진 실패는 Neo4j 1건(D-174 ①, T-59가 해소)뿐.
+> - GPT 진행 상태: T-57 실API 스모크 기록 완료(브라우저 클릭·새 탭 확인 기록만 남음), T-63 슬롯 B 착수(초기 테스트 9건, tasks 상태 갱신은 GPT 보고 뒤). 슬롯 A는 T-59 착수 가능(7688 비어 있음).
+> - 미커밋(GPT 진행 중, 커밋하지 않음): T-57 `web/`·`docs/specs/T-57.md`·`docs/reports/t57_report.md`·`docs/claude_gpt/2026-12-0{7,8}_T-57_gpt.md`, T-63 `src/kgraph/ingest/ftc/groups.py`·`tests/ingest/test_ftc_groups.py`·`docs/specs/T-63.md`.
+> - 8일차 Claude 첫 일: 아침 확인 → T-53 2일차, pm T-61 캔버스(T-54 캔버스에 D-211 (2)② 포함), U-11·T-72·T-64 캔버스, T-57 기록 오면 QA→판정, T-63·T-59 review 오면 QA→판정.
+
 ## 먼저 읽을 것
 1. `docs/reports/daily/2026-12-07.md`: 7일차 결과·운영 사건·비DB 마감 측정
 2. `docs/decisions.md` D-184~D-205. 특히 D-186(T-53 2일차 운영 규칙), D-188(2차 분해), D-189·D-192·D-199·D-200(Anthropic 비용 규칙), D-193(GPT 슬롯 순서), D-196(비DB 기준 = 실패 0), D-197(`test_edge_args` → T-55 QA), D-203(T-72 전달 10항), D-205(F-14 분모)
