@@ -36,9 +36,9 @@ DEFAULT_TRAVERSAL_TYPES = [kind for kind in get_args(RelType) if kind != "MEMBER
 
 
 def _check_page(limit: int, offset: int, maximum: int) -> None:
-    if not isinstance(limit, int) or not 1 <= limit <= maximum:
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= maximum:
         raise ValueError(f"limit must be 1..{maximum}")
-    if not isinstance(offset, int) or not 0 <= offset <= MAX_PATH_ROWS:
+    if isinstance(offset, bool) or not isinstance(offset, int) or not 0 <= offset <= MAX_PATH_ROWS:
         raise ValueError(f"offset must be 0..{MAX_PATH_ROWS}")
 
 
@@ -203,7 +203,11 @@ class PathFinder:
         _check_page(limit, offset, MAX_EXPOSURE_LIMIT)
         if sides is not None and any(side not in get_args(Side) for side in sides):
             raise ValueError("invalid exposure side")
-        if min_share_ratio is not None and not 0 <= min_share_ratio <= 100:
+        if min_share_ratio is not None and (
+            isinstance(min_share_ratio, bool)
+            or not isinstance(min_share_ratio, (int, float))
+            or not 0 <= min_share_ratio <= 100
+        ):
             raise ValueError("min_share_ratio must be 0..100")
         types = self._svc._check_rel_types(rel_types or DEFAULT_TRAVERSAL_TYPES)
         label = "Listed" if listed_only else "Entity"

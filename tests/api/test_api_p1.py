@@ -38,3 +38,11 @@ def test_invalid_exposure_parameters(params):
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "INVALID_ARG"
     assert "X-KGraph-Result-Total" not in response.headers
+
+def test_openapi_describes_requested_limit_and_next_page():
+    path = main.create_app().openapi()["paths"]["/api/v1/paths"]["get"]
+    headers = path["responses"]["200"]["headers"]
+    limit = headers["X-KGraph-Result-Limit"]["description"]
+    assert "limit" in limit and "50" in limit and "500" in limit
+    assert "offset + limit" in headers["X-KGraph-Result-Limited"]["description"]
+    assert "경로는 10개, 노출 기업은 100개까지" not in limit
