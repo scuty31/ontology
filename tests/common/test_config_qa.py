@@ -161,7 +161,7 @@ def test_env_example_has_names_only():
     lines = [l for l in (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
              if l.strip() and not l.lstrip().startswith("#")]
     names = {l.split("=", 1)[0].strip() for l in lines}
-    assert names == {"DART_API_KEY", "ANTHROPIC_API_KEY", "NEO4J_URI", "NEO4J_USER", "NEO4J_PASSWORD"}
+    assert names == {"DART_API_KEY", "ANTHROPIC_API_KEY", "NEO4J_URI", "NEO4J_USER", "NEO4J_PASSWORD", "DATA_API_KEY"}
     for l in lines:
         assert l.split("=", 1)[1].strip() == "", f"값이 들어 있음: {l.split('=')[0]}"
 

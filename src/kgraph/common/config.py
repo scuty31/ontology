@@ -31,6 +31,7 @@ class Settings(BaseSettings):
 
     dart_api_key: SecretStr | None = None       # env DART_API_KEY
     anthropic_api_key: SecretStr | None = None   # env ANTHROPIC_API_KEY
+    data_api_key: SecretStr | None = None        # env DATA_API_KEY (data.go.kr 공정위 OpenAPI)
     neo4j_uri: str | None = None                # env NEO4J_URI
     neo4j_user: str | None = None               # env NEO4J_USER
     neo4j_password: SecretStr | None = None     # env NEO4J_PASSWORD
