@@ -1,0 +1,5 @@
+{"status":"000","message":"정상","page_no":1,"page_count":100,"total_count":5,"total_page":2,"list":[
+{"corp_cls":"Y","corp_name":"가상건설","corp_code":"99999999","stock_code":"999990","report_nm":"[기재정정]사업보고서 (2023.12)","rcept_no":"20240520000123","flr_nm":"가상건설","rcept_dt":"20240520","rm":""},
+{"corp_cls":"Y","corp_name":"가상건설","corp_code":"99999999","stock_code":"999990","report_nm":"반기보고서 (2023.06)","rcept_no":"20230814000456","flr_nm":"가상건설","rcept_dt":"20230814","rm":""},
+{"corp_cls":"Y","corp_name":"가상건설","corp_code":"99999999","stock_code":"999990","report_nm":"사업보고서 (2023.12)","rcept_no":"20240315000789","flr_nm":"가상건설","rcept_dt":"20240315","rm":"연"}
+]}

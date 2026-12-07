@@ -1,0 +1,4 @@
+{"status":"000","message":"정상","page_no":2,"page_count":100,"total_count":5,"total_page":2,"list":[
+{"corp_cls":"Y","corp_name":"가상건설","corp_code":"99999999","stock_code":"999990","report_nm":"사업보고서 (2022.12)","rcept_no":"20230320000111","flr_nm":"가상건설","rcept_dt":"20230320","rm":"연"},
+{"corp_cls":"Y","corp_name":"가상건설","corp_code":"99999999","stock_code":"999990","report_nm":" [첨부정정] 사업보고서 (2022.12) ","rcept_no":"20230320000222","flr_nm":"가상건설","rcept_dt":"20230320","rm":""}
+]}

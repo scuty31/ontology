@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DOCUMENT xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="dart4.xsd">
+<DOCUMENT-NAME ACODE="11011">사업보고서</DOCUMENT-NAME>
+<FORMULA-VERSION ADATE="20230823">5.6</FORMULA-VERSION>
+<COMPANY-NAME AREGCIK="99999999">가상건설</COMPANY-NAME>
+<SUMMARY><EXTRACTION ACODE="COMPANY_NAME">메타데이터는 본문에서 빠진다</EXTRACTION></SUMMARY>
+<BODY>
+<COVER>
+<COVER-TITLE AUNIT="SUBMIT_FORM">사 업 보 고 서</COVER-TITLE>
+<TABLE BORDER="0"><TBODY>
+<TR><TD>회사명 :</TD><TD>가상건설 주식회사</TD></TR>
+</TBODY></TABLE>
+</COVER>
+<SECTION-1 ACLASS="MANDATORY" APARTSOURCE="SOURCE">
+<TITLE ATOC="Y" AASSOCNOTE="D-0-1-0-0">I. 회사의 개요</TITLE>
+<SECTION-2 ACLASS="MANDATORY">
+<TITLE ATOC="Y" AASSOCNOTE="D-0-1-1-0">1. 회사의 개요</TITLE>
+<P>당사는 건설 &amp; 엔지니어링 회사로서
+   R&D 센터를 운영합니다.</P>
+<P><SPAN USERMARK="B">본점</SPAN>은 서울특별시에 있습니다.<BR/>설립일은 1999년 1월 1일입니다.</P>
+</SECTION-2>
+<SECTION-2 ACLASS="MANDATORY">
+<TITLE ATOC="Y">2. 회사의 연혁</TITLE>
+<P>2020년 상호 변경</P>
+</SECTION-2>
+<P>대목차 꼬리 문단</P>
+</SECTION-1>
+<SECTION-1 ACLASS="MANDATORY">
+<TITLE ATOC="Y">II. 사업의 내용</TITLE>
+<SECTION-2>
+<TITLE ATOC="Y">1. 사업의 개요</TITLE>
+<P>(단위 : 백만원)</P>
+<TABLE-GROUP>
+<TABLE BORDER="1" WIDTH="600">
+<THEAD>
+<TR><TH ROWSPAN="2">구 분</TH><TH COLSPAN="2">제 25 기</TH><TH>제 24 기</TH></TR>
+<TR><TH>금액</TH><TH>비율</TH><TH>금액</TH></TR>
+</THEAD>
+<TBODY>
+<TR><TD ROWSPAN="2">건축</TD><TE ACODE="A1">1,234,567</TE><TE>(12.5)</TE><TE>-</TE></TR>
+<TR><TE>△3,000</TE><TE>0.1</TE><TE>
+  2,000
+</TE></TR>
+<TR><TD>토목<BR/>플랜트</TD><TU AUNIT="UNIT">합계</TU><TD></TD><TD COLSPAN="0">5</TD></TR>
+</TBODY>
+</TABLE>
+</TABLE-GROUP>
+<P>표 다음 문단</P>
+<SECTION-3>
+<TITLE ATOC="N">가. 주요 제품</TITLE>
+<P>아파트</P>
+</SECTION-3>
+<SECTION-3>
+<TITLE ATOC="N">가. 주요 제품(중복 번호)</TITLE>
+<P>오피스텔</P>
+</SECTION-3>
+</SECTION-2>
+<SECTION-2>
+<TITLE ATOC="Y">주요 원재료</TITLE>
+<P>시멘트</P>
+</SECTION-2>
+</SECTION-1>
+<SECTION-1>
+<TITLE ATOC="Y">Ⅲ. 재무에 관한 사항</TITLE>
+<P>재무 요약</P>
+</SECTION-1>
+<SECTION-1>
+<TITLE ATOC="Y">XI. 그 밖에 투자자 보호를 위하여 필요한 사항</TITLE>
+<SECTION-2>
+<TITLE ATOC="Y">2. 우발부채 등에 관한 사항</TITLE>
+<P>가. 채무보증 현황</P>
+<TABLE>
+<TR><TD>채무자</TD><TD>채권자</TD><TD>보증금액</TD></TR>
+<TR><TD>가상개발(주)</TD><TD>가상은행</TD><TD>50,000</TD></TR>
+</TABLE>
+<TABLE>
+<TR><TD>소송</TD><TD>없음</TD></TR>
+</TABLE>
+</SECTION-2>
+</SECTION-1>
+<SECTION-1>
+<TITLE ATOC="Y">【 전문가의 확인 】</TITLE>
+<P>해당사항 없음</P>
+</SECTION-1>
+</BODY>
+</DOCUMENT>

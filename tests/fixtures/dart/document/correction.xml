@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DOCUMENT xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="dart4.xsd">
+<DOCUMENT-NAME ACODE="11011">사업보고서</DOCUMENT-NAME>
+<COMPANY-NAME AREGCIK="99999999">가상건설</COMPANY-NAME>
+<BODY>
+<LIBRARY>
+<CORRECTION>
+<TITLE ATOC="Y" AASSOCNOTE="CORRECTION">정 정 신 고 (보고)</TITLE>
+<P USERMARK="F-14">1. 정정대상 공시서류 : 제25기 사업보고서</P>
+<TABLE><TR><TH>항목</TH><TH>정정전</TH><TH>정정후</TH></TR><TR><TD>매출액</TD><TD>1,000</TD><TD>1,100</TD></TR></TABLE>
+</CORRECTION>
+</LIBRARY>
+<LIBRARY>
+<SECTION-1 ACLASS="MANDATORY"><TITLE ATOC="Y">【 대표이사 등의 확인 】</TITLE><P>정정 전 확인서</P></SECTION-1>
+</LIBRARY>
+<COVER><COVER-TITLE>사 업 보 고 서</COVER-TITLE><TITLE ATOC="N">목     차</TITLE></COVER>
+<SECTION-1 ACLASS="MANDATORY"><TITLE ATOC="Y">【 대표이사 등의 확인 】</TITLE><P>확인서</P></SECTION-1>
+<SECTION-1><TITLE ATOC="Y">I. 회사의 개요</TITLE>
+<LIBRARY>
+<SECTION-2><TITLE ATOC="Y">1. 회사의 개요</TITLE><P>개요</P></SECTION-2>
+</LIBRARY>
+</SECTION-1>
+<SECTION-1><TITLE ATOC="Y">III. 재무에 관한 사항</TITLE>
+<SECTION-2><TITLE ATOC="Y">2. 연결재무제표</TITLE>
+<TABLE-GROUP><TITLE ATOC="Y" ATOCID="437">2-1. 연결 재무상태표</TITLE>
+<TABLE><TR><TD>자산총계</TD><TE>5,000</TE></TR></TABLE></TABLE-GROUP>
+</SECTION-2>
+</SECTION-1>
+</BODY>
+</DOCUMENT>
