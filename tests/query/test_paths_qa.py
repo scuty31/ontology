@@ -62,9 +62,12 @@ def test_id_parameters_are_bound_not_interpolated(pf, svc):
 
 
 def test_edge_args(pf):
-    assert pf.find_paths("99990001", "99990008", limit=0, as_of=LATEST) == []
-    assert pf.find_paths("99990001", "99990008", limit=-1, as_of=LATEST) == []
-    assert pf.exposure("99990001", limit=0, as_of=LATEST) == []
+    with pytest.raises(ValueError):
+        pf.find_paths("99990001", "99990008", limit=0, as_of=LATEST)
+    with pytest.raises(ValueError):
+        pf.find_paths("99990001", "99990008", limit=-1, as_of=LATEST)
+    with pytest.raises(ValueError):
+        pf.exposure("99990001", limit=0, as_of=LATEST)
     assert pf.exposure("no-such", as_of=LATEST) == []
     assert len(pf.find_paths("99990001", "99990008", max_hops=3, limit=1, as_of=LATEST)) == 1
     pf.find_paths("99990001", "99990008", as_of=None)            # as_of 기본(오늘) 동작
