@@ -11,6 +11,15 @@
 - **DART 키 노출 점검**: 완료, 노출 0(`data/` 87,703개 파일·git 이력).
 - 6일차 커밋은 모두 푸시했다(origin/main = f695a15).
 
+## 7일차 아침 확인 (Claude 오케스트레이터, 2026-12-07)
+
+- 7일차 계획서: `docs/reports/daily/2026-12-07_plan.md`(6일차 저녁의 GPT 실행 순서 요약은 7장에 보존).
+- Docker: `kgraph-neo4j` → `127.0.0.1:7687`, `kgraph-neo4j-test` → `127.0.0.1:7688` 둘 다 떠 있다. 8010 LISTEN 없음.
+- **열린 자원 알림 없음**(`docs/claude_gpt/` 전체 확인). T-60은 바로 7688 시작 줄을 쓰고 시작해도 된다.
+- git: origin/main = e4731cf, 작업 트리에 GPT 소유 파일 변경 없음. 미커밋은 `docs/reports/daily/2026-12-06.md`(+12줄, "T-46 GPT 구현 및 실데이터 검증" 절)와 7일차 계획서뿐이다. 6일차 보고서는 pm 소유라 커밋 여부는 사용자가 정한다. **일일 보고서·계획서는 더 고치지 않는다.**
+- 키 2건: 사용자 "입력 완료" 알림 아직 없음. GPT 7일차 작업은 키와 무관하다.
+- **Claude도 오늘 DART를 쓴다**: T-53 1일차(FY2024 + FY2023, 4,023사, 최대 16,092회). 소유 파일은 `src/kgraph/ingest/dart/*`·`data/`뿐이라 GPT 작업과 겹치지 않는다. GPT는 이 파일들과 `data/cache/dart_usage.json`을 건드리지 않는다. T-53 교차 QA는 GPT 몫이며, 시점(1일차 뒤 부분 QA 또는 2일차 뒤 일괄)은 pm이 T-53 캔버스에 적는다.
+
 ## 6일차 GPT 결과
 
 | 작업 | GPT 결과 | Claude 판정 |
@@ -56,14 +65,16 @@
 - 7688이 꺼져 있으면 직접 기동하지 말고 답변에 적는다.
 
 ## 사용자 일정 (참고)
-- 12-07: 키 2건 발급(Anthropic·공정위)
+- 12-07: 키 2건 발급(Anthropic·공정위). 들어오면 Claude pm이 M2 착수 조건 4/4 판정과 2차 분해(F-07·F-15·F-16·F-29·F-05 → F-14 GPT 등)를 한다
+- 12-07: T-53 1일차 DART 수집(Claude), 2일차(FY2021 + FY2025 E 보충)는 12-08 이후
 - 12-08~09: T-49 SC-03 새 표본 200행 검수
 - FY2025 E 보충 수집: 확정(D-183), T-53 2일차에 Claude가 실행. GPT는 T-53 교차 QA 예정
 
 ## 건드리면 안 되는 파일
 - `eval/sc03/sc03_sheet_20261202.csv`(사용자 소유 옛 시트, M1 검수 결과 보존 커밋 f695a15), `eval/sc03/sc03_sheet_20261206_m2.csv`(사용자 검수 중)
 - `docs/tasks.md`·`docs/status.md`·`docs/decisions.md`(pm), `docs/02_features.md` 등 기획 문서(planner), `ontology/`·`docs/04_ontology_spec.md`(architect), `README.md`
-- `src/kgraph/ingest/dart/*`(T-52 done, 다음 수정은 T-53), `.env`(열거나 출력 금지)
+- `src/kgraph/ingest/dart/*`·`data/normalized/raw_relations/`·`data/normalized/manifests/`·`data/cache/dart_usage.json`(오늘 Claude T-53이 쓴다), `.env`(열거나 출력 금지)
+- `docs/reports/daily/*`(일일 보고·계획·인계는 Claude pm·오케스트레이터 소유)
 - 각 캔버스 5장 밖 파일
 
 ## 보고 방식
