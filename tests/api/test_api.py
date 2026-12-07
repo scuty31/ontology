@@ -27,7 +27,7 @@ def test_openapi_matches_models():
         assert response["422"]["content"]["application/json"]["schema"]["$ref"].endswith("/ErrorBody")
     for path in ("/paths", "/entities/{id}/exposure"):
         operation = paths[PREFIX + path]["get"]
-        assert set(operation["responses"]["200"]["headers"]) == {"X-KGraph-Rows", "X-KGraph-Truncated", "X-KGraph-Result-Limited", "X-KGraph-Result-Limit"}
+        assert set(operation["responses"]["200"]["headers"]) == {"X-KGraph-Rows", "X-KGraph-Truncated", "X-KGraph-Result-Limited", "X-KGraph-Result-Limit", "X-KGraph-Result-Total"}
         assert next(p for p in operation["parameters"] if p["name"] == "rel_types")["description"]
 
 

@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from neo4j import GraphDatabase
 from neo4j.exceptions import DriverError, Neo4jError
@@ -15,13 +16,17 @@ from starlette.exceptions import HTTPException
 
 from kgraph.common.config import Settings, get_settings
 from kgraph.common.models import Entity, Evidence, ExposureItem, Path, PathEdge, RelType
-from kgraph.query.paths import DEFAULT_EXPOSURE_LIMIT, DEFAULT_PATH_LIMIT, PathFinder
+from kgraph.query.paths import (
+    DEFAULT_EXPOSURE_LIMIT, DEFAULT_PATH_LIMIT, MAX_EXPOSURE_LIMIT, MAX_PATH_LIMIT,
+    MAX_PATH_ROWS, PathFinder, Side,
+)
 from kgraph.query.service import GraphService
 from kgraph.store.loader import GraphLoader
 
 RelTypes = Annotated[list[RelType] | None, Query(description="미지정 시 전 관계 유형을 조회합니다.")]
 PathRelTypes = Annotated[list[RelType] | None, Query(description=(
-    "미지정 시 전 관계 유형을 조회합니다. 평행 관계 중 confidence가 가장 높은 관계가 대표이며 "
+    "미지정 시 MEMBER_OF_GROUP을 뺀 전 관계 유형을 조회합니다. 기업집단 소속 노드를 거치면 "
+    "같은 집단 계열사가 모두 2홉이 되므로 필요하면 명시적으로 지정하세요. 평행 관계 중 confidence가 가장 높은 관계가 대표이며 "
     "다른 유형을 포함한 나머지는 props.alt_relation_ids와 props.alt_evidence_ids에 표시합니다."
 ))]
 PATH_HEADERS = {
@@ -32,19 +37,29 @@ PATH_HEADERS = {
                                 "schema": {"type": "boolean"}},
     "X-KGraph-Result-Limit": {"description": "경로는 10개, 노출 기업은 100개까지 반환합니다.",
                               "schema": {"type": "integer"}},
+    "X-KGraph-Result-Total": {"description": "필터 적용 후 페이지 분할 전 후보 수입니다. X-KGraph-Truncated=true이면 이 값은 하한입니다.",
+                              "schema": {"type": "integer"}},
 }
 
 
-def set_path_headers(response: Response, finder: PathFinder, limit: int) -> None:
+def set_path_headers(response: Response, finder: PathFinder, limit: int, returned_count: int = 0) -> None:
     info = finder.last_query_info
     response.headers["X-KGraph-Result-Limited"] = str(info.get("result_limited", False)).lower()
     response.headers["X-KGraph-Result-Limit"] = str(limit)
     response.headers["X-KGraph-Truncated"] = str(info.get("truncated", False)).lower()
     response.headers["X-KGraph-Rows"] = str(info.get("rows", 0))
+    response.headers["X-KGraph-Result-Total"] = str(info.get("result_candidates", returned_count))
 
 
 Confidence = Annotated[float, Query(ge=0, le=1)]
 Hops = Annotated[int, Query(ge=1, le=6)]
+Offset = Annotated[int, Query(ge=0, le=MAX_PATH_ROWS)]
+PathLimit = Annotated[int, Query(ge=1, le=MAX_PATH_LIMIT)]
+ExposureLimit = Annotated[int, Query(ge=1, le=MAX_EXPOSURE_LIMIT)]
+MinShareRatio = Annotated[float | None, Query(ge=0, le=100, description=(
+    "경로 내 모든 HOLDS_SHARES 관계의 지분율이 이 값 이상이어야 합니다. 양수이면 None과 '-'는 제외합니다. "
+    "미지정 또는 0이면 전부 포함합니다. 웹 UI 기본 숨김은 이 인자로 구현합니다."
+))]
 
 
 def iso_date(value: object) -> date:
@@ -63,7 +78,7 @@ AsOfQuery = Annotated[AsOf | None, Query(description=(
 ))]
 RESULT_COMPLETENESS = (
     " 결과가 완전하려면 X-KGraph-Result-Limited와 X-KGraph-Truncated가 모두 false여야 합니다. "
-    "전체 건수는 제공하지 않습니다."
+    "후보 수는 X-KGraph-Result-Total(행 상한 도달 시 하한)로 주며, 행 상한과 무관한 정확한 전체 건수는 제공하지 않습니다."
 )
 
 
@@ -107,6 +122,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
 
     app = FastAPI(title="kgraph API", version="1", lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+        allow_methods=["GET"],
+        allow_credentials=False,
+        expose_headers=list(PATH_HEADERS),
+    )
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, exc: RequestValidationError):
@@ -158,14 +180,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         "score(대표 엣지 confidence의 곱) 내림차순, 노드열 순으로 정렬합니다." + RESULT_COMPLETENESS
     ))
     def paths(request: Request, response: Response, src: str, dst: str, max_hops: Hops = 4,
-              rel_types: PathRelTypes = None, as_of: AsOfQuery = None) -> list[Path]:
+              rel_types: PathRelTypes = None, as_of: AsOfQuery = None,
+              limit: PathLimit = DEFAULT_PATH_LIMIT, offset: Offset = 0) -> list[Path]:
         graph = request.app.state.graph
         get_entity_or_404(graph, src)
         get_entity_or_404(graph, dst)
         # PathFinder keeps query diagnostics on the instance.
         finder = PathFinder(graph)
-        result = finder.find_paths(src, dst, max_hops, rel_types, as_of)
-        set_path_headers(response, finder, DEFAULT_PATH_LIMIT)
+        result = finder.find_paths(src, dst, max_hops, rel_types, as_of, limit=limit, offset=offset)
+        set_path_headers(response, finder, limit, len(result))
         return result
 
     @router.get("/entities/{id}/exposure", responses=path_responses, description=(
@@ -173,12 +196,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         "내림차순, entity_id 순으로 정렬합니다. 기업마다 대표 경로는 최대 3개입니다." + RESULT_COMPLETENESS
     ))
     def exposure(request: Request, response: Response, id: str, max_hops: Hops = 3, rel_types: PathRelTypes = None,
-                 as_of: AsOfQuery = None, listed_only: bool = True) -> list[ExposureItem]:
+                 as_of: AsOfQuery = None, listed_only: bool = True,
+                 sides: Annotated[list[Side] | None, Query()] = None,
+                 min_share_ratio: MinShareRatio = None,
+                 limit: ExposureLimit = DEFAULT_EXPOSURE_LIMIT, offset: Offset = 0) -> list[ExposureItem]:
         graph = request.app.state.graph
         get_entity_or_404(graph, id)
         finder = PathFinder(graph)
-        result = finder.exposure(id, max_hops, rel_types, as_of, listed_only)
-        set_path_headers(response, finder, DEFAULT_EXPOSURE_LIMIT)
+        result = finder.exposure(id, max_hops, rel_types, as_of, listed_only,
+                                 limit=limit, sides=sides, min_share_ratio=min_share_ratio, offset=offset)
+        set_path_headers(response, finder, limit, len(result))
         return result
 
     @router.get("/evidence/{id}", responses=missing)

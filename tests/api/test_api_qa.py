@@ -29,9 +29,9 @@ def test_openapi_documents_404_and_params():
     for p in ("/entities/{id}", "/entities/{id}/relations", "/paths", "/entities/{id}/exposure", "/evidence/{id}"):
         assert "404" in paths[P + p]["get"]["responses"], p
     names = {x["name"] for x in paths[P + "/paths"]["get"]["parameters"]}
-    assert names == {"src", "dst", "max_hops", "rel_types", "as_of"}
+    assert names == {"src", "dst", "max_hops", "rel_types", "as_of", "limit", "offset"}
     names = {x["name"] for x in paths[P + "/entities/{id}/exposure"]["get"]["parameters"]}
-    assert names == {"id", "max_hops", "rel_types", "as_of", "listed_only"}
+    assert names == {"id", "max_hops", "rel_types", "as_of", "listed_only", "sides", "min_share_ratio", "limit", "offset"}
     names = {x["name"] for x in paths[P + "/entities/{id}/relations"]["get"]["parameters"]}
     assert names == {"id", "rel_types", "direction", "as_of", "min_confidence"}
     names = {x["name"] for x in paths[P + "/entities"]["get"]["parameters"]}
