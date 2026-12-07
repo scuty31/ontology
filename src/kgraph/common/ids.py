@@ -51,6 +51,23 @@ def make_path_id(relation_ids: list[str]) -> str:
     return make_id("path", *relation_ids)
 
 
+def make_fact_id(entity_id: str, fiscal_year: int, account: str, fs_div: str) -> str:
+    return make_id("fin", entity_id, str(fiscal_year), account, fs_div)
+
+
+def make_extraction_id(model_id: str, prompt_version: str, pipeline_version: str) -> str:
+    return make_id("ext", model_id, prompt_version, pipeline_version)
+
+
+def make_group_id(ftc_group_code: str | None, group_name: str | None = None) -> str:
+    if ftc_group_code and ftc_group_code.strip():
+        return "GRP:" + ftc_group_code
+    normalized = normalize_corp_name(group_name or "")
+    if not normalized:
+        raise ValueError("집단 코드 또는 집단명이 필요합니다")
+    return "GRP:NAME-" + _sha1(normalized)[:12]
+
+
 # ---- 법인명 정규화 ----
 _CORP_FORM_RE = re.compile(r"[\(\[]\s*주\s*[\)\]]|주식회사")
 

@@ -487,9 +487,9 @@ class GraphLoader:
             have_ent = self._existing(
                 "MATCH (n:Entity) WHERE n.entity_id IN $ids RETURN n.entity_id AS id",
                 sorted({f.entity_id for f in batch}))
-            rows: dict[tuple, dict[str, Any]] = {}
+            rows: dict[str, dict[str, Any]] = {}
             for f in batch:
-                ident = f"{f.entity_id}/{f.fiscal_year}/{f.account}/{f.fs_div}"
+                ident = f.fact_id
                 if not f.evidence_ids:
                     rej.add("no_evidence", ident)
                 elif any(e not in have_ev for e in f.evidence_ids):
@@ -497,26 +497,31 @@ class GraphLoader:
                 elif f.entity_id not in have_ent:
                     rej.add("entity_not_found", ident)
                 else:
-                    rows[(f.entity_id, f.fiscal_year, f.account, f.fs_div)] = {
-                        "entity_id": f.entity_id, "fiscal_year": f.fiscal_year, "account": f.account,
-                        "fs_div": f.fs_div,
-                        "props": {"value_krw": f.value_krw, "disclosed_at": f.disclosed_at,
-                                  "evidence_ids": list(f.evidence_ids)}}
-            existing = {
-                (r["e"], r["y"], r["a"], r["d"]) for r in self._run(
-                    "UNWIND $rows AS row MATCH (n:FinancialFact {entity_id: row.entity_id, fiscal_year: row.fiscal_year,"
-                    " account: row.account, fs_div: row.fs_div}) RETURN n.entity_id AS e, n.fiscal_year AS y,"
-                    " n.account AS a, n.fs_div AS d", rows=list(rows.values()))
-            }
-            inserted += len(rows) - len(existing)
-            updated += len(existing)
-            self._run(
-                "UNWIND $rows AS row MATCH (e:Entity {entity_id: row.entity_id}) "
-                "MERGE (n:FinancialFact {entity_id: row.entity_id, fiscal_year: row.fiscal_year,"
-                " account: row.account, fs_div: row.fs_div}) SET n += row.props "
-                "MERGE (n)-[:FACT_OF]->(e)",
-                rows=list(rows.values()),
-            )
+                    rows[ident] = f.model_dump()
+            counts = self._run(
+                """
+                UNWIND $rows AS row
+                MATCH (e:Entity {entity_id: row.entity_id})
+                OPTIONAL MATCH (legacy:FinancialFact {entity_id: row.entity_id,
+                    fiscal_year: row.fiscal_year, account: row.account, fs_div: row.fs_div})
+                WHERE legacy.fact_id IS NULL
+                FOREACH (node IN CASE WHEN legacy IS NULL THEN [] ELSE [legacy] END |
+                    SET node.fact_id = row.fact_id)
+                WITH DISTINCT row, e
+                OPTIONAL MATCH (existing:FinancialFact {fact_id: row.fact_id})
+                WITH row, e, existing IS NULL AS created
+                MERGE (n:FinancialFact {fact_id: row.fact_id})
+                SET n += row
+                WITH row, e, n, created
+                OPTIONAL MATCH (n)-[old:FACT_OF]->(previous:Entity) WHERE previous <> e
+                DELETE old
+                WITH DISTINCT row, e, n, created
+                MERGE (n)-[:FACT_OF]->(e)
+                RETURN count(CASE WHEN created THEN 1 END) AS inserted,
+                       count(CASE WHEN NOT created THEN 1 END) AS updated
+                """, rows=list(rows.values()))
+            inserted += counts[0]["inserted"]
+            updated += counts[0]["updated"]
         return rej.stats(inserted, updated)
 
     # ------------------------------------------------------------------ :Hub

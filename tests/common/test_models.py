@@ -62,7 +62,7 @@ MODELS = {
     "Evidence": _evidence,
     "Relation": _relation,
     "Event": _event,
-    "FinancialFact": lambda: FinancialFact(entity_id="99990002", fiscal_year=2025,
+    "FinancialFact": lambda: FinancialFact(fact_id="fin:1", entity_id="99990002", fiscal_year=2025,
                                            account="REVENUE", value_krw=1.5e12, fs_div="CFS",
                                            disclosed_at=date(2026, 3, 19), evidence_ids=["ev:1"]),
     "PathEdge": _edge,
@@ -97,7 +97,7 @@ def test_relation_empty_evidence_rejected():
 
 def test_financial_fact_empty_evidence_rejected():
     with pytest.raises(ValidationError):
-        FinancialFact(entity_id="x", fiscal_year=2025, account="REVENUE", value_krw=1,
+        FinancialFact(fact_id="fin:1", entity_id="x", fiscal_year=2025, account="REVENUE", value_krw=1,
                       fs_div="CFS", disclosed_at=date(2026, 1, 1), evidence_ids=[])
 
 

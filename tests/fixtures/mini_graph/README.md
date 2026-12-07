@@ -10,7 +10,7 @@ F-00 공용 테스트 그래프(전부 가상: 기업명·corp_code `9999xxxx`·
 ## 주의
 
 - **relation_id / evidence_id는 examples.ttl의 값을 그대로 쓴다**(`rel:a101202520000001` 등). `ids.make_relation_id()`로 만든 해시 ID가 아니다. expected.json이 이 ID를 직접 인용하기 때문이다. 해시 규칙 검증은 `test_fixtures.py`에서 같은 입력으로 `make_relation_id`를 호출해 충돌 0건임을 따로 확인한다.
-- `Event.event_id`(`e05202611020001`, `hyp-0001`)는 examples.ttl IRI 조각을 그대로 쓴 임시 값이다(형식은 U-03/CR-09로 미정). `FinancialFact`는 ID 필드가 없다.
+- `Event.event_id`(`e05202611020001`, `hyp-0001`)는 examples.ttl IRI 조각을 그대로 쓴 임시 값이다(형식은 U-03/CR-09로 미정).
 - examples.ttl에 없는 추가 항목: 엔터티 `99990009`(하늘유통, KOSPI, KSIC 47911), `99990010`(별빛상사, UNLISTED, KSIC 46800) — 관계 없는 고립 노드(15개 맞춤, CQ 결과에 영향 없음). Event `hyp-0001`(USER_HYPOTHETICAL, evidence 빈 리스트 허용 사례). FinancialFact 3개(총자산·총부채·총자본, REVENUE는 examples.ttl 대응). `ANO:b1b1b1b1b1b1`의 `is_resolved`는 examples.ttl에 없어 false로 했다.
 - examples.ttl에서 `is_resolved=false`인 개인(PER)·미해소 법인(UNR)은 그대로 false.
 - Evidence `url`은 examples.ttl `kg:viewerUrl`이 있는 2건(`ev:f012025200000000`, `ev:f012025100000000`)에만 채웠다(CQ-06 기대값과 일치). `filer_id`는 ttl `kg:filer`(FTC 근거는 없음).
@@ -85,6 +85,7 @@ F-00 공용 테스트 그래프(전부 가상: 기업명·corp_code `9999xxxx`·
 | Event `e05202611020001` | CREDITOR_MGMT_START, 다솜건설, 2026-11-02, 근거 `ev:f052026600000000` | |
 | Event `hyp-0001` | USER_HYPOTHETICAL, 가온전자, evidence 없음 | 빈 evidence_ids 허용 사례 |
 | FinancialFact 4건 | 가온전자 FY2025 CFS 매출·총자산·총부채·총자본(자산 = 부채 + 자본), 근거 `ev:f022025700000000` | |
+| FinancialFact.fact_id | 매출 `fin:02f2025000000001`, 총자산 `fin:02f2025000000004`, 총부채 `fin:02f2025000000005`, 총자본 `fin:02f2025000000006` | examples_m2.ttl의 kg:factId |
 
 ## CQ-06 근거 대응
 

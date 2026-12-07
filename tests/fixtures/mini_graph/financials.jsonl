@@ -1,4 +1,4 @@
-{"entity_id":"99990002","fiscal_year":2025,"account":"REVENUE","value_krw":1500000000000.0,"fs_div":"CFS","disclosed_at":"2026-03-19","evidence_ids":["ev:f022025700000000"]}
-{"entity_id":"99990002","fiscal_year":2025,"account":"TOTAL_ASSETS","value_krw":2000000000000.0,"fs_div":"CFS","disclosed_at":"2026-03-19","evidence_ids":["ev:f022025700000000"]}
-{"entity_id":"99990002","fiscal_year":2025,"account":"TOTAL_LIABILITIES","value_krw":1200000000000.0,"fs_div":"CFS","disclosed_at":"2026-03-19","evidence_ids":["ev:f022025700000000"]}
-{"entity_id":"99990002","fiscal_year":2025,"account":"TOTAL_EQUITY","value_krw":800000000000.0,"fs_div":"CFS","disclosed_at":"2026-03-19","evidence_ids":["ev:f022025700000000"]}
+{"fact_id":"fin:02f2025000000001","entity_id":"99990002","fiscal_year":2025,"account":"REVENUE","value_krw":1500000000000.0,"fs_div":"CFS","disclosed_at":"2026-03-19","evidence_ids":["ev:f022025700000000"]}
+{"fact_id":"fin:02f2025000000004","entity_id":"99990002","fiscal_year":2025,"account":"TOTAL_ASSETS","value_krw":2000000000000.0,"fs_div":"CFS","disclosed_at":"2026-03-19","evidence_ids":["ev:f022025700000000"]}
+{"fact_id":"fin:02f2025000000005","entity_id":"99990002","fiscal_year":2025,"account":"TOTAL_LIABILITIES","value_krw":1200000000000.0,"fs_div":"CFS","disclosed_at":"2026-03-19","evidence_ids":["ev:f022025700000000"]}
+{"fact_id":"fin:02f2025000000006","entity_id":"99990002","fiscal_year":2025,"account":"TOTAL_EQUITY","value_krw":800000000000.0,"fs_div":"CFS","disclosed_at":"2026-03-19","evidence_ids":["ev:f022025700000000"]}

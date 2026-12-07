@@ -30,7 +30,7 @@ DOC_CLASSES = [n for n, v in DOC_NS.items()
 
 def test_doc_declares_expected_classes():
     assert set(DOC_CLASSES) == {"Entity", "Evidence", "Relation", "Event", "FinancialFact", "PathEdge",
-                                "Path", "ExposureItem", "ImpactItem", "ImpactResult"}
+                                "Path", "ExposureItem", "ImpactItem", "ImpactResult", "ExtractionActivity"}
 
 
 def _norm(a):
@@ -98,7 +98,7 @@ def test_relation_bad_literals(kw):
 
 def test_financial_fact_requires_evidence():
     with pytest.raises(ValidationError):
-        M.FinancialFact(entity_id="x", fiscal_year=2025, account="REVENUE", value_krw=1,
+        M.FinancialFact(fact_id="fin:1", entity_id="x", fiscal_year=2025, account="REVENUE", value_krw=1,
                         fs_div="CFS", disclosed_at=date(2026, 3, 1), evidence_ids=[])
 
 

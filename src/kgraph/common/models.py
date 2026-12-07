@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 EntityKind = Literal["ORG", "PERSON", "GROUP", "ANONYMOUS"]
 Market = Literal["KOSPI", "KOSDAQ", "KONEX", "UNLISTED", "UNKNOWN"]
+GroupCategory = Literal["CROSS_SHAREHOLDING_RESTRICTED", "DISCLOSURE_SUBJECT", "NOT_DESIGNATED", "UNKNOWN"]
 
 
 class Entity(BaseModel):
@@ -23,6 +24,8 @@ class Entity(BaseModel):
     biz_reg_no: str | None = None
     is_resolved: bool = True
     evidence_ids: list[str] = []
+    controlling_person_name: str | None = None
+    group_category: GroupCategory | None = None
 
 
 SourceType = Literal["DART_API", "DART_DOC", "FTC_API", "DERIVED", "USER"]
@@ -40,6 +43,8 @@ class Evidence(BaseModel):
     snippet: str | None = Field(max_length=500)  # 원문 발췌 최대 500자
     url: str | None
     filer_id: str | None = None
+    section_id: str | None = None
+    source_text_sha1: str | None = None
 
 
 RelType = Literal[
@@ -52,6 +57,8 @@ RelType = Literal[
 Method = Literal["STRUCTURED_API", "LLM", "RULE"]
 ShareClass = Literal["COMMON", "PREFERRED", "OTHER"]
 HolderRole = Literal["LARGEST_SHAREHOLDER", "RELATED_PARTY"]
+AmountBasis = Literal["LIMIT", "BALANCE", "UNSPECIFIED"]
+EnhancementType = Literal["DEBT_ASSUMPTION", "FUNDING_SUPPLEMENT", "COMPLETION_GUARANTEE", "OTHER"]
 
 
 class Relation(BaseModel):
@@ -92,6 +99,7 @@ FinAccount = Literal[
 
 
 class FinancialFact(BaseModel):
+    fact_id: str
     entity_id: str
     fiscal_year: int
     account: FinAccount
@@ -99,6 +107,13 @@ class FinancialFact(BaseModel):
     fs_div: Literal["CFS", "OFS"]
     disclosed_at: date
     evidence_ids: list[str] = Field(min_length=1)
+
+
+class ExtractionActivity(BaseModel):
+    extraction_id: str
+    model_id: str
+    prompt_version: str
+    pipeline_version: str
 
 
 # ---- 질의 결과 모델 (F-11~F-13, F-17, F-22 공용) ----
