@@ -21,7 +21,7 @@
 | 대기 | T-50(T-49), T-54(T-53·T-50·T-59), T-56(T-60 충족·DART 2일차 — T-53 2일차와 같은 날이면 일 상한 확인), T-58(T-57), T-59(T-63 review 뒤·7688), T-61(T-55 done), T-64(T-63), T-65(T-64), T-71(T-65 + DART 사용자 승인), T-72(캔버스), T-73(캔버스) 외 2M2b절 |
 
 ## 미커밋과 커밋 계획
-- 7일차 커밋 13개(ad5f2d9~ed37794)와 마감 커밋은 **푸시하지 않았다** — 사용자 확인 필요.
+- 7일차 커밋 13개(ad5f2d9~ed37794)와 마감 커밋은 **모두 푸시했다**(사용자 지시 2026-12-07 밤, 오케스트레이터).
 - 7일차 마감 커밋 묶음(pm, 오케스트레이터가 `commit-keycheck`로): `docs/reports/daily/2026-12-07.md`, `docs/reports/daily/2026-12-08_handover_from_day7.md`, `docs/claude_gpt/2026-12-08_handover_gpt.md`, `docs/status.md`, `docs/tasks.md`, `docs/decisions.md`.
 - **커밋하지 않는 것(GPT 진행 중)**: T-55 `src/kgraph/api/main.py`·`src/kgraph/query/paths.py`·`tests/api/test_api.py`·`tests/api/test_api_qa.py`·`docs/specs/T-55.md`(11장 기입), T-57 `web/`·`docs/specs/T-57.md`·`docs/reports/t57_report.md`·`docs/claude_gpt/2026-12-07_T-57_gpt.md`. T-55·T-57 done 때 각각 커밋한다.
 
@@ -33,8 +33,8 @@
 
 ## 사용자 작업
 - 12-08 **T-49 검수**(시트 `eval/sc03/sc03_sheet_20261206_m2.csv`, 3~4시간). 누구도 이 시트를 건드리지 않는다.
-- **푸시 여부**(7일차 커밋 13개 + 마감 커밋).
-- **사전 비용 승인 규칙(D-189 (3)①) 유지 여부**: 물었으나 답 없음 → 유지로 운영. T-79 전까지 답 받으면 된다.
+- ~~푸시 여부~~ → 푸시 완료(사용자 지시).
+- ~~사전 비용 승인 규칙 유지 여부~~ → **유지 확정**(사용자 2026-12-07, D-207).
 
 ## 내일 순서
 1. 아침: `git status`, `docs/claude_gpt/` 열린 알림, 8010 LISTEN, `dart_usage.json` 날짜 확인. GPT T-55 답변 파일 유무 확인.
@@ -43,7 +43,7 @@
 4. **programmer(Claude) T-53 2일차**: FY2025 E 보충 → FY2021. `cap2 = min(18000, u2 + min(10552, 26644 − 13774))` = `min(18000, u2 + 10552)`. D-186 (2)③ 운영 규칙(실행 중 `dart_usage.json` 읽기 금지, 연도마다 count = 기준값 + network_calls 대조, 다르면 멈춤). 호출 지시에 "캔버스 11장 체크박스 직접 기입" 명시.
 5. GPT 슬롯: T-63 우선(D-193) → T-57 추가 기록 → T-59.
 6. pm: **U-11 결정**(제안: 판정 = 문서별 비율 산술평균, 합 비율 병기 — 02_features 3장) → **T-72 캔버스**(D-203 (2)(4) 전달 10항·선택 분량 실측), **T-64 캔버스**(F-07 AC 1 대조 기준: 응답 `sumCmpnyCo` vs 공정위 보도자료 — `docs/reports/08_m2_sync_planner.md` 4장).
-7. 사용자에게 푸시 여부 확인.
+7. 8일차 커밋의 푸시 시점은 다시 묻는다.
 
 ## Neo4j·포트·외부 API 사용 순서
 - 7688: T-55(GPT, 남았으면) → T-55 QA → T-59(GPT) → T-59 QA. 동시 사용 금지.
