@@ -1,6 +1,6 @@
 # 02. 기능 목록 (Features)
 
-- 문서 버전: **v0.2.9** (2026-12-06, planner — v0.2.9: 스키마 v0.2.0 변경 요청 CR-12~CR-19 반영(0.4·0.5·F-00·F-04·F-07·F-09·F-10·F-11·F-12·F-14·F-15·F-16·F-24·F-28·F-29), D-173 금액 기준·외화 표시(F-24) / v0.2.8: F-03 M2 확장(C-6 수집 매니페스트·FY2021/2023/2024, T-51) / v0.2.7: D-161 반영 — F-12·F-22 M2(P-1) 확장 소절, F-00 M2 환경 설정(공정위·Anthropic 키, 예산 $300), F-07 출처, F-15 모델·상한 / v0.2.6: M1 조건 C-1 결과 상한 구별(F-12 내부 키·F-22 헤더, D-157) / v0.2: 온톨로지 v0.1.0 변경 요청 CR-01~CR-09 반영 / v0.2.1: F-00 구현(T-03) 중 인터페이스 확인 요청 반영 / v0.2.2: 온톨로지 v0.1.1(T-17, D-66~D-71, CR-10) 반영 / v0.2.3: 온톨로지 v0.1.2(T-17 추가, D-75~D-80, CR-11) 반영(T-17b) / v0.2.4: F-12·F-22 명세 보완(T-21a, D-92~D-94) / v0.2.5: 스키마 v0.1.3(D-109)·F-03 지표(D-108) 반영(T-17d). 변경 내역은 아래 "변경 이력")
+- 문서 버전: **v0.2.10** (2026-12-07, planner — v0.2.10: M2 착수 뒤 동기화(정의·명칭, 범위 변경 없음) — F-00 공정위 키 `DATA_API_KEY`·0.3 비밀값 목록, F-07 T-62 실측·T-63 시그니처, F-05 원문 저장·T-70 파싱 규칙, F-14 20% 분모·제목 기준 선택, F-15 비용 통제 문구(D-189~D-203) / v0.2.9: 스키마 v0.2.0 변경 요청 CR-12~CR-19 반영(0.4·0.5·F-00·F-04·F-07·F-09·F-10·F-11·F-12·F-14·F-15·F-16·F-24·F-28·F-29), D-173 금액 기준·외화 표시(F-24) / v0.2.8: F-03 M2 확장(C-6 수집 매니페스트·FY2021/2023/2024, T-51) / v0.2.7: D-161 반영 — F-12·F-22 M2(P-1) 확장 소절, F-00 M2 환경 설정(공정위·Anthropic 키, 예산 $300), F-07 출처, F-15 모델·상한 / v0.2.6: M1 조건 C-1 결과 상한 구별(F-12 내부 키·F-22 헤더, D-157) / v0.2: 온톨로지 v0.1.0 변경 요청 CR-01~CR-09 반영 / v0.2.1: F-00 구현(T-03) 중 인터페이스 확인 요청 반영 / v0.2.2: 온톨로지 v0.1.1(T-17, D-66~D-71, CR-10) 반영 / v0.2.3: 온톨로지 v0.1.2(T-17 추가, D-75~D-80, CR-11) 반영(T-17b) / v0.2.4: F-12·F-22 명세 보완(T-21a, D-92~D-94) / v0.2.5: 스키마 v0.1.3(D-109)·F-03 지표(D-108) 반영(T-17d). 변경 내역은 아래 "변경 이력")
 - 참조: `docs/01_prd.md` (시나리오, 성공 기준 SC-xx, Competency Questions CQ-xx), `docs/04_ontology_spec.md`(온톨로지 명세), `ontology/neo4j_mapping.md`(저장 매핑 — F-09/F-10/F-11/F-12 구현 기준)
 - 기술 스택은 **[제안]** 상태다(PRD Q1~Q3). 아래 시그니처는 제안 스택(Python 3.11 + FastAPI + Neo4j + React/TS)을 전제로 작성했으며, 스택이 바뀌면 planner가 이 문서를 개정한다.
 - 관계 유형 코드(`HOLDS_SHARES` 등)는 **기능 간 교환용 논리 코드**다. 온톨로지 클래스/프로퍼티 IRI와의 매핑은 ontology-architect가 `docs/04_ontology_spec.md`에서 정의하며, 프로그래머는 그 매핑을 따른다.
@@ -42,6 +42,11 @@
 | v0.2.7 | 2026-12-06 | 사용자 결정 D-161 반영. (1) P-1 M2 편입(범위 변경 승인): F-12·F-22에 **"M2(P-1) 확장 — T-46(C-1) 범위 아님"** 소절 신설 — `/exposure` `sides`·`min_share_ratio`·`limit`·`offset`, `/paths` `limit`·`offset`, L1 후보 수 헤더 `X-KGraph-Result-Total`(Truncated=true면 하한), 인자 생략 시 M1과 같음(회귀 완료 조건), Python 집계 단계 필터(Cypher 불변), 봉투 전환 없음, L2 범위 밖. 미결 2건(`min_share_ratio>0`에서 지분율 None·"-" 처리, 경로 전체/대표 엣지 필터 단위)은 M2 작업 분해 때 결정. v0.2.6 C-1 문구와 위 v0.2.6 행의 "사용자 결정 대기"는 T-46 구현 기준이라 고치지 않음(P-1 소절이 대체). (2) F-00 M2 환경 설정 확장: 공정위 키 필드(이름은 F-07 캔버스에서 확정)·Anthropic 키(기존 필드, 현재 미설정)·LLM 예산 상한 M2 전체 $300. (3) F-07 출처 결정(Q7 (a), data.go.kr 3개 API, 캔버스 첫 단계 법인등록번호 확인, 전환 조건). (4) F-15 모델 비교 방식(Q3 (a))·유니버스(Q4 (b))·상한 $300 | F-00, F-07, F-12, F-15, F-22 |
 | v0.2.8 | 2026-12-06 | T-51(M1 조건 C-6 + M2 F-03 확장, D-151·D-153 (b)·D-164·D-166): F-03에 **"M2 확장 — C-6 수집 매니페스트·FY2021/2023/2024 확장 수집"** 소절 신설 — 매니페스트 단위 (corp_code, endpoint, bsns_year, reprt_code) 1행·상태 5종(OK·EMPTY·NOT_TARGET·SKIPPED·FAILED)·행 필드·경로 제안, FY2022·FY2025 캐시 재생성(DART 0)과 열린 FY2022 관계 원인 분류 리포트(GPT 집계 D-150 (2)와 대조), FY2021·2023·2024 대상 집합 = 종목코드 보유 전체(4,023사, 상한 연 8,046회), `--daily-cap`(기본 18,000)·재개·`dart_usage.json` 전후 기록·실행 전 사용자 확인, T-54 완료 조건에 C-5. 스키마·`valid_to` 규칙 불변(architect 판단 불필요). 1장 요약표 F-03 행 표기 | 1장 F-03 행, F-03 |
 | v0.2.9 | 2026-12-06 | 스키마 v0.2.0(D-172, `docs/04_ontology_spec.md` 16.12) 변경 요청 반영 — 우선순위 D-174 ③. **CR-15**: `FinancialFact.fact_id`(`fin:`+sha1[:16]), 당기 값만, `disclosed_at` 필수, `ids.make_fact_id`, F-09 MERGE 키, F-11 `get_financials` as_of·CFS 우선, U-03 중 FinancialFact 해소. **CR-12**: GUARANTEES·CREDIT_ENHANCEMENT props(`amount_orig`·`currency`·`amount_krw`(KRW만, 환산 없음)·`amount_basis`·`creditor_name`·`start_date`·`end_date`·`enhancement_type` 영문 코드), F-15 출력 `amount_basis`, F-16 한글 유형 → GUARANTEES/코드 매핑. **CR-13**: SUPPLIES_TO `sales_ratio`/`purchase_ratio` 분리·`product`, F-16 filer 위치로 배치. **CR-14**: props `extraction_id`, 새 모델 `ExtractionActivity`, `Evidence.section_id`·`source_text_sha1`(선택 필드, LLM 근거 필수), `ids.make_extraction_id`, F-14 `Chunk.text_sha1`·결정론 재생성, snippet 500자 말줄임표 없이 자름, F-16 중복 합치기. **CR-16**: 집단 ID `ids.make_group_id`, `Entity.controlling_person_name`·`group_category`. **CR-18**: F-07 FTC 근거·기준일·매니페스트. **CR-19**: F-15 `rel_type`에서 HOLDS_SHARES 제외, MEMBER_OF_GROUP은 Q7 (b)일 때만. **CR-17**: 0.5 M2 보고서 단위 스냅샷·M2 valid_to, F-09·F-11, F-12 메모. **D-173**: F-24 금액 기준(한도/잔액) 표시·외화 원통화 표시, F-11 CQ-17 함수 [제안]. F-09 DDL v0.2.0(제약 9·인덱스 16). v0.2.6 C-1 문구·F-12/F-22 P-1 소절·F-03 M2 확장 소절 불변. 대응표·판단 근거 `docs/reports/07_m2_schema_followup.md` | 0.4, 0.5, F-00, F-04, F-07, F-09, F-10, F-11, F-12, F-14, F-15, F-16, F-24, F-28, F-29, 3장 |
+| v0.2.10 | 2026-12-07 | (1) 공정위 키 이름 확정(D-189): 환경변수 `DATA_API_KEY`, `Settings.data_api_key`(구현 ec46610과 일치). 제안 이름 `DATA_GO_KR_API_KEY` 삭제, 0.3 공통 규칙 1 비밀값 목록에 추가(요청 URL `ServiceKey` 비노출, D-190 (3)). 0.4 모델 블록 불변 | 0.3, F-00 |
+| | | (2) F-07 T-62 실측·T-63 확정 반영(D-191·D-193): Q7 (a) 최종 유지, 소속회사 `jurirno` 채움 100% → 해소 순서(법인등록번호 정확 1건 → F-08 해소기 → UNR), 집단 구분 필드 `invstmntLmtt`, 지정년월 6자리만(수집 범위 202105~202605), 시그니처 `year: int` → 지정년월 문자열 `presentn_ym`, `api_endpoint` = 서비스 이름, 수집 방법 A(집단코드별), `출자총액제한집단` → UNKNOWN(CR 없음) | F-07 |
+| | | (3) F-05 원문 저장 = DartClient 캐시 한 벌, `{rcept_no}.zip` 복사본 없음(D-194). T-70 실측 파싱 규칙 요약(level 0 `COVER`·`CORRECTION`·폴백 `ALL`, 정정본 선택, `report_nm` 구분 등, D-201·D-203). 필드 추가 없음 | F-05 |
+| | | (4) F-14 AC "전체 문서의 20%" 분모 = 평문 + 표 직렬화 글자 합(D-203 (3) pm 제안 채택, 정의 보충), 섹션 선택은 `section_id`가 아니라 제목 기준(D-203 (4) ①②) | F-14 |
+| | | (5) F-15·F-00 비용 통제 문구: Console 월 지출 한도 미설정(D-192), 자동 충전 꺼짐·충전액이 실제 상한(D-199), 크레딧 소진 시 즉시 중단·사실만 보고·충전 요청 안 함(D-200). 사전 승인·`--budget-usd`·누적 $150 알림·$300 상한 유지. F-15 AC 1줄(예산 초과 전 중단·소진 오류 중단 테스트 — D-192 (3)·D-200 (5)의 T-76 완료 조건을 기능 AC로 옮김, 새 범위 아님). (6) 3장 U-11 추가(F-14 "평균" 계산 방식) | F-00, F-15, 3장 |
 
 ---
 
@@ -91,7 +96,7 @@ tests/fixtures/mini_graph/                 F-00이 제공하는 공용 테스트
 
 ### 0.3 공통 규칙
 
-1. **비밀값**: DART 키는 환경변수 `DART_API_KEY`, Claude 키는 `ANTHROPIC_API_KEY`에서만 읽는다(`F-00 Settings`). 코드·로그·문서·테스트 픽스처에 키 값 금지. 로그에 요청 URL을 남길 때 `crtfc_key` 파라미터는 마스킹. [v0.2.1, D-45] 설정 로딩은 값 누락을 허용하고, 키·접속 정보가 필요한 기능이 객체 생성 시점에 `Settings.require()`로 검사한다(필요 없는 값 때문에 다른 기능이 막히지 않게).
+1. **비밀값**: DART 키는 환경변수 `DART_API_KEY`, Claude 키는 `ANTHROPIC_API_KEY`, [v0.2.10, D-189] 공공데이터포털(공정위) 키는 `DATA_API_KEY`에서만 읽는다(`F-00 Settings`). 코드·로그·문서·테스트 픽스처에 키 값 금지. 로그에 요청 URL을 남길 때 `crtfc_key` 파라미터는 마스킹(공정위 요청 URL의 `ServiceKey`도 같음 — F-07 클라이언트는 httpx 로거를 WARNING으로 올려 URL을 남기지 않는다, D-190 (3)). [v0.2.1, D-45] 설정 로딩은 값 누락을 허용하고, 키·접속 정보가 필요한 기능이 객체 생성 시점에 `Settings.require()`로 검사한다(필요 없는 값 때문에 다른 기능이 막히지 않게).
 2. **근거 필수**: 그래프에 들어가는 모든 Relation, Event, FinancialFact는 `evidence_ids`가 1개 이상이어야 한다. 근거 없는 레코드는 적재 거부(F-09).
 3. **시점(point-in-time)**: 모든 관계는 `basis_date`(보고 기준일)와 `disclosed_at`(근거 공시 접수일)을 가진다. 모든 질의 함수는 `as_of: date | None` 인자를 받는다. 의미는 0.5절.
 4. **기능 간 교환 포맷**: 수집·추출 단계의 산출물은 `data/normalized/{kind}/{source}_{key}.jsonl`(한 줄에 F-00 모델 1개, UTF-8)로 남긴다. 이 파일이 수집 기능과 적재 기능 사이의 계약이다.
@@ -408,6 +413,7 @@ class ImpactResult(BaseModel):
       # [v0.2.1, D-45] 외부 접속 값은 전부 Optional. 로딩 단계에서는 누락을 허용하고, 사용하는 기능이 생성 시점에 검사한다.
       dart_api_key: SecretStr | None = None        # env DART_API_KEY
       anthropic_api_key: SecretStr | None = None   # env ANTHROPIC_API_KEY
+      data_api_key: SecretStr | None = None        # [v0.2.10, D-189] env DATA_API_KEY (data.go.kr 공정위 OpenAPI, F-07 전용)
       neo4j_uri: str | None = None                 # env NEO4J_URI
       neo4j_user: str | None = None                # env NEO4J_USER
       neo4j_password: SecretStr | None = None      # env NEO4J_PASSWORD
@@ -419,7 +425,8 @@ class ImpactResult(BaseModel):
   def get_settings(env_file=<기본 .env / env KGRAPH_ENV_FILE>) -> Settings   # 캐시. env_file=None이면 .env 미사용(테스트용)
   # 호출 규칙 [v0.2.1, D-45]: DART 사용 기능(F-01 DartClient)은 생성자에서 settings.require("dart_api_key"),
   #   Neo4j 사용 기능(F-09 GraphLoader, F-11 GraphService, F-12, F-28 neo4j 테스트 등)은 생성자에서
-  #   settings.require("neo4j_uri", "neo4j_user", "neo4j_password"), LLM 기능(F-15, F-18)은 require("anthropic_api_key").
+  #   settings.require("neo4j_uri", "neo4j_user", "neo4j_password"), LLM 기능(F-15, F-18)은 require("anthropic_api_key"),
+  #   [v0.2.10] 공정위 기능(F-07 FtcClient)은 require("data_api_key").
   #   모듈 import 시점이 아니라 객체 생성 시점에 검사한다.
   # common/ids.py  [v0.2.1, D-46] 0.4절 해시 ID 규칙의 유일한 구현. 다른 모듈은 sha1을 직접 조립하지 않는다.
   def make_id(prefix: str, *parts: str) -> str      # prefix + ":" + sha1("|".join(parts))[:16]
@@ -455,9 +462,9 @@ class ImpactResult(BaseModel):
   - examples.ttl에 없는 M2 RelType(GUARANTEES 등)·Event·FinancialFact는 가상명으로 추가 작성(examples.ttl M2 골격 예시 참고).
   - `.env.example`: 변수 이름만, 값 없음.
   - [v0.2.7, M2, D-161 (1)(2)(3)] **M2 환경 설정 확장**(M1 코드는 바꾸지 않는다. 각 M2 기능 캔버스에서 F-00 변경으로 함께 처리):
-    - **공정위 기업집단포털 키**: `Settings`에 `SecretStr | None = None` 필드 1개 추가(F-07 전용). **필드·환경변수 이름은 F-07 캔버스에서 확정**한다(제안 `DATA_GO_KR_API_KEY`). F-07은 생성 시점에 `require(<그 필드>)`로 검사한다. `.env.example`에 이름만 추가, `repr`/로그 비노출 테스트 대상에 포함. 키 검사 패턴(`commit-keycheck`) 추가는 오케스트레이터 몫.
+    - **공정위 기업집단포털 키**: `Settings`에 `SecretStr | None = None` 필드 1개 추가(F-07 전용). [v0.2.10, D-189 확정] 환경변수 **`DATA_API_KEY`**, 필드 **`data_api_key`**(pydantic-settings 기본 이름 대응, alias 없음 — 구현 T-62, ec46610). F-07은 생성 시점에 `require("data_api_key")`로 검사한다. `.env.example`에 이름만 추가, `repr`/로그 비노출 테스트 대상에 포함. 키 검사 패턴(`commit-keycheck`) 추가는 오케스트레이터 몫.
     - **Anthropic 키**: 기존 `anthropic_api_key`(env `ANTHROPIC_API_KEY`)를 그대로 쓴다. 현재 미설정 — 사용자가 발급해 `.env`에 직접 넣는다(에이전트는 값을 보지 않음). F-15·F-18은 생성 시점 `require("anthropic_api_key")`(기존 규칙).
-    - **LLM 예산 상한**: M2 전체 **$300**(D-161 (2)). 실행별 상한은 F-15 `--budget-usd`, 누적 상한·50% 알림 기준을 어디에 둘지(설정 필드 또는 비용 리포트 누적값)는 F-15 캔버스에서 정한다. 사용자는 Anthropic Console 월 지출 한도를 같은 금액으로 설정한다(이중 방어).
+    - **LLM 예산 상한**: M2 전체 **$300**(D-161 (2)). 실행별 상한은 F-15 `--budget-usd`, 누적 상한·50% 알림 기준을 어디에 둘지(설정 필드 또는 비용 리포트 누적값)는 F-15 캔버스에서 정한다. ~~사용자는 Anthropic Console 월 지출 한도를 같은 금액으로 설정한다(이중 방어).~~ [v0.2.10] Console 월 지출 한도는 설정하지 않는다(D-192) — 실행 규칙은 F-15 "비용 통제" 항목.
     - 추출 모델 ID는 설정값(F-15 `--model`)으로 고정 기록한다. 후보 Haiku 5.5·Sonnet 5.5(정답셋 비교), Opus 5.5는 둘 다 미달일 때만(D-161 (1)).
   - [v0.2.9, M2, CR-12~CR-16] **M2 데이터 계약 확장**(M1 필드·ID 공식·기존 함수 불변, 새 필드는 모두 기본값이 있는 선택 필드 — M1 JSONL을 그대로 읽을 수 있어야 함):
     - `models.py`: 0.4의 `AmountBasis`·`EnhancementType`·`GroupCategory` Literal, `Entity.controlling_person_name`·`group_category`, `Evidence.section_id`·`source_text_sha1`, `FinancialFact.fact_id`, 새 모델 `ExtractionActivity`. `Relation.props`는 dict 그대로(M2 키 검사는 F-16 생성 측과 F-09 적재 전 검사가 한다).
@@ -742,8 +749,17 @@ class ImpactResult(BaseModel):
   class ParsedDoc(BaseModel):
       rcept_no: str; report_nm: str; sections: list[Section]; plain_text_sha1: str
   ```
-  - 저장: `data/raw/dart/document/{rcept_no}.zip`, `data/normalized/docs/{rcept_no}.json`
+  - 저장: ~~`data/raw/dart/document/{rcept_no}.zip`~~, `data/normalized/docs/{rcept_no}.json`(`ParsedDoc.model_dump_json()` UTF-8)
+  - [v0.2.10, D-194] **원문 저장 = DartClient 캐시 한 벌**: `data/raw/dart/document/{sha1(params)}.zip` + `.meta.json`(params에 `rcept_no`). `{rcept_no}.zip` 복사본은 만들지 않는다(원문 두 벌 방지). rcept_no → 캐시 경로는 params 해시로 결정론적으로 계산된다. 같은 rcept_no 재요청은 캐시 적중(DART 0회).
   - [v0.2, CR-05] `FilingMeta.corp_code`가 이후 DART_DOC 근거의 `filer_id`가 된다(F-16이 사용)
+  - [v0.2.10, T-70 실측 규칙 요약 — D-201·D-203 (4), 상세 `docs/reports/t70_report.md` 3장. 위 모델 필드 추가 없음] 구현 위치: `FilingMeta`·`list_filings`는 `ingest/dart/filings.py`, `Section`·`ParsedDoc`·`parse_document`는 `ingest/dart/document.py`(`common/models.py` 아님).
+    - **level 0 섹션**: 첫 대목차 앞 내용 = `section_id="COVER"`(표지, 항상 맨 앞), 정정 보고서의 정정 사항 블록 = `section_id="CORRECTION"`(제목 원문, 대목차 순번에 넣지 않음), 섹션 태그 없음 폴백 = `ALL`(아래 폴백). level 1 = 대목차(I~XII와 `【 대표이사 등의 확인 】`·`【 전문가의 확인 】`), level 2 = 중목차, level 3 = 그 아래.
+    - **`section_id` 안정성**: 로마 숫자 대목차(`"XI"`·`"XI.2"` 등) ID만 문서 간 안정. `【…】` 대목차와 번호 없는 제목은 같은 부모 안 순번이라 정정본 여부에 따라 달라진다(예 `14.x` vs `15.x`). 소비자(F-14)는 섹션을 **제목**으로 고른다.
+    - **표**: 본문 자리표시 `[TABLE:k]`의 k는 **섹션 안** 0부터. 병합 셀은 값 반복으로 펼침. 중첩 표는 바깥 셀 텍스트로 평탄화(구조 소실 — 알려진 한계). 표 제목은 `[TABLE:k]` 앞 줄.
+    - **보고서 이름**: `ParsedDoc.report_nm` = 본문 `DOCUMENT-NAME`(사실상 `사업보고서` 고정). 정정 여부(`[기재정정]` 등)는 `FilingMeta.report_nm`으로 본다.
+    - **정정본 선택**: `[꼬리표]*사업보고서 (YYYY.MM)` 목록 항목 중 사업연도(괄호 안 연도)별 `(rcept_dt, rcept_no)` 최대 = 최신 정정본.
+    - **본문 파일**: ZIP 안 `{rcept_no}.xml` 우선, 첨부(`{rcept_no}_xxxxx.xml` 감사보고서 등)는 파싱하지 않음.
+    - **폴백**: 손상 ZIP·본문 없음 → 빈 1섹션, 해석 실패 → 태그 제거 텍스트 1섹션, 섹션 태그 없음 → 본문·표 1섹션(`ALL`, level 0) + 경고 로그(rcept_no·원인만). 아래 AC 3의 "전체 텍스트 1개"는 이 세 경우를 말한다.
 - **완료 조건**:
   - [ ] 서로 다른 형식의 사업보고서 10건(연도·회사 규모 다양)에서 대목차(I~XII) 인식률 100%
   - [ ] 표 셀 내용이 원문과 일치(표본 5개 표 수작업 대조)
@@ -769,9 +785,24 @@ class ImpactResult(BaseModel):
 - **설명**: 공정위 기업집단포털(공공데이터포털 OpenAPI)에서 대규모기업집단과 소속회사 목록을 받아 `GROUP` 엔터티와 `MEMBER_OF_GROUP` 관계 생성. 별도 키가 필요하므로 PRD Q7 결정 후 착수. 키를 못 받으면 대안(사업보고서 "계열회사 현황" 섹션을 F-14/F-15로 추출)으로 전환.
 - **인터페이스**:
   ```python
-  def fetch_groups(year: int) -> Iterator[Entity]                 # kind="GROUP"
-  def fetch_group_members(group_id: str, year: int) -> Iterator[RawRelation]   # dst_ref=GROUP
+  # [v0.2.10, D-193 (2) ② — T-63 캔버스 확정] 인자는 연도 정수가 아니라 공정위 지정년월 6자리 문자열("202605")
+  #   (이전 [제안] fetch_groups(year: int)·fetch_group_members(group_id, year: int)를 대체. 지정년월과 연도가 1:1이 아님)
+  def designated_yms(client: FtcClient, since_year: int = 2021) -> list[str]      # publicYmList jobSeCode="0001", 6자리만
+  def ym_to_date(ym: str) -> date                                                 # "202605" → 2026-05-01, 6자리 아니면 ValueError
+  def fetch_groups(client: FtcClient, presentn_ym: str, *, num_of_rows: int = 1000) -> Iterator[Entity]   # kind="GROUP"
+  def fetch_group_members(client: FtcClient, group_code: str, presentn_ym: str, *,
+                          num_of_rows: int = 1000) -> Iterator[RawRelation]       # dst_ref=GROUP
+  # 해소(resolve_members)·매니페스트·CLI(python -m kgraph.ingest.ftc.groups)의 상세 시그니처는 docs/specs/T-63.md R1~R10
   ```
+  - [v0.2.10, T-62 실측·D-191·D-193] **확정 사실**(아래 v0.2.9 규칙 중 "캔버스에서 확정"으로 남긴 부분을 채움):
+    - **출처 최종**: Q7 (a) 유지(D-191 (1)) — 4개 API 인증 성공, 소속회사 응답에 법인등록번호 `jurirno`(13자리) **채움 100%**(1,163/1,163). 마스터가 상장사만이라 비상장 계열사 UNR은 구조적으로 정상이며 (b)로 바꿔도 나아지지 않는다. (b) 전환 조건 문구는 이력으로만 남는다.
+    - **수집 방법 A**(D-191 (4) ①): 지정년월별 집단 목록 → **집단코드별** 소속회사 호출(요청 `presentnYear`·`unityGrupCode`·`pageNo`·`numOfRows`). 집단코드를 주고 부르면 응답에 집단코드·집단명이 없으므로 요청 파라미터로 묶는다. 방법 B(집단명 조인)는 구현하지 않음.
+    - **지정년월**: `publicYmList`의 `jobSeCode="0001"` 값 중 **6자리 `YYYYMM`만** 쓴다. 수집 범위 2021~ = `202105`·`202205`·`202305`·`202405`·`202505`·`202605`(6개). 4자리 연도 값(1997·2000~2008)은 범위 밖이라 건너뛰고 건수만 리포트, 범위 안에 4자리가 나오면 월을 추정하지 않고 `ValueError`. 2020 이전 수집은 범위 밖(하려면 범위 변경).
+    - **응답 필드**: 집단 = `unityGrupCode`(예 `K1000050`)·`unityGrupNm`·`smerNm`(동일인)·`sumCmpnyCo`(소속회사 수)·**`invstmntLmtt`(집단 구분)**. 소속회사 = `entrprsNm`·`jurirno`·`bizrno` 등. `smerNm`이 비면 `controlling_person_name = None` + 리포트 건수.
+    - **`group_category` 매핑**(`config/ftc_group_category_map.yaml`): `상호출자제한집단` → `CROSS_SHAREHOLDING_RESTRICTED`, `공시대상기업집단` → `DISCLOSURE_SUBJECT`, 그 외·빈 값 → `UNKNOWN` + 리포트(과거 제도 값 **`출자총액제한집단` → UNKNOWN**, architect CR 없음 — D-191 (2)). `NOT_DESIGNATED`는 FTC 출처에서 쓰지 않는다. 실수집(T-64)에서 UNKNOWN이 1건이라도 나오면 멈추고 pm 보고.
+    - **`api_endpoint` = 서비스 이름**(`appnGroupSttusList`/`affiliationCompSttusList`) — 오퍼레이션 이름(`…Api`)이 아님. 근거는 소속회사 행마다 1개, `doc_locator` = 키를 뺀 정렬 요청 파라미터 문자열, MEMBER_OF_GROUP `props = {}`.
+    - **해소 순서**(아래 v0.2.9 "해소 가정"을 대체): (1) `jurirno`(하이픈 제거)가 마스터 `corp_reg_no`와 **정확히 1건** 일치 → 그 엔터티, confidence 1.0 (2) 0건 또는 2건 이상 → F-08 해소기(`Resolver.resolve`, confidence는 F-08과 같은 계산) (3) 미해소·모호 → `UNR:`. 해소율 리포트에 "해소 행 중 상장 수"를 함께 낸다. 상장사별 법인등록번호 필터 조회(약 2,770회)는 T-63 범위에 없다(필요하면 pm이 호출량과 함께 다시 정함).
+    - 호출량 추정 약 650회(6개 년월 × (집단 목록 1~2 + 집단 약 100)), 개발계정 일 10,000회. 오류 응답은 캐시하지 않아 재호출마다 사용량이 는다. 모든 실호출은 CLI로만(D-190 (2)).
   - [v0.2.9, CR-16·CR-18] **스키마 v0.2.0 규칙**(spec 16.5, `neo4j_mapping.md` 2.4·6.2·6.3):
     - 집단 엔터티: `entity_id = ids.make_group_id(공정위 집단코드)` = `GRP:`+코드, `kind="GROUP"`, `controlling_person_name`(동일인 이름 원문, 개인이어도 PERSON 엔터티를 만들지 않음), `group_category`(공정위 지정 구분 → `GroupCategory`. 응답의 실제 코드 값 → 매핑 표는 캔버스에서 응답 확인 후 확정, 모르는 값은 `UNKNOWN` + 리포트). 두 속성은 최신 지정년월 값.
     - 근거(FTC_API): `api_endpoint` **필수** = `appnGroupSttusList`(집단) / `affiliationCompSttusList`(소속회사), `doc_locator` = 요청 파라미터 문자열(인증키 제외), `rcept_no`·`filer_id` = None.
@@ -779,7 +810,7 @@ class ImpactResult(BaseModel):
     - MEMBER_OF_GROUP: `method = "STRUCTURED_API"`, `extraction_id` 없음. 소속회사 → 엔터티 해소 가정: (1) 법인등록번호가 있으면 마스터 `corp_reg_no` 정확 일치(단 비상장 마스터에는 corp_reg_no가 기업개황 수집분에만 있어 이름 해소로 떨어질 수 있음) (2) 없으면 F-08 이름 해소(EXACT·ALIAS = 마스터 + corpCode 이름표, FUZZY = 상장 마스터만, D-76과 같음) (3) 모호·실패는 `UNR:`(`is_resolved=false`). 해소 결과는 `confidence`에 반영(FUZZY면 1 미만, CR-08). 상장사별 법인등록번호 필터 조회(약 2,770회)를 쓸지는 캔버스에서 호출량과 함께 정한다.
     - **수집 매니페스트**: F-03 M2 확장의 매니페스트 형식(상태 5종 OK·EMPTY·NOT_TARGET·SKIPPED·FAILED)을 따르되 단위 키는 (endpoint, 지정년월[, 집단코드]). **지정년월 × 엔드포인트별 실패(FAILED) 0건 여부**를 요약에 낸다 — F-09 FTC valid_to가 "완전 수집"일 때만 닫기 때문(0.5). 필드·경로는 F-07 캔버스에서 확정(F-03 M2 소절은 바꾸지 않는다).
     - Q7 (b) 전환 시(사업보고서 계열회사 현황 LLM 추출)는 F-15·F-16 규칙(method=LLM, DART_DOC 근거, 집단 ID 코드 없으면 `GRP:NAME-`)을 쓴다. (a)·(b) 출처는 평행으로 공존할 수 있다(CQ-13은 출처별 최신 스냅샷을 모두 내고 `source_type`으로 구분).
-  - [v0.2.7, D-161 (3)] **출처 결정됨**: PRD Q7 (a) 공정위 기업집단포털 OpenAPI — data.go.kr 15091886(지정된 대규모기업집단, `appnGroupSttusList`)·15091894(소속회사 개요, `affiliationCompSttusList`)·15091910(사용 가능 공개년월, `publicYmList`), 선택 15093659(계열 편입·제외). 키는 F-00 M2 확장의 공정위 키 필드(이름은 이 기능 캔버스에서 확정). **캔버스 첫 단계**: 소속회사 응답에 법인등록번호가 들어 있는지 확인한다(없으면 F-08 이름 해소에 기대야 함). 키 발급 불가 또는 해소율이 낮으면 (b) 사업보고서 "계열회사 등에 관한 사항" 추출로 전환한다(전환 여부는 pm이 사용자에게 올림). 응답은 XML.
+  - [v0.2.7, D-161 (3)] **출처 결정됨**: PRD Q7 (a) 공정위 기업집단포털 OpenAPI — data.go.kr 15091886(지정된 대규모기업집단, `appnGroupSttusList`)·15091894(소속회사 개요, `affiliationCompSttusList`)·15091910(사용 가능 공개년월, `publicYmList`), 선택 15093659(계열 편입·제외). 키는 F-00 M2 확장의 공정위 키 필드([v0.2.10] `data_api_key` / env `DATA_API_KEY`, D-189). **캔버스 첫 단계**: 소속회사 응답에 법인등록번호가 들어 있는지 확인한다(없으면 F-08 이름 해소에 기대야 함). 키 발급 불가 또는 해소율이 낮으면 (b) 사업보고서 "계열회사 등에 관한 사항" 추출로 전환한다(전환 여부는 pm이 사용자에게 올림). 응답은 XML.
 - **완료 조건**:
   - [ ] 지정 연도 대규모기업집단 전부와 소속회사 수가 공정위 발표 수치와 일치
   - [ ] 소속회사 → corp_code 해소율 리포트(F-08 사용)
@@ -1107,10 +1138,12 @@ class ImpactResult(BaseModel):
   - [v0.2.9, CR-14] **SC-09 재현을 위한 추가**(spec 16.2):
     - `Chunk`에 `text_sha1: str` 추가 = sha1(`text`.encode("utf-8")) 소문자 hex 40자. F-16이 이 값을 Evidence `source_text_sha1`에, `section_id`를 Evidence `section_id`에 그대로 넣는다.
     - **결정론**: 같은 `ParsedDoc`·같은 `max_chars`·같은 `config/extract_sections.yaml`이면 같은 청크 목록(같은 `text`·`text_sha1`·순서). 재생성 함수 `rebuild_section_chunks(doc: ParsedDoc, section_id: str, max_chars: int = 12000) -> list[Chunk]`(그 섹션에서 나오는 청크만, `select_chunks` 결과의 해당 섹션 부분과 같음)로 근거의 (rcept_no, section_id)에서 청크를 다시 만든다. 청크 규칙(직렬화·분할·max_chars)을 바꾸면 기존 근거의 sha1 검증이 "검증 불가"가 되므로 바꿀 때는 F-15 `prompt_version` 또는 F-16 `pipeline_version`을 올리고 재추출 여부를 pm에 알린다.
+  - [v0.2.10, D-203 (4)] **섹션 선택은 제목 기준**: 키워드 사전은 섹션 **제목**(정규화한 문자열)에 맞춘다. `section_id`로 고르지 않는다 — 로마 숫자 대목차 ID만 문서 간 안정하고 `【…】` 대목차 하위 순번 ID는 정정본에서 달라지기 때문(F-05 v0.2.10 규칙). 선택된 청크의 `Chunk.section_id`는 그 문서 안의 ID를 그대로 기록한다(같은 `ParsedDoc`에서 `rebuild_section_chunks`로 재생성하는 데는 문서 안 ID로 충분). level 0 섹션(`COVER`·`CORRECTION`·폴백 `ALL`)은 선택 대상이 아니며, 폴백 `ALL`만 있는 문서의 처리는 F-14 캔버스(T-72)에서 정한다. 금융지주 중목차 차이 등 제목 변이 목록은 `docs/reports/t70_report.md` 9장.
+  - [v0.2.10, D-203 (3)] **"전체 문서의 20%" 정의**(아래 AC): 분모 = 그 `ParsedDoc`의 모든 섹션 `text` 글자 수 합(`[TABLE:k]` 자리표시 포함) + 모든 표를 F-14 직렬화(마크다운 표) 했을 때의 글자 수 합. 분자 = 그 문서에서 선택된 청크 `text` 글자 수 합(청크 안 표는 직렬화된 상태). 글자 수 = Python `len(str)`. 평문만 분모로 쓰지 않는다(표를 빼면 분모가 작아져 비율이 과대해지고, LLM 입력 비용과 맞지 않음). 리포트에는 문서별 분자·분모와 평문·표 직렬화 각각의 값, 청크 수를 함께 적는다.
 - **완료 조건**:
   - [ ] [v0.2.9, CR-14] 같은 입력 2회 실행 시 청크·`text_sha1` 동일, `rebuild_section_chunks` 결과가 `select_chunks`의 같은 섹션 청크와 같음, `text_sha1` = 청크 `text` UTF-8 SHA-1
   - [ ] F-29 정답셋 문서에서 정답 관계가 들어 있는 섹션의 **95% 이상**이 선택됨(섹션 재현율)
-  - [ ] 문서당 평균 선택 분량이 전체 문서의 20% 이하(비용 통제), 수치 리포트
+  - [ ] 문서당 평균 선택 분량이 전체 문서의 20% 이하(비용 통제), 수치 리포트 — [v0.2.10] 분자·분모 정의는 위 "전체 문서의 20% 정의"(평문 + 표 직렬화 글자 합)
   - [ ] 표가 청크 경계에서 잘리지 않음
 
 ### F-15 LLM 관계 추출기 (M2, Must, 난이도 상)
@@ -1156,11 +1189,17 @@ class ImpactResult(BaseModel):
   - 같은 (chunk_id, model, prompt_version)은 캐시 재사용, 재호출 없음
   - 예산(`--budget-usd`) 초과 예상 시 중단
   - [v0.2.7, D-161 (1)(2)] 모델은 Haiku 5.5·Sonnet 5.5를 F-29 정답셋으로 비교해 SC-07·08을 넘는 것 중 싼 쪽, Opus 5.5는 둘 다 미달일 때만 시험. 추출 대상은 PRD Q4 (b) 유니버스(약 300~500사 × 3개년). **M2 전체 LLM 비용 상한 $300**(실행별 `--budget-usd`의 합이 이를 넘지 않게, 50% 사용 시 pm 알림). 대량 실행은 Batch API(50% 할인) 사용을 검토한다. 위 CLI 예시의 `50`은 예시값이다.
+  - [v0.2.10, D-189 (3)·D-192·D-199·D-200] **비용 통제(실행 규칙)**:
+    - **유지**: 실호출 작업은 실행 전 pm이 예상 비용을 사용자에게 보고하고 **사전 승인**을 받는다. 실행별 `--budget-usd` = min(사용자 승인액, 사용자가 알려 준 잔액). 누적 원장 **$150(50%) 도달 시 pm 알림 → 사용자 보고**, 누적 **$300을 넘게 될 실행은 시작 금지**. 구현 작업(T-76~T-78)은 실호출 0.
+    - **Console 월 지출 한도는 설정하지 않는다**(D-192) — 이중 방어의 두 번째가 없으므로 `--budget-usd` 사전 중단이 유일한 코드 방어다(예산 초과 전 중단 테스트 필수).
+    - **자동 충전(auto-reload)은 꺼져 있고 켜지 않는다**(D-199) — 사용자가 충전한 선불 크레딧(2026-12-07 기준 $20)이 실제 지출 상한이다.
+    - **크레딧 소진 시**(D-200): 잔액 부족 오류가 나면 **즉시 중단**하고 그때까지의 부분 결과(캐시·원장)·비용을 기록한다. 재시도·우회 호출 금지. 사용자에게는 "Anthropic 크레딧이 소진됐다"는 **사실만**(어느 실행, 처리 문서 수, 누적 비용) 알리고 **충전을 요청하거나 재촉하지 않는다**. 실행 전 예상 비용이 잔액보다 크면 충전 요청 대신 예상 비용·잔액을 사전 승인 보고에 사실로 적는다. 소진 오류는 정상 중단 경로로 테스트한다(모의 응답 → 즉시 중단·부분 결과·원장 기록·종료 코드/메시지, 재시도 없음).
 - **완료 조건**:
   - [ ] JSON 스키마 위반 응답은 1회 재시도 후 실패 기록(파이프라인 중단 없음)
   - [ ] 토큰·비용 집계 리포트(문서당 평균, 전체)
   - [ ] F-29 평가로 SC-07, SC-08 측정 가능
   - [ ] 프롬프트에 "원문에 없는 관계 금지, 익명 거래처 실명 추정 금지" 규칙 포함
+  - [ ] [v0.2.10, D-192·D-200] 예산 초과 예상 시 호출 전 중단 테스트, 크레딧 소진 오류 → 즉시 중단·부분 결과·원장 기록·재시도 0 테스트(모의 응답, 실호출 0)
   - [ ] [v0.2.9, CR-19·CR-12] 도구 스키마 `rel_type` enum에 HOLDS_SHARES 없음, MEMBER_OF_GROUP은 Q7 (b) 설정이 켜졌을 때만 포함(설정별 스키마 테스트). 출력 스키마에 `amount_basis` 필드(enum 3값)
 
 ### F-16 추출 후처리·적재 정책 (M2, Must)
@@ -1511,7 +1550,7 @@ class ImpactResult(BaseModel):
 
 ---
 
-## 3. 미결정 사항 (기능 수준, v0.2 / v0.2.2 / v0.2.5 / v0.2.9 갱신)
+## 3. 미결정 사항 (기능 수준, v0.2 / v0.2.2 / v0.2.5 / v0.2.9 / v0.2.10 갱신)
 
 PRD 9장(Q1~Q12)과 별개로, 구현 착수 전·중에 확인해야 하는 기능 수준의 질문이다.
 
@@ -1529,3 +1568,4 @@ PRD 9장(Q1~Q12)과 별개로, 구현 착수 전·중에 확인해야 하는 기
 | U-08 [v0.2.9] | 거래(SUPPLIES_TO) 추출에서 공시 회사(filer)가 공급사도 매출처도 아닌 경우(예: 자회사 거래처를 모회사 보고서에 기재)가 있는가? 있으면 비율을 `sales_ratio`·`purchase_ratio` 어디에도 넣지 않는 제안(F-16)이 맞는가, 관계 자체를 만들지 않을 것인가? spec 16.4는 filer = src/dst 두 경우만 정의 | F-16, F-29, CQ-12 | F-29 정답셋 작성 중 빈도 확인 → architect(필요 시 v0.2.x) | F-16 캔버스 |
 | U-09 [v0.2.9] | F-16 중복 합치기(CR-14)에서 합친 관계의 `confidence`는? (제안: 후보 중 최댓값. 대안: 최솟값 — M1 F-08 합산은 최솟값) spec·매핑에 규칙 없음 | F-16 | architect 확인 → F-16 캔버스 | F-16 캔버스 |
 | U-10 [v0.2.9] | CQ-15(추출 모델·프롬프트)와 CQ-17(노출 비율)을 웹 UI에 보이려면 REST가 필요하다. F-22 M2 엔드포인트 표에는 둘 다 없다. 추가할 것인가(예: `GET /extraction-activities/{id}`, `GET /entities/{x}/exposure-ratio?counterparty=&as_of=`), M2 UI에서는 CQ-15 근거 패널만 하고 CQ-17은 M3 F-25에서 보일 것인가? D-173 (2) "화면에 표시"는 표시하는 곳의 규칙(F-24)으로 반영했다 | F-11, F-22, F-24, M2 DoD(CQ-10~17 골든은 F-11 API로 답하므로 REST 없이도 판정 가능) | pm(범위 영향 작음) — 엔드포인트 추가가 범위 변경이면 사용자 | F-24(T-58) 캔버스 전 |
+| U-11 [v0.2.10] | F-14 AC "문서당 **평균** 선택 분량 20% 이하"의 평균은 문서별 비율(분자/분모)의 산술평균인가, 전체 분자 합 / 전체 분모 합인가? (분자·분모 정의는 v0.2.10 F-14에서 확정. 제안: 판정은 문서별 비율의 산술평균, 합 비율도 함께 리포트 — 비용은 합 비율이 맞음) | F-14, 비용 추정(T-72·T-79) | pm(정의 보충, 범위 변경 아님) | F-14(T-72) 캔버스 |
