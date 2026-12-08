@@ -1,0 +1,43 @@
+# T-65 M2 추출 유니버스 정의 (캔버스 docs/specs/T-65.md, D-233)
+version: "1"
+listed_markets: [KOSPI, KOSDAQ, KONEX]
+group_basis_date: "2026-05-01"
+group_rel_type: MEMBER_OF_GROUP
+construction_prefixes: ["41", "42"]
+battery_prefixes: ["282"]
+battery_supplement:
+  - {corp_code: "00536541", name: "에코프로"}
+  - {corp_code: "00129989", name: "코스모신소재"}
+  - {corp_code: "00897752", name: "천보"}
+  - {corp_code: "00595191", name: "후성"}
+  - {corp_code: "01011526", name: "엔켐"}
+  - {corp_code: "00177816", name: "대주전자재료"}
+  - {corp_code: "00113997", name: "롯데에너지머티리얼즈"}
+  - {corp_code: "01412822", name: "솔루스첨단소재"}
+years: [2023, 2024, 2025]
+proxy_endpoint: hyslrSttus
+stratum_priority: [construction, battery, group]
+stratum_need: {construction: 20, battery: 10, group: 20}
+stratum_min_factor: 2
+top_n_groups: 10
+tie_groups_expected: [K1000055, K1000077, K3000076, K3000137, K3000223]
+bounds:
+  companies: [300, 500]
+  dart_calls: [1600, 2400]
+  sonnet_batch_central_max_usd: 150
+  total_max_usd: 300
+  dev_eval_usd: 70
+cost:
+  chars_per_doc: 38171      # T-72 분자 합 381,709 / 10건 (합 비율, D-213)
+  chunks_per_doc: 6.8       # 68 / 10
+  overhead_tokens_per_chunk: 2000
+  output_tokens_per_chunk: 1500
+  k_values: [1.0, 1.3]
+  uncertainty: [0.5, 1.0, 2.0]
+  batch_discount: 0.5
+  prices_usd_per_mtok:      # 05 보고서 2.0, 2026-12-06 확인값 고정
+    haiku_5_5: {input: 0.10, output: 0.50}
+    sonnet_5_5: {input: 2.0, output: 10.0}
+    opus_5_5: {input: 4.0, output: 20.0}
+  reference_d161: {documents: 1200, sonnet_batch_usd: 150}
+  balance_usd: 20
