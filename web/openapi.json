@@ -1,0 +1,1431 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "kgraph API",
+  "version": "1"
+ },
+ "paths": {
+  "/api/v1/entities": {
+   "get": {
+    "summary": "Search",
+    "operationId": "search_api_v1_entities_get",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 1,
+       "title": "Q"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 10,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "listed_only",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Listed Only"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Entity"
+         },
+         "title": "Response Search Api V1 Entities Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Service Unavailable"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Internal Server Error"
+     }
+    }
+   }
+  },
+  "/api/v1/entities/{id}": {
+   "get": {
+    "summary": "Entity",
+    "operationId": "entity_api_v1_entities__id__get",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Entity"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Service Unavailable"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Internal Server Error"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Not Found"
+     }
+    }
+   }
+  },
+  "/api/v1/entities/{id}/relations": {
+   "get": {
+    "summary": "Relations",
+    "operationId": "relations_api_v1_entities__id__relations_get",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Id"
+      }
+     },
+     {
+      "name": "rel_types",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "enum": [
+           "HOLDS_SHARES",
+           "MEMBER_OF_GROUP",
+           "GUARANTEES",
+           "CREDIT_ENHANCEMENT",
+           "SUPPLIES_TO"
+          ],
+          "type": "string"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "미지정 시 전 관계 유형을 조회합니다.",
+       "title": "Rel Types"
+      },
+      "description": "미지정 시 전 관계 유형을 조회합니다."
+     },
+     {
+      "name": "direction",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "OUT",
+        "IN",
+        "BOTH"
+       ],
+       "type": "string",
+       "default": "BOTH",
+       "title": "Direction"
+      }
+     },
+     {
+      "name": "as_of",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "기준 시점(YYYY-MM-DD)이며 미지정 시 오늘 날짜를 씁니다. disclosed_at ≤ as_of 이고 valid_to가 없거나 valid_to > as_of인 관계를 조회합니다. valid_to는 같은 제출회사·같은 API·같은 관계 유형의 다음 정기보고서 접수일입니다. 적재 사업연도는 FY2022·FY2025이며 최소 disclosed_at은 2022-04-26입니다. FY2023·FY2024 미적재로 FY2022 관계가 열린 채 보일 수 있습니다. 기업 속성은 시점과 무관한 최신값입니다. README의 ‘데이터 범위·시점’을 참조하세요.",
+       "title": "As Of"
+      },
+      "description": "기준 시점(YYYY-MM-DD)이며 미지정 시 오늘 날짜를 씁니다. disclosed_at ≤ as_of 이고 valid_to가 없거나 valid_to > as_of인 관계를 조회합니다. valid_to는 같은 제출회사·같은 API·같은 관계 유형의 다음 정기보고서 접수일입니다. 적재 사업연도는 FY2022·FY2025이며 최소 disclosed_at은 2022-04-26입니다. FY2023·FY2024 미적재로 FY2022 관계가 열린 채 보일 수 있습니다. 기업 속성은 시점과 무관한 최신값입니다. README의 ‘데이터 범위·시점’을 참조하세요."
+     },
+     {
+      "name": "min_confidence",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number",
+       "maximum": 1,
+       "minimum": 0,
+       "default": 0,
+       "title": "Min Confidence"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/PathEdge"
+         },
+         "title": "Response Relations Api V1 Entities  Id  Relations Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Service Unavailable"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Internal Server Error"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Not Found"
+     }
+    }
+   }
+  },
+  "/api/v1/paths": {
+   "get": {
+    "summary": "Paths",
+    "description": "두 기업 사이의 경로를 방향과 무관하게 최대 10개 반환합니다. 홉 수 오름차순, score(대표 엣지 confidence의 곱) 내림차순, 노드열 순으로 정렬합니다. 결과가 완전하려면 X-KGraph-Result-Limited와 X-KGraph-Truncated가 모두 false여야 합니다. 후보 수는 X-KGraph-Result-Total(행 상한 도달 시 하한)로 주며, 행 상한과 무관한 정확한 전체 건수는 제공하지 않습니다.",
+    "operationId": "paths_api_v1_paths_get",
+    "parameters": [
+     {
+      "name": "src",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Src"
+      }
+     },
+     {
+      "name": "dst",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Dst"
+      }
+     },
+     {
+      "name": "max_hops",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 6,
+       "minimum": 1,
+       "default": 4,
+       "title": "Max Hops"
+      }
+     },
+     {
+      "name": "rel_types",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "enum": [
+           "HOLDS_SHARES",
+           "MEMBER_OF_GROUP",
+           "GUARANTEES",
+           "CREDIT_ENHANCEMENT",
+           "SUPPLIES_TO"
+          ],
+          "type": "string"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "미지정 시 MEMBER_OF_GROUP을 뺀 전 관계 유형을 조회합니다. 기업집단 소속 노드를 거치면 같은 집단 계열사가 모두 2홉이 되므로 필요하면 명시적으로 지정하세요. 평행 관계 중 confidence가 가장 높은 관계가 대표이며 다른 유형을 포함한 나머지는 props.alt_relation_ids와 props.alt_evidence_ids에 표시합니다.",
+       "title": "Rel Types"
+      },
+      "description": "미지정 시 MEMBER_OF_GROUP을 뺀 전 관계 유형을 조회합니다. 기업집단 소속 노드를 거치면 같은 집단 계열사가 모두 2홉이 되므로 필요하면 명시적으로 지정하세요. 평행 관계 중 confidence가 가장 높은 관계가 대표이며 다른 유형을 포함한 나머지는 props.alt_relation_ids와 props.alt_evidence_ids에 표시합니다."
+     },
+     {
+      "name": "as_of",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "기준 시점(YYYY-MM-DD)이며 미지정 시 오늘 날짜를 씁니다. disclosed_at ≤ as_of 이고 valid_to가 없거나 valid_to > as_of인 관계를 조회합니다. valid_to는 같은 제출회사·같은 API·같은 관계 유형의 다음 정기보고서 접수일입니다. 적재 사업연도는 FY2022·FY2025이며 최소 disclosed_at은 2022-04-26입니다. FY2023·FY2024 미적재로 FY2022 관계가 열린 채 보일 수 있습니다. 기업 속성은 시점과 무관한 최신값입니다. README의 ‘데이터 범위·시점’을 참조하세요.",
+       "title": "As Of"
+      },
+      "description": "기준 시점(YYYY-MM-DD)이며 미지정 시 오늘 날짜를 씁니다. disclosed_at ≤ as_of 이고 valid_to가 없거나 valid_to > as_of인 관계를 조회합니다. valid_to는 같은 제출회사·같은 API·같은 관계 유형의 다음 정기보고서 접수일입니다. 적재 사업연도는 FY2022·FY2025이며 최소 disclosed_at은 2022-04-26입니다. FY2023·FY2024 미적재로 FY2022 관계가 열린 채 보일 수 있습니다. 기업 속성은 시점과 무관한 최신값입니다. README의 ‘데이터 범위·시점’을 참조하세요."
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 50,
+       "minimum": 1,
+       "default": 10,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 20000,
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Path"
+         },
+         "title": "Response Paths Api V1 Paths Get"
+        }
+       }
+      },
+      "headers": {
+       "X-KGraph-Truncated": {
+        "description": "Cypher 행 상한(20,000)으로 후보 탐색이 잘리면 true입니다. 반환 상한과 독립입니다.",
+        "schema": {
+         "type": "boolean"
+        }
+       },
+       "X-KGraph-Rows": {
+        "description": "상한 적용 후 처리한 Cypher 행 수입니다.",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "X-KGraph-Result-Limited": {
+        "description": "필터 뒤 후보 수가 offset + limit보다 크면 true입니다(다음 페이지가 있음).",
+        "schema": {
+         "type": "boolean"
+        }
+       },
+       "X-KGraph-Result-Limit": {
+        "description": "이 요청에 적용한 반환 상한(limit)입니다. 기본 경로 10·노출 100, 최대 경로 50·노출 500.",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "X-KGraph-Result-Total": {
+        "description": "필터 적용 후 페이지 분할 전 후보 수입니다. X-KGraph-Truncated=true이면 이 값은 하한입니다.",
+        "schema": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Service Unavailable"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Internal Server Error"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Not Found"
+     }
+    }
+   }
+  },
+  "/api/v1/entities/{id}/exposure": {
+   "get": {
+    "summary": "Exposure",
+    "description": "max_hops 이내의 기업을 최대 100개 반환합니다. 최소 홉 수 오름차순, 같은 홉에서 경로(노드열) 수 내림차순, entity_id 순으로 정렬합니다. 기업마다 대표 경로는 최대 3개입니다. 결과가 완전하려면 X-KGraph-Result-Limited와 X-KGraph-Truncated가 모두 false여야 합니다. 후보 수는 X-KGraph-Result-Total(행 상한 도달 시 하한)로 주며, 행 상한과 무관한 정확한 전체 건수는 제공하지 않습니다.",
+    "operationId": "exposure_api_v1_entities__id__exposure_get",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Id"
+      }
+     },
+     {
+      "name": "max_hops",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 6,
+       "minimum": 1,
+       "default": 3,
+       "title": "Max Hops"
+      }
+     },
+     {
+      "name": "rel_types",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "enum": [
+           "HOLDS_SHARES",
+           "MEMBER_OF_GROUP",
+           "GUARANTEES",
+           "CREDIT_ENHANCEMENT",
+           "SUPPLIES_TO"
+          ],
+          "type": "string"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "미지정 시 MEMBER_OF_GROUP을 뺀 전 관계 유형을 조회합니다. 기업집단 소속 노드를 거치면 같은 집단 계열사가 모두 2홉이 되므로 필요하면 명시적으로 지정하세요. 평행 관계 중 confidence가 가장 높은 관계가 대표이며 다른 유형을 포함한 나머지는 props.alt_relation_ids와 props.alt_evidence_ids에 표시합니다.",
+       "title": "Rel Types"
+      },
+      "description": "미지정 시 MEMBER_OF_GROUP을 뺀 전 관계 유형을 조회합니다. 기업집단 소속 노드를 거치면 같은 집단 계열사가 모두 2홉이 되므로 필요하면 명시적으로 지정하세요. 평행 관계 중 confidence가 가장 높은 관계가 대표이며 다른 유형을 포함한 나머지는 props.alt_relation_ids와 props.alt_evidence_ids에 표시합니다."
+     },
+     {
+      "name": "as_of",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "기준 시점(YYYY-MM-DD)이며 미지정 시 오늘 날짜를 씁니다. disclosed_at ≤ as_of 이고 valid_to가 없거나 valid_to > as_of인 관계를 조회합니다. valid_to는 같은 제출회사·같은 API·같은 관계 유형의 다음 정기보고서 접수일입니다. 적재 사업연도는 FY2022·FY2025이며 최소 disclosed_at은 2022-04-26입니다. FY2023·FY2024 미적재로 FY2022 관계가 열린 채 보일 수 있습니다. 기업 속성은 시점과 무관한 최신값입니다. README의 ‘데이터 범위·시점’을 참조하세요.",
+       "title": "As Of"
+      },
+      "description": "기준 시점(YYYY-MM-DD)이며 미지정 시 오늘 날짜를 씁니다. disclosed_at ≤ as_of 이고 valid_to가 없거나 valid_to > as_of인 관계를 조회합니다. valid_to는 같은 제출회사·같은 API·같은 관계 유형의 다음 정기보고서 접수일입니다. 적재 사업연도는 FY2022·FY2025이며 최소 disclosed_at은 2022-04-26입니다. FY2023·FY2024 미적재로 FY2022 관계가 열린 채 보일 수 있습니다. 기업 속성은 시점과 무관한 최신값입니다. README의 ‘데이터 범위·시점’을 참조하세요."
+     },
+     {
+      "name": "listed_only",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": true,
+       "title": "Listed Only"
+      }
+     },
+     {
+      "name": "sides",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "enum": [
+           "UPSTREAM",
+           "DOWNSTREAM",
+           "MIXED"
+          ],
+          "type": "string"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sides"
+      }
+     },
+     {
+      "name": "min_share_ratio",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "number",
+         "maximum": 100,
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "경로 내 모든 HOLDS_SHARES 관계의 지분율이 이 값 이상이어야 합니다. 양수이면 None과 '-'는 제외합니다. 미지정 또는 0이면 전부 포함합니다. 웹 UI 기본 숨김은 이 인자로 구현합니다.",
+       "title": "Min Share Ratio"
+      },
+      "description": "경로 내 모든 HOLDS_SHARES 관계의 지분율이 이 값 이상이어야 합니다. 양수이면 None과 '-'는 제외합니다. 미지정 또는 0이면 전부 포함합니다. 웹 UI 기본 숨김은 이 인자로 구현합니다."
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 20000,
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ExposureItem"
+         },
+         "title": "Response Exposure Api V1 Entities  Id  Exposure Get"
+        }
+       }
+      },
+      "headers": {
+       "X-KGraph-Truncated": {
+        "description": "Cypher 행 상한(20,000)으로 후보 탐색이 잘리면 true입니다. 반환 상한과 독립입니다.",
+        "schema": {
+         "type": "boolean"
+        }
+       },
+       "X-KGraph-Rows": {
+        "description": "상한 적용 후 처리한 Cypher 행 수입니다.",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "X-KGraph-Result-Limited": {
+        "description": "필터 뒤 후보 수가 offset + limit보다 크면 true입니다(다음 페이지가 있음).",
+        "schema": {
+         "type": "boolean"
+        }
+       },
+       "X-KGraph-Result-Limit": {
+        "description": "이 요청에 적용한 반환 상한(limit)입니다. 기본 경로 10·노출 100, 최대 경로 50·노출 500.",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "X-KGraph-Result-Total": {
+        "description": "필터 적용 후 페이지 분할 전 후보 수입니다. X-KGraph-Truncated=true이면 이 값은 하한입니다.",
+        "schema": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Service Unavailable"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Internal Server Error"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Not Found"
+     }
+    }
+   }
+  },
+  "/api/v1/evidence/{id}": {
+   "get": {
+    "summary": "Evidence",
+    "operationId": "evidence_api_v1_evidence__id__get",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Evidence"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Service Unavailable"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Internal Server Error"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Not Found"
+     }
+    }
+   }
+  },
+  "/api/v1/meta/coverage": {
+   "get": {
+    "summary": "Coverage",
+    "operationId": "coverage_api_v1_meta_coverage_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Coverage Api V1 Meta Coverage Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Service Unavailable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/health": {
+   "get": {
+    "summary": "Health",
+    "operationId": "health_api_v1_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Health"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Service Unavailable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Entity": {
+    "properties": {
+     "entity_id": {
+      "type": "string",
+      "title": "Entity Id"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "ORG",
+       "PERSON",
+       "GROUP",
+       "ANONYMOUS"
+      ],
+      "title": "Kind"
+     },
+     "name_ko": {
+      "type": "string",
+      "title": "Name Ko"
+     },
+     "name_en": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name En"
+     },
+     "aliases": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Aliases",
+      "default": []
+     },
+     "stock_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stock Code"
+     },
+     "market": {
+      "type": "string",
+      "enum": [
+       "KOSPI",
+       "KOSDAQ",
+       "KONEX",
+       "UNLISTED",
+       "UNKNOWN"
+      ],
+      "title": "Market",
+      "default": "UNKNOWN"
+     },
+     "induty_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Induty Code"
+     },
+     "corp_reg_no": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Corp Reg No"
+     },
+     "biz_reg_no": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Biz Reg No"
+     },
+     "is_resolved": {
+      "type": "boolean",
+      "title": "Is Resolved",
+      "default": true
+     },
+     "evidence_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Evidence Ids",
+      "default": []
+     },
+     "controlling_person_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Controlling Person Name"
+     },
+     "group_category": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "CROSS_SHAREHOLDING_RESTRICTED",
+         "DISCLOSURE_SUBJECT",
+         "NOT_DESIGNATED",
+         "UNKNOWN"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Group Category"
+     }
+    },
+    "type": "object",
+    "required": [
+     "entity_id",
+     "kind",
+     "name_ko"
+    ],
+    "title": "Entity"
+   },
+   "ErrorBody": {
+    "properties": {
+     "error": {
+      "$ref": "#/components/schemas/ErrorDetail"
+     }
+    },
+    "type": "object",
+    "required": [
+     "error"
+    ],
+    "title": "ErrorBody"
+   },
+   "ErrorDetail": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "enum": [
+       "NOT_FOUND",
+       "INVALID_ARG",
+       "UPSTREAM",
+       "INTERNAL"
+      ],
+      "title": "Code"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "message"
+    ],
+    "title": "ErrorDetail"
+   },
+   "Evidence": {
+    "properties": {
+     "evidence_id": {
+      "type": "string",
+      "title": "Evidence Id"
+     },
+     "source_type": {
+      "type": "string",
+      "enum": [
+       "DART_API",
+       "DART_DOC",
+       "FTC_API",
+       "DERIVED",
+       "USER"
+      ],
+      "title": "Source Type"
+     },
+     "rcept_no": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rcept No"
+     },
+     "report_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report Name"
+     },
+     "rcept_dt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rcept Dt"
+     },
+     "bsns_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bsns Year"
+     },
+     "api_endpoint": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Api Endpoint"
+     },
+     "doc_locator": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Locator"
+     },
+     "snippet": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Snippet"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "filer_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Filer Id"
+     },
+     "section_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Section Id"
+     },
+     "source_text_sha1": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Text Sha1"
+     }
+    },
+    "type": "object",
+    "required": [
+     "evidence_id",
+     "source_type",
+     "rcept_no",
+     "report_name",
+     "rcept_dt",
+     "bsns_year",
+     "api_endpoint",
+     "doc_locator",
+     "snippet",
+     "url"
+    ],
+    "title": "Evidence"
+   },
+   "ExposureItem": {
+    "properties": {
+     "entity": {
+      "$ref": "#/components/schemas/Entity"
+     },
+     "hops": {
+      "type": "integer",
+      "title": "Hops"
+     },
+     "paths": {
+      "items": {
+       "$ref": "#/components/schemas/Path"
+      },
+      "type": "array",
+      "title": "Paths"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "UPSTREAM",
+       "DOWNSTREAM",
+       "MIXED"
+      ],
+      "title": "Side"
+     }
+    },
+    "type": "object",
+    "required": [
+     "entity",
+     "hops",
+     "paths",
+     "side"
+    ],
+    "title": "ExposureItem"
+   },
+   "Health": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "const": "ok",
+      "title": "Status",
+      "default": "ok"
+     },
+     "graph": {
+      "type": "string",
+      "const": "ok",
+      "title": "Graph",
+      "default": "ok"
+     }
+    },
+    "type": "object",
+    "title": "Health"
+   },
+   "Path": {
+    "properties": {
+     "path_id": {
+      "type": "string",
+      "title": "Path Id"
+     },
+     "node_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Node Ids"
+     },
+     "edges": {
+      "items": {
+       "$ref": "#/components/schemas/PathEdge"
+      },
+      "type": "array",
+      "title": "Edges"
+     },
+     "hops": {
+      "type": "integer",
+      "title": "Hops"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     }
+    },
+    "type": "object",
+    "required": [
+     "path_id",
+     "node_ids",
+     "edges",
+     "hops"
+    ],
+    "title": "Path"
+   },
+   "PathEdge": {
+    "properties": {
+     "relation_id": {
+      "type": "string",
+      "title": "Relation Id"
+     },
+     "rel_type": {
+      "type": "string",
+      "enum": [
+       "HOLDS_SHARES",
+       "MEMBER_OF_GROUP",
+       "GUARANTEES",
+       "CREDIT_ENHANCEMENT",
+       "SUPPLIES_TO"
+      ],
+      "title": "Rel Type"
+     },
+     "src_id": {
+      "type": "string",
+      "title": "Src Id"
+     },
+     "dst_id": {
+      "type": "string",
+      "title": "Dst Id"
+     },
+     "traversed": {
+      "type": "string",
+      "enum": [
+       "FORWARD",
+       "BACKWARD"
+      ],
+      "title": "Traversed"
+     },
+     "props": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Props"
+     },
+     "confidence": {
+      "type": "number",
+      "title": "Confidence"
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "STRUCTURED_API",
+       "LLM",
+       "RULE"
+      ],
+      "title": "Method"
+     },
+     "evidence_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Evidence Ids"
+     }
+    },
+    "type": "object",
+    "required": [
+     "relation_id",
+     "rel_type",
+     "src_id",
+     "dst_id",
+     "traversed",
+     "props",
+     "confidence",
+     "method",
+     "evidence_ids"
+    ],
+    "title": "PathEdge"
+   }
+  }
+ }
+}
