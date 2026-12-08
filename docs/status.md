@@ -1,6 +1,8 @@
 # 상태 보고 (status)
 
-**마지막 점검: 2026-12-08 8일차 저녁 pm 캔버스 4건(D-233~D-236)** — 코드 변경 0, 외부 호출·Neo4j 0. (1) **T-65**(Claude, 지금 착수 가능): 상장 = KOSPI·KOSDAQ·KONEX, 집단 = 202605 소속, 건설 KSIC `41`·`42`, 2차전지 KSIC `282` + 소재 보충 8사, FY2023~2025, 층 건설 > 2차전지 > 집단. pm 사전 계산 U 455·문서 1,354·T-71 DART 1,809회·Sonnet Batch 약 $139~$155 → $150 기준을 근소하게 넘을 수 있어 review 때 사용자 확인 가능성(D-233). (2) **T-76**(GPT, 지금 착수 가능): 원장 `data/cache/llm_cost_ledger.jsonl`, 단가 `config/llm_pricing.yaml`(모델 ID는 T-79 때 확정), 50% 알림 = 원장 줄·파일·경고, 호출 전 상한 사전 중단, credit 소진 = 재시도 0·종료 코드 3, Batch 모의 구현, 큰 표 비분할 + `max_tokens` 8,192(D-234). (3) **T-54**(integrator, T-50 done 대기): FY2025 승격(`.parts` 포함) → 스테이징 재해소 → M1 보존 대조 → **사용자 확인 뒤** 7687 MERGE 적재(삭제 금지) → C-5·`assert filtered`·README(D-235). (4) **T-58**(GPT, 다음 빈 슬롯): `/subgraph` 없음 → `/entities/{id}/relations`로 1홉 확장, CQ-15 준비 중·CQ-17 미표시, 생성 파일 임시 디렉터리 md5, 페이지네이션·"준비 중" 테스트(D-236). `/subgraph`·`/financials` 담당은 T-68 캔버스에서. **M2 14/36 done(39%)**, doing 1(T-61), review 0, blocked 0. pm `test_config_qa.py` 실행 결과는 5장.
+**마지막 점검: 2026-12-08 8일차 밤 pm 사용자 결정 반영·T-65 done(D-237~D-240)** — 코드 변경 0, 외부 호출·Neo4j 0. (1) **사용자 결정 D-237**: 추출 기본 모델 = **Haiku 5.5**(T-65 비용 확인 답 "C"). D-161 "Haiku·Sonnet 비교"를 "Haiku 먼저, SC-07·08 미달이면 Sonnet 호출 없이 사용자 확인"으로 바꾸고, Haiku 게이트(T-79 층별 P·R·잘림·폐기율 보고, T-80 파일럿 30문서)를 추가. 상한 $300·50% 알림 불변, 배정 = 정답셋 Haiku 약 $3 + 유니버스 Haiku Batch 약 $8(중앙 합 약 $11, 2배 약 $21, 잔액 $20 — 사실). 정답셋 초안 = GPT 규칙 유지. (2) **T-76 캔버스 수정 D-238**(GPT 미착수 확인 → 본문 수정): S14 모델별 `max_output_tokens`·`context_tokens`(T-79 pm 확정)·Haiku 가격 구간 10만 토큰. (3) **T-65 done D-239**: pm 재실행 `tests/analysis` 12 passed·`test_config_qa` 56 passed·CLI 2회 md5 동일, R2 420·U 455·비용 4줄 독립 재계산 일치, Haiku 기준 확인 조건 4가지 통과. (4) **T-71 DART 상한 2,200회 승인 요청 D-240**(사용자 확인 필요, 4장). (5) planner 변경 요청 5건(PRD Q3·Q4, 02_features F-00·F-15, 03_milestones 비용 내역 — 5장). **M2 15/36 done(42%)**, doing 1(T-61), review 0, blocked 0.
+
+이전 점검: **2026-12-08 8일차 저녁 pm 캔버스 4건(D-233~D-236)** — 코드 변경 0, 외부 호출·Neo4j 0. (1) **T-65**(Claude, 지금 착수 가능): 상장 = KOSPI·KOSDAQ·KONEX, 집단 = 202605 소속, 건설 KSIC `41`·`42`, 2차전지 KSIC `282` + 소재 보충 8사, FY2023~2025, 층 건설 > 2차전지 > 집단. pm 사전 계산 U 455·문서 1,354·T-71 DART 1,809회·Sonnet Batch 약 $139~$155 → $150 기준을 근소하게 넘을 수 있어 review 때 사용자 확인 가능성(D-233). (2) **T-76**(GPT, 지금 착수 가능): 원장 `data/cache/llm_cost_ledger.jsonl`, 단가 `config/llm_pricing.yaml`(모델 ID는 T-79 때 확정), 50% 알림 = 원장 줄·파일·경고, 호출 전 상한 사전 중단, credit 소진 = 재시도 0·종료 코드 3, Batch 모의 구현, 큰 표 비분할 + `max_tokens` 8,192(D-234). (3) **T-54**(integrator, T-50 done 대기): FY2025 승격(`.parts` 포함) → 스테이징 재해소 → M1 보존 대조 → **사용자 확인 뒤** 7687 MERGE 적재(삭제 금지) → C-5·`assert filtered`·README(D-235). (4) **T-58**(GPT, 다음 빈 슬롯): `/subgraph` 없음 → `/entities/{id}/relations`로 1홉 확장, CQ-15 준비 중·CQ-17 미표시, 생성 파일 임시 디렉터리 md5, 페이지네이션·"준비 중" 테스트(D-236). `/subgraph`·`/financials` 담당은 T-68 캔버스에서. **M2 14/36 done(39%)**, doing 1(T-61), review 0, blocked 0. pm `test_config_qa.py` 실행 결과는 5장.
 
 이전 점검: **마지막 점검: 2026-12-08 8일차 pm T-64 done·T-61 r2 판정(D-231·D-232)** — (1) **T-64 done**(D-231): GPT 교차 QA PASS(반려 0, 원응답 XML 직접 재계수·해소 표본 12행), pm 산출물 md5·사용량 517 재확인. 경미: 보고서 오기(`duplicate_corp_reg_no` = 0), 10위 동률 5개(T-65 캔버스에 반영), 알림은 호출 전 생성(종결). **T-65 착수 가능**(캔버스 다음 일). (2) **T-61 → doing**(GPT): r2 착수 기준선 실패 0(비DB 986·7688 272) → 픽스처 반영 뒤 `test_m1_jsonl_roundtrip` 2건 실패를 pm이 재현. 원인은 테스트가 전체를 M1으로 가정한 것(캔버스 빈틈, 반려 아님). 승인 = 캔버스 5장 R6-b(22행만 규칙 기반 대상 분리, 23·24행 불변, 하드코딩·약화 금지). 변경 후 7688 전체 회귀·영향 분석이 남음(D-232, 답신 `claude_gpt/2026-12-08_T-61_r3_claude.md`). **M2 14/36 done(39%)**, doing 1(T-61), review 0, blocked 0. 사용자 확인 새 항목 없음.
 
@@ -80,7 +82,7 @@
 | M1 조건 C-1~C-3 작업(M2 착수 전) | **2/2 done**(T-46 D-175, T-47 D-176). C-1·C-2·C-3 **모두 충족** | 근거 `docs/qa/T-46.md`·`docs/qa/T-47.md`·D-175·D-176. 이전 기록: D-156: C-1 = T-46, C-2 = T-47, C-3 = T-46 + T-47. 캔버스 `docs/specs/T-46.md`·`T-47.md` 확정. T-46 보류 근거 `docs/claude_gpt/2026-12-06_T-46_gpt.md`(T-47 알림에 종료 기록 없음, GPT PowerShell에서 `docker` 명령 없음 → 포트·관계 수 미확인, 구현 0). T-47 알림: 13:41 시작 → 14:09 중단(세션 종료, 8010 정리) → 14:10 재개(7687 읽기·8010, 쓰기 0·DART 0) |
 | M2 착수 조건 | **4/4 충족 — M2 착수(D-187)** | (1) Q 결정 D-161 (2) C-1~C-3 D-175·D-176 (3) 스키마 D-174, validate.py pm 재실행 2026-12-07 종료 코드 0·CQ 51/51·실패 0 → 조건부 해소 (4) 키: Anthropic SET(오케스트레이터)·크레딧 $20, 공정위 4개 API 신청·`DATA_API_KEY` 입력. 단서: Console 지출 한도 미확인(T-79 전), `DATA_API_KEY` 인증·법인등록번호는 T-62. 이전 기록: 3/4(D-176) |
 | M2 1차 작업(키 없는 작업, D-164 + D-179·D-181 추가 T-59~T-61) | **9/15 done**(T-61a 추가 D-226, **T-61a D-230**)(T-51 D-169, T-48 D-171, T-52 D-180, T-60 D-195, T-55 D-211, T-57 D-221, T-53 D-223, **T-59 D-225**). M2 전체 **14/36 done(39%)**. T-61 보류(D-227, T-61a 커밋 뒤 재착수). T-61 캔버스 확정(D-214, 착수 = T-59 done). T-49 사용자 12-08~09. 대기: T-50(T-49)·T-54(T-53·T-50·T-59)·T-56(T-60·DART 2일차)·T-58(T-57)·T-61(T-60·T-55) | `docs/tasks.md` 2M2절 |
-| M2 2차 작업(D-188, T-62~T-82) | **5/21 done**(T-62 D-190, Q7 (a) 확정 D-191; T-70 D-201; T-63 D-224; T-72 D-229; **T-64 D-231**). T-65 착수 가능(D-231). T-64 착수 가능(D-224). 캔버스 확정 8일차: **T-72**(D-215, GPT 대기열 ①), **T-64**(D-216, 착수 = T-63 done). U-11 = D-213. T-71은 T-65 남음. 캔버스 확정: **T-63**(D-193, 착수 = T-60 done **충족(D-195)** + 먼저 비는 GPT 슬롯), **T-70**(D-194, DART 60회 사용자 승인 대기). 다음 GPT: T-63, T-66(T-59·T-61 뒤) | `docs/tasks.md` 2M2b절, `docs/qa/T-62.md` |
+| M2 2차 작업(D-188, T-62~T-82) | **6/21 done**(T-62 D-190, Q7 (a) 확정 D-191; T-70 D-201; T-63 D-224; T-72 D-229; T-64 D-231; **T-65 D-239**). M2 전체 **15/36 done(42%)**. 추출 기본 모델 Haiku 5.5(D-237). T-71 DART 승인 대기(D-240). T-65 착수 가능(D-231). T-64 착수 가능(D-224). 캔버스 확정 8일차: **T-72**(D-215, GPT 대기열 ①), **T-64**(D-216, 착수 = T-63 done). U-11 = D-213. T-71은 T-65 남음. 캔버스 확정: **T-63**(D-193, 착수 = T-60 done **충족(D-195)** + 먼저 비는 GPT 슬롯), **T-70**(D-194, DART 60회 사용자 승인 대기). 다음 GPT: T-63, T-66(T-59·T-61 뒤) | `docs/tasks.md` 2M2b절, `docs/qa/T-62.md` |
 | doing | **0**(T-64 → review D-228, T-61 착수 검수 정지 → todo 보류 D-227). 이전: 1(T-59 → done D-225) | D-225·D-227·D-228 |
 | review | **1**: T-64(Claude, GPT 교차 QA 요청 D-228). T-72 → done(D-229). 이전: 0 | D-228·D-229 |
 | todo | M2 23(1차 6 + T-61a·2차 16). 캔버스 확정: **T-61a**(D-226, T-72 QA 뒤 착수), T-61(D-227, T-61a 커밋 뒤 재착수) | `docs/tasks.md` 2M2·2M2b절, D-214~D-216 |
@@ -113,6 +115,7 @@
 
 ## 2. 완료·차단 작업
 
+- **2026-12-08 밤 pm(D-237~D-240)**: done **T-65**(pm 판정, 독립 재계산 일치, 사용자 Haiku 선택으로 완료 조건 6 충족). blocked 없음
 - **2026-12-08 pm(D-231·D-232)**: done **T-64**(GPT 교차 QA PASS 반려 0). T-61 doing(r2 질문 승인, 반려 아님). blocked 없음
 - **2026-12-08 pm(D-230)**: done **T-61a**(qa-tester 구현, pm 재실행 56 passed, D-107 선례). blocked 없음
 - **2026-12-08 pm(D-229)**: done **T-72**(GPT, qa-tester PASS 반려 0, pm 55 passed). AC 2·3은 T-79. blocked 없음
@@ -191,6 +194,11 @@
 
 ## 4. 사용자 확인 필요
 
+- **(2026-12-08 밤 D-239·D-240) 새 승인 요청 1건 + 정보**:
+  1. **T-71 DART 최대 2,200회 승인 요청(D-240)**: M2 추출 유니버스 455사 × FY2023~2025 사업보고서 원문 수집. 기본 1,809회(목록 455 + 원문 1,354) + 문서 수 오차·재시도·정정본 여유 → 상한 2,200회(D-161 범위 1,600~2,400 안). 시점 2026-12-09 이후 T-71 캔버스 확정 뒤 1회(1~2시간, 중단 시 같은 상한 안에서 재개), 그날 다른 DART 작업 합계 ≤ 18,000. 승인하면 "T-71 DART 2,200회 승인"만 알려 주면 된다.
+  2. (정보) D-237 반영: Sonnet 비교 실행은 기본에서 빠졌다(Haiku가 SC-07·08을 넘으면 비교해도 Haiku 선택). 미달이면 그때 선택지(Sonnet 정답셋 약 $11 → 유니버스 Sonnet Batch 약 $155 / 프롬프트 추가 / 범위 축소)를 올린다. 사실: Haiku 계획 중앙 약 $11·2배 약 $21, 잔액 $20.
+  3. ~~(D-233 예고 1) T-65 비용 확인~~ → 해소(D-237, Haiku 선택). ~~(예고 3) 소재 보충 8사~~ → 정의 유지로 실행·done(D-239).
+
 - **(2026-12-08 저녁 D-233·D-235) 예고 — 지금 결정할 것 없음**:
   1. **T-65 결과 보고 때(review)**: 유니버스 비용 재추정이 D-161 배정액 $150을 근소하게 넘을 수 있다(pm 사전 계산 Sonnet 5.5 Batch 1회 약 $139~$155, 개발·평가 $70을 더해도 $300 안, 잔액 $20). 넘으면 그때 사실(추정값·Haiku 대안 약 $7~$8)을 T-71 DART 승인 요청(사전 계산 약 1,809회)과 함께 올린다. 사 수 사전 계산 455사(300~500 안).
   2. **T-54 7687 재적재 시작 전**: MERGE 적재(삭제 없음), 점유 약 1~1.5시간, 그동안 8010 데모 불가 — T-50 done 뒤 시작 시각을 정해 확인을 받는다(D-163 (3)).
@@ -240,6 +248,14 @@
 - **3일차 첫 일**: 운영 규칙 변경안(우아한형제들 방식 3개, `docs/reports/daily/2026-12-02_plan.md` 3b절) 초안 승인.
 
 ## 5. 다음 액션 (우선순위 순)
+
+**2026-12-08 밤 pm D-237~D-240(Haiku 결정·T-65 done) 뒤 — 최신**
+0. **오케스트레이터**: commit-keycheck로 두 묶음 — ① T-65 done(`src/kgraph/analysis/universe.py`·`config/m2_universe.yaml`·`tests/analysis/`·`docs/specs/T-65.md`·`docs/reports/t65_report.md`) ② pm 문서(`docs/decisions.md`·`docs/tasks.md`·`docs/status.md`·`docs/specs/T-76.md`·`docs/claude_gpt/2026-12-08_T-76_claude.md`). GPT T-61 진행 파일·`tests/query/*`·`tests/store/*` 변경은 넣지 않는다. 선택: `data/work/t65/second.json` 삭제(git 제외 복사본, D-239). pm `test_config_qa.py` 56 passed.
+1. **사용자**: T-71 DART 2,200회 승인 여부(4장 1).
+2. **planner**: 기획 문서 D-237 반영 5건 — ① PRD 9장 Q3 결정 칸(추출 = Haiku 5.5 기본, Sonnet은 Haiku 미달 + 사용자 승인 시, Opus는 둘 다 미달 시) ② PRD Q4 결정 칸 비용 내역(개발·평가 $70 + Sonnet Batch $150 → Haiku 정답셋 약 $3 + Haiku Batch 약 $8, 상한 $300 불변) ③ 02_features F-00 M2 "후보 Haiku·Sonnet(정답셋 비교)" 문구 ④ F-15 [v0.2.7] 모델 문구 + Haiku 게이트(D-237 (2)) + 캐시 경로(D-234 (8), 기존 요청) ⑤ 03_milestones M2 "비용 상한" 내역. 범위 변경 아님.
+3. **GPT T-76**(수정 캔버스 D-238, 남은 슬롯) / **GPT T-61 r3** 계속 / GPT T-58 다음 슬롯.
+4. **pm**: T-71 캔버스(상한 = D-240 승인값, 사용자 답 뒤 확정). 다음 후보 T-77·T-73·T-68.
+5. T-54: T-50 done 뒤 integrator, 7687 쓰기 전 사용자 확인.
 
 **2026-12-08 저녁 pm D-233~D-236(캔버스 4건) 뒤 — 최신**
 0. **오케스트레이터**: commit-keycheck로 pm 캔버스 묶음 1개 — `docs/specs/T-65.md`·`T-76.md`·`T-54.md`·`T-58.md`, `docs/claude_gpt/2026-12-08_T-76_claude.md`·`2026-12-08_T-58_claude.md`, decisions·tasks·status. pm 확인 `.venv/Scripts/python -m pytest -q tests/common/test_config_qa.py -p no:cacheprovider` → **56 passed**(2.19s, T-61 미커밋 트리). GPT T-61 진행 파일(픽스처·`test_fixtures*.py`·`test_models_m2.py`·`t61_report.md`·`2026-12-08_T-61_r3_gpt.md`)은 넣지 않는다.
