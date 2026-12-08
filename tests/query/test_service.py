@@ -125,7 +125,8 @@ class TestAsOf:
         ents, edges = svc.subgraph(ids, LATEST)
         assert [e.entity_id for e in ents] == ["99990001", "99990002", "99990007", "99990008"]
         assert sorted(e.relation_id for e in edges) == [
-            "rel:0102202510000001", "rel:0102202520000002", "rel:0207202510000001", "rel:0708202510000001"]
+            "rel:0102202510000001", "rel:0102202520000002", "rel:0207202510000001",
+            "rel:0207202560000001", "rel:0708202510000001"]
         assert all(e.traversed == "FORWARD" for e in edges)
         _, old = svc.subgraph(ids, OLD)
         assert sorted(e.relation_id for e in old) == [
@@ -186,7 +187,7 @@ class TestSnapshotRows:
         types = {e.rel_type for e in svc.get_relations("99990005", as_of=LATEST)}
         assert types == {"HOLDS_SHARES", "GUARANTEES", "CREDIT_ENHANCEMENT"}
         only = svc.get_relations("99990005", ["GUARANTEES"], "OUT", LATEST)
-        assert [e.relation_id for e in only] == ["rel:0508202560000001"]
+        assert [e.relation_id for e in only] == ["rel:0508202560000001", "rel:0511202560000001"]
 
 
 @pytest.mark.neo4j
@@ -229,14 +230,30 @@ class TestEvidence:
 class TestFinancialsEvents:
     def test_financials(self, svc):
         fs = svc.get_financials("99990002")
-        assert sorted(f.account for f in fs) == ["REVENUE", "TOTAL_ASSETS", "TOTAL_EQUITY", "TOTAL_LIABILITIES"]
-        assert all(f.fiscal_year == 2025 and f.fs_div == "CFS" and f.disclosed_at == date(2026, 3, 19) for f in fs)
-        assets = next(f for f in fs if f.account == "TOTAL_ASSETS").value_krw
-        liab = next(f for f in fs if f.account == "TOTAL_LIABILITIES").value_krw
-        eq = next(f for f in fs if f.account == "TOTAL_EQUITY").value_krw
-        assert assets == liab + eq
-        assert svc.get_financials("99990002", years=[2024]) == []
-        assert len(svc.get_financials("99990002", years=[2025, 2024])) == 4
+        accounts = ["NET_INCOME", "OPERATING_INCOME", "REVENUE", "TOTAL_ASSETS", "TOTAL_EQUITY", "TOTAL_LIABILITIES"]
+        assert [(f.fiscal_year, f.account) for f in fs] == [
+            (year, account) for year in (2023, 2024, 2025) for account in accounts
+        ]
+        disclosed_dates = {2023: date(2024, 3, 19), 2024: date(2025, 3, 18), 2025: date(2026, 3, 19)}
+        assert all(f.fs_div == "CFS" and f.disclosed_at == disclosed_dates[f.fiscal_year] for f in fs)
+        for year in disclosed_dates:
+            values = {f.account: f.value_krw for f in fs if f.fiscal_year == year}
+            assert values["TOTAL_ASSETS"] == values["TOTAL_LIABILITIES"] + values["TOTAL_EQUITY"]
+        fy2024 = svc.get_financials("99990002", years=[2024])
+        assert [(f.fact_id, f.account, f.value_krw) for f in fy2024] == [
+            ("fin:02f2024000000003", "NET_INCOME", 70_000_000_000),
+            ("fin:02f2024000000002", "OPERATING_INCOME", 100_000_000_000),
+            ("fin:02f2024000000001", "REVENUE", 1_400_000_000_000),
+            ("fin:02f2024000000004", "TOTAL_ASSETS", 1_900_000_000_000),
+            ("fin:02f2024000000006", "TOTAL_EQUITY", 760_000_000_000),
+            ("fin:02f2024000000005", "TOTAL_LIABILITIES", 1_140_000_000_000),
+        ]
+        assert all(
+            f.entity_id == "99990002" and f.fiscal_year == 2024 and f.fs_div == "CFS"
+            and f.disclosed_at == date(2025, 3, 18) and f.evidence_ids == ["ev:f022024700000000"]
+            for f in fy2024
+        )
+        assert svc.get_financials("99990002", years=[2025, 2024]) == fs[6:]
 
     def test_financials_empty_for_entity_without_data(self, svc):
         assert svc.get_financials("99990001") == []   # M1: 재무 없는 기업은 빈 결과

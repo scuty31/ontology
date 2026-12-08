@@ -137,7 +137,7 @@ class TestSearchRobust:
     def test_special_inputs_do_not_raise_nor_mutate(self, svc, run_cypher, q):
         out = svc.search_entities(q)
         assert isinstance(out, list) and len(out) <= 10
-        assert run_cypher("MATCH (n:Entity) RETURN count(n) AS c")[0]["c"] == 15
+        assert run_cypher("MATCH (n:Entity) RETURN count(n) AS c")[0]["c"] == 18
 
     def test_blank_inputs(self, svc):
         for q in ("", " ", "\t\n", None):

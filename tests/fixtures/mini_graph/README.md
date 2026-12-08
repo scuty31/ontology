@@ -2,16 +2,16 @@
 
 F-00 공용 테스트 그래프(전부 가상: 기업명·corp_code `9999xxxx`·종목코드 `X…`·접수번호 `99xxxx`). 접수번호로 DART를 조회하지 말 것.
 
-- 원본: `ontology/examples.ttl` (v0.1.0). `ontology/cq_queries/*.expected.json`이 이 구조 기준이다.
-- 파일: `entities.jsonl`(15), `relations.jsonl`(22), `evidence.jsonl`(21), `events.jsonl`(2), `financials.jsonl`(4). UTF-8, 한 줄에 모델 1개(`kgraph.common.models`).
-- 생성: 모델 객체를 `kgraph.common.io.write_jsonl`로 기록했다. 관계의 `valid_to`는 전부 null(F-09 `compute_valid_to()`가 계산). 아래 표의 "기대 valid_to"는 examples.ttl `kg:validTo` 값이며 F-09 테스트의 기대값이다.
-- `tests/common/test_fixtures.py`가 examples.ttl과의 일치(id·끝점·지분율·기준일·접수일·confidence·share_class, 근거 id)를 자동 검증한다.
+- 원본: `ontology/examples.ttl`과 `ontology/examples_m2.ttl`의 합본. `ontology/cq_queries/*.expected.json`이 이 구조 기준이다.
+- 파일: `entities.jsonl`(18), `relations.jsonl`(33), `evidence.jsonl`(32), `events.jsonl`(2), `financials.jsonl`(18), `extraction_activities.jsonl`(2). UTF-8, 한 줄에 모델 1개(`kgraph.common.models`).
+- 생성: 새 행과 갱신한 행은 `kgraph.common.io.write_jsonl`로 직렬화했다. M1 행은 원본 줄을 보존했고, M2 관계에서 `valid_to`는 생략했다. 기대 종료일은 아래 표에 있다.
+- `tests/common/test_fixtures.py`와 `tests/common/test_fixtures_m2.py`가 원본과 모델 계약을 검증한다.
 
 ## 주의
 
 - **relation_id / evidence_id는 examples.ttl의 값을 그대로 쓴다**(`rel:a101202520000001` 등). `ids.make_relation_id()`로 만든 해시 ID가 아니다. expected.json이 이 ID를 직접 인용하기 때문이다. 해시 규칙 검증은 `test_fixtures.py`에서 같은 입력으로 `make_relation_id`를 호출해 충돌 0건임을 따로 확인한다.
 - `Event.event_id`(`e05202611020001`, `hyp-0001`)는 examples.ttl IRI 조각을 그대로 쓴 임시 값이다(형식은 U-03/CR-09로 미정).
-- examples.ttl에 없는 추가 항목: 엔터티 `99990009`(하늘유통, KOSPI, KSIC 47911), `99990010`(별빛상사, UNLISTED, KSIC 46800) — 관계 없는 고립 노드(15개 맞춤, CQ 결과에 영향 없음). Event `hyp-0001`(USER_HYPOTHETICAL, evidence 빈 리스트 허용 사례). FinancialFact 3개(총자산·총부채·총자본, REVENUE는 examples.ttl 대응). `ANO:b1b1b1b1b1b1`의 `is_resolved`는 examples.ttl에 없어 false로 했다.
+- 합본 TTL의 추가 항목: 엔터티 `99990009`(하늘유통)·`99990010`(별빛상사)은 고립 노드, 이벤트 `hyp-0001`은 빈 근거를 가진 사용자 가정이다. `ANO:b1b1b1b1b1b1`·`ANO:c2c2c2c2c2c2`의 `is_resolved`는 false다.
 - examples.ttl에서 `is_resolved=false`인 개인(PER)·미해소 법인(UNR)은 그대로 false.
 - Evidence `url`은 examples.ttl `kg:viewerUrl`이 있는 2건(`ev:f012025200000000`, `ev:f012025100000000`)에만 채웠다(CQ-06 기대값과 일치). `filer_id`는 ttl `kg:filer`(FTC 근거는 없음).
 
@@ -33,6 +33,9 @@ F-00 공용 테스트 그래프(전부 가상: 기업명·corp_code `9999xxxx`·
 | GRP:G9001 | 라온 | GROUP | M2 |
 | ANO:b1b1b1b1b1b1 | A사 | ANONYMOUS | M2 (마루소재 매출처) |
 | 99990009, 99990010 | 하늘유통, 별빛상사 | - | 추가 고립 노드 |
+| 99990011 | 하늘개발 | ORG / UNLISTED | M2 PF 시행사 |
+| UNR:c0ffee000011 | 라온물류 | ORG / UNKNOWN, 미해소 | 2026-05 소속회사 |
+| ANO:c2c2c2c2c2c2 | B사 | ANONYMOUS | 가온전자 매입처 |
 
 ## HOLDS_SHARES 관계 대응 (FY2025 = 기준일 2025-12-31 / FY2022 = 2022-12-31)
 
@@ -80,12 +83,31 @@ F-00 공용 테스트 그래프(전부 가상: 기업명·corp_code `9999xxxx`·
 |---|---|---|
 | rel:01c1202540000001 | MEMBER_OF_GROUP 라온홀딩스 → GRP:G9001 | 근거 `ev:fc12025500000000`(FTC_API, filer 없음) |
 | rel:0508202560000001 | GUARANTEES 다솜건설 → PFV, 300억, LLM 0.88 | CQ-06 3번째 케이스 |
-| rel:0508202570000001 | CREDIT_ENHANCEMENT 다솜건설 → PFV(책임준공), LLM 0.80 | |
+| rel:0508202570000001 | CREDIT_ENHANCEMENT 다솜건설 → PFV, LLM 0.80 | 책임준공을 `COMPLETION_GUARANTEE`로 저장 |
 | rel:03b1202580000001 | SUPPLIES_TO 마루소재 → ANO:b1b1b1b1b1b1(A사), sales_ratio 32, LLM 0.90 | |
 | Event `e05202611020001` | CREDITOR_MGMT_START, 다솜건설, 2026-11-02, 근거 `ev:f052026600000000` | |
 | Event `hyp-0001` | USER_HYPOTHETICAL, 가온전자, evidence 없음 | 빈 evidence_ids 허용 사례 |
-| FinancialFact 4건 | 가온전자 FY2025 CFS 매출·총자산·총부채·총자본(자산 = 부채 + 자본), 근거 `ev:f022025700000000` | |
-| FinancialFact.fact_id | 매출 `fin:02f2025000000001`, 총자산 `fin:02f2025000000004`, 총부채 `fin:02f2025000000005`, 총자본 `fin:02f2025000000006` | examples_m2.ttl의 kg:factId |
+| rel:0508202260000001 | GUARANTEES 다솜건설 → PFV, FY2022 KRW 200억 잔액 | 근거 `ev:f052022300000001` |
+| rel:0511202560000001 | GUARANTEES 다솜건설 → 하늘개발, USD 1,000만 한도 | `amount_krw` 생략 |
+| rel:0207202560000001 | GUARANTEES 가온전자 → 아라테크, KRW 500억 한도 | 근거 `ev:f022025300000001` |
+| rel:0511202570000001 | CREDIT_ENHANCEMENT 다솜건설 → 하늘개발, KRW 200억 한도 | `FUNDING_SUPPLEMENT` |
+| rel:0302202580000001 | SUPPLIES_TO 마루소재 → 가온전자, 매출 비중 18.5% | 전자소재 |
+| rel:c202202580000001 | SUPPLIES_TO B사 → 가온전자, 매입 비중 45% | 반도체 기판 |
+| rel:02c1202540000001 | MEMBER_OF_GROUP 가온전자 → 라온, 2025-05 | 근거 `ev:fc12025500000000` |
+| rel:01c1202640000001, rel:02c1202640000001, rel:ac11202640000001 | MEMBER_OF_GROUP 라온홀딩스·가온전자·라온물류 → 라온, 2026-05 | 근거 `ev:fc12026500000000` |
+| rel:07c1202590000001 | MEMBER_OF_GROUP 아라테크 → 라온 | 사업보고서 LLM, 근거 `ev:f022025300000003` |
+| 추출 활동 2건 | `ext:9e0000000000a001` 관계 추출, `ext:9e0000000000a002` 소속 추출 | LLM 관계 `props.extraction_id`; 근거의 섹션 ID·본문 해시로 출처 연결 |
+| FinancialFact 18건 | 가온전자 FY2023~FY2025 CFS 각 6계정(매출·영업이익·당기순이익·총자산·총부채·총자본) | 회계연도별 `ev:f022023700000000`, `ev:f022024700000000`, `ev:f022025700000000` |
+
+라온 집단의 동일인은 김가온, 지정 구분은 `DISCLOSURE_SUBJECT`다. 집단 속성 근거는 `ev:fc22026500000000`이고, 2025년 소속 근거 `ev:fc12025500000000`의 서비스 이름은 `affiliationCompSttusList`다.
+
+### M2 종료일 기대값
+
+| relation_id | TTL의 기대 `valid_to` |
+|---|---|
+| rel:0508202260000001 | 2026-03-25 |
+| rel:01c1202540000001 | 2026-05-01 |
+| rel:02c1202540000001 | 2026-05-01 |
 
 ## CQ-06 근거 대응
 

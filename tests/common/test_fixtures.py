@@ -15,6 +15,7 @@ from kgraph.common.models import Entity, Event, Evidence, FinancialFact, Relatio
 ROOT = Path(__file__).resolve().parents[2]
 FIX = ROOT / "tests" / "fixtures" / "mini_graph"
 TTL = ROOT / "ontology" / "examples.ttl"
+TTL_M2 = ROOT / "ontology" / "examples_m2.ttl"
 EXTRA_ENTITIES = {"99990009", "99990010"}  # examples.ttl에 없는 추가 고립 노드
 
 
@@ -44,9 +45,9 @@ def financials():
 
 
 def test_all_models_validate_and_sizes(entities, relations, evidence, events, financials):
-    assert 15 <= len(entities) <= 20
-    assert len(relations) == 22 and len(evidence) == 21
-    assert len(events) >= 1 and len(financials) >= 1
+    assert len(entities) == 18
+    assert len(relations) == 33 and len(evidence) == 32
+    assert len(events) == 2 and len(financials) == 18
 
 
 def test_files_are_utf8_lf_one_json_per_line():
@@ -199,8 +200,12 @@ def test_share_class_only_on_major_shareholder_rows(relations):
 def test_m2_events_and_financials(events, financials):
     assert any(e.event_type == "USER_HYPOTHETICAL" and e.evidence_ids == [] for e in events)
     assert any(e.event_type == "CREDITOR_MGMT_START" and e.evidence_ids for e in events)
-    by = {f.account: f.value_krw for f in financials}
-    assert by["TOTAL_ASSETS"] == by["TOTAL_LIABILITIES"] + by["TOTAL_EQUITY"]
+    by_year = {}
+    for fact in financials:
+        by_year.setdefault(fact.fiscal_year, {})[fact.account] = fact.value_krw
+    assert set(by_year) == {2023, 2024, 2025}
+    for accounts in by_year.values():
+        assert accounts["TOTAL_ASSETS"] == accounts["TOTAL_LIABILITIES"] + accounts["TOTAL_EQUITY"]
     assert Counter(f.fs_div for f in financials) == {"CFS": len(financials)}
 
 
@@ -210,6 +215,7 @@ def ttl():
     rdflib = pytest.importorskip("rdflib")
     g = rdflib.Graph()
     g.parse(TTL, format="turtle")
+    g.parse(TTL_M2, format="turtle")
     return g
 
 

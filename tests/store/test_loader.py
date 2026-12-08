@@ -62,13 +62,13 @@ def test_idempotent_double_load(loader, mini, neo4j_driver):
     loader.compute_valid_to()
     c1 = counts(neo4j_driver)
     assert [s.rejected for s in first] == [0, 0, 0, 0, 0]
-    assert (first[0].inserted, first[1].inserted, first[2].inserted) == (15, 21, 22)
-    assert (first[3].inserted, first[4].inserted) == (2, 4)
+    assert (first[0].inserted, first[1].inserted, first[2].inserted) == (18, 32, 33)
+    assert (first[3].inserted, first[4].inserted) == (2, 18)
     second = load_all()
     loader.compute_valid_to()
     assert counts(neo4j_driver) == c1
     assert [s.inserted for s in second] == [0, 0, 0, 0, 0]
-    assert [s.updated for s in second] == [15, 21, 22, 2, 4]
+    assert [s.updated for s in second] == [18, 32, 33, 2, 18]
     # 관계 relation_id 중복 없음
     dup = q(neo4j_driver, "MATCH ()-[r]->() WITH r.relation_id AS id, count(*) AS c WHERE id IS NOT NULL AND c > 1 RETURN id")
     assert dup == []
@@ -106,7 +106,7 @@ def test_reject_events_and_financials(loader, mini, neo4j_driver):
     assert st.rejected == 2 and st.reject_reasons == {"entity_not_found": 1, "no_evidence": 1} and st.inserted == 2
     f = mini["financials"][0].model_copy(update={"evidence_ids": ["ev:none"]})
     st = loader.load_financials([f, *mini["financials"]])
-    assert st.rejected == 1 and st.reject_reasons == {"evidence_not_found": 1} and st.inserted == 4
+    assert st.rejected == 1 and st.reject_reasons == {"evidence_not_found": 1} and st.inserted == 18
 
 
 def test_duplicate_in_same_call_counted_once(loader, mini):
@@ -119,7 +119,7 @@ def test_duplicate_in_same_call_counted_once(loader, mini):
 # --- AC: 레이블·파생 속성 ------------------------------------------------------
 def test_labels_consistent_with_market(loaded, mini, neo4j_driver):
     rows = q(neo4j_driver, "MATCH (n:Entity) RETURN n.entity_id AS id, n.kind AS kind, n.market AS market, labels(n) AS labels")
-    assert len(rows) == 15
+    assert len(rows) == 18
     for r in rows:
         labels = set(r["labels"])
         assert "Entity" in labels
@@ -188,7 +188,7 @@ def test_valid_to_matches_examples_ttl(loaded, neo4j_driver, examples_ttl):
     expected = _ttl_valid_to(examples_ttl)
     assert len(expected) == 7
     actual = _valid_to_map(neo4j_driver)
-    assert len(actual) == 22
+    assert len(actual) == 33
     assert {k: v for k, v in actual.items() if v is not None} == expected
     # 최신 스냅샷(FY2025)은 비어 있다
     latest = q(neo4j_driver, "MATCH ()-[r:HOLDS_SHARES]->() WHERE r.basis_date = date('2025-12-31') AND r.valid_to IS NOT NULL RETURN r")
@@ -277,25 +277,25 @@ def test_apply_hubs(loaded, neo4j_driver):
 def test_coverage_shape(loaded):
     cov = loaded.coverage()
     json.dumps(cov, ensure_ascii=False)  # F-22로 그대로 직렬화 가능
-    assert cov["entities"]["total"] == 15
+    assert cov["entities"]["total"] == 18
     assert cov["entities"]["by_market"]["KOSPI"] == 4 and cov["entities"]["by_market"]["KONEX"] == 1
     assert cov["entities"]["listed"] == 7
-    assert cov["relations"]["total"] == 22
+    assert cov["relations"]["total"] == 33
     assert cov["relations"]["by_type"]["HOLDS_SHARES"] == 18
     assert cov["relations"]["by_method"]["HOLDS_SHARES/STRUCTURED_API"] == 18
-    assert cov["relations"]["by_method"]["GUARANTEES/LLM"] == 1
-    assert cov["relations"]["by_year"]["2022"] == 7 and cov["relations"]["by_year"]["2025"] == 15
-    assert cov["relations"]["valid_to"] == {"closed": 7, "open": 15}
-    assert cov["evidence"] == 21
+    assert cov["relations"]["by_method"]["GUARANTEES/LLM"] == 4
+    assert cov["relations"]["by_year"]["2022"] == 8 and cov["relations"]["by_year"]["2025"] == 22
+    assert cov["relations"]["valid_to"] == {"closed": 7, "open": 26}
+    assert cov["evidence"] == 32
 
 
 def test_cli_run_all_on_fixture(loader, fixture_dir, examples_ttl, neo4j_driver, tmp_path):
     hub = tmp_path / "hubs.yaml"
     hub.write_text("hubs:\n  - '99990001'\n", encoding="utf-8")
     out = run_all(loader, fixture_dir, hub)
-    assert out["entities"]["inserted"] == 15 and out["relations"]["inserted"] == 22
+    assert out["entities"]["inserted"] == 18 and out["relations"]["inserted"] == 33
     assert out["valid_to"]["closed"] == 7
-    assert out["events"]["inserted"] == 2 and out["financials"]["inserted"] == 4
+    assert out["events"]["inserted"] == 2 and out["financials"]["inserted"] == 18
     assert out["hubs"] == {"hubs": 1, "missing": []}
     again = run_all(loader, fixture_dir, hub)
     assert again["entities"]["inserted"] == 0 and again["valid_to"]["closed"] == 0
@@ -314,7 +314,7 @@ def test_cli_main_with_env(neo4j_empty_db, neo4j_settings, fixture_dir, monkeypa
     get_settings.cache_clear()
     assert main(["--all", "--input-dir", str(fixture_dir), "--no-hubs"]) == 0
     out = json.loads(capsys.readouterr().out)
-    assert out["relations"]["inserted"] == 22 and out["coverage"]["entities"]["total"] == 15
+    assert out["relations"]["inserted"] == 33 and out["coverage"]["entities"]["total"] == 18
 
 
 def test_relation_unique_constraint_surfaces_and_source_count_is_stored(loaded, mini, neo4j_driver):

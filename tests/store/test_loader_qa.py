@@ -206,7 +206,7 @@ def test_coverage_empty_db_and_serializable(base):
     import json
     cov = base.coverage()
     json.dumps(cov)
-    assert cov["relations"]["total"] == 0 and cov["entities"]["total"] == 15
+    assert cov["relations"]["total"] == 0 and cov["entities"]["total"] == 18
 
 
 # ---------------------------------------------------------------- 비밀값

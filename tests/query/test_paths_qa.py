@@ -58,7 +58,7 @@ def test_id_parameters_are_bound_not_interpolated(pf, svc):
     assert pf.find_paths(evil, "99990001", as_of=LATEST) == []
     assert pf.find_paths("99990001", evil, as_of=LATEST) == []
     assert pf.exposure(evil, as_of=LATEST) == []
-    assert svc._run("MATCH (n:Entity) RETURN count(n) AS c")[0]["c"] == 15       # 픽스처 엔터티 수 불변
+    assert svc._run("MATCH (n:Entity) RETURN count(n) AS c")[0]["c"] == 18       # 픽스처 엔터티 수 불변
 
 
 def test_edge_args(pf):
