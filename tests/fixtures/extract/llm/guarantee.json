@@ -1,0 +1,18 @@
+{
+  "rel_type": "GUARANTEES",
+  "subject_name": "가상건설",
+  "object_name": "가상주택",
+  "is_anonymous": false,
+  "creditor_name": null,
+  "amount": 150000,
+  "amount_unit_raw": "백만원",
+  "currency": "KRW",
+  "amount_basis": "LIMIT",
+  "ratio_pct": null,
+  "enhancement_type": null,
+  "start_date": null,
+  "end_date": null,
+  "basis_date": "2025-12-31",
+  "evidence_text": "가상주택 채무보증",
+  "confidence": 0.9
+}

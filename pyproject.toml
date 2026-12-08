@@ -23,6 +23,7 @@ dependencies = [
     # REST API and ASGI runtime (F-22, F-32)
     "fastapi==0.165.0",
     "uvicorn==0.55.0",
+    "anthropic==2.18.0",
 ]
 
 [dependency-groups]
