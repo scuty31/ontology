@@ -45,7 +45,7 @@ def test_fulltext_cjk_analyzer_available(neo4j_driver):
 def test_mapping_ddl_runs_twice_and_matches(neo4j_empty_db):
     db = neo4j_empty_db
     stmts = _mapping_ddl()
-    assert len(stmts) == 15, stmts
+    assert len(stmts) == 17, stmts
     assert stmts[0] == "DROP INDEX holds_shares_relation_id IF EXISTS"
     db.execute_query(
         "CREATE INDEX holds_shares_relation_id FOR ()-[r:HOLDS_SHARES]-() ON (r.relation_id)")
@@ -58,7 +58,7 @@ def test_mapping_ddl_runs_twice_and_matches(neo4j_empty_db):
         "RETURN name, type, state, options.indexConfig['fulltext.analyzer'] AS analyzer").records}
     cons = {r["name"] for r in db.execute_query("SHOW CONSTRAINTS YIELD name RETURN name").records}
     expected_constraints = {
-        "entity_id_unique", "evidence_id_unique",
+        "entity_id_unique", "evidence_id_unique", "extraction_id_unique", "financial_fact_id_unique",
         "holds_shares_relation_id_unique", "member_of_group_relation_id_unique",
         "guarantees_relation_id_unique", "credit_enhancement_relation_id_unique", "supplies_to_relation_id_unique",
     }

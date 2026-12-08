@@ -314,8 +314,8 @@ def test_t09a_ddl_twice_counts_match_mapping_v011(base, neo4j_driver):
     base.ensure_schema()
     cons = q(neo4j_driver, "SHOW CONSTRAINTS YIELD name RETURN name")
     idx = q(neo4j_driver, "SHOW INDEXES YIELD name, type WHERE type <> 'LOOKUP' RETURN name")
-    assert len(cons) == 7
-    assert len(idx) == 14
+    assert len(cons) == 9
+    assert len(idx) == 16
     assert all(i["name"] != "holds_shares_relation_id" for i in idx)  # v0.1.0 일반 인덱스 제거
     assert {"holds_shares_relation_id_unique"} <= {c["name"] for c in cons}
 

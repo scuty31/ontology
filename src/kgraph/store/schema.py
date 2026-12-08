@@ -1,4 +1,4 @@
-"""Neo4j 제약·인덱스 DDL (F-09). `ontology/neo4j_mapping.md` 4장 그대로.
+"""Neo4j 제약·인덱스 DDL v0.2.0 (F-09). `ontology/neo4j_mapping.md` 4장 그대로.
 
 관계 relation_id는 M2 유형까지 유니크 제약으로 관리한다(D-71).
 Community 에디션에서 쓸 수 없는 NODE KEY / RELATIONSHIP KEY / IS NOT NULL / IS :: 타입 제약은 금지(D-55, T-05).
@@ -9,6 +9,8 @@ from __future__ import annotations
 NODE_CONSTRAINT_DDL: list[str] = [
     "CREATE CONSTRAINT entity_id_unique IF NOT EXISTS FOR (n:Entity) REQUIRE n.entity_id IS UNIQUE",
     "CREATE CONSTRAINT evidence_id_unique IF NOT EXISTS FOR (n:Evidence) REQUIRE n.evidence_id IS UNIQUE",
+    "CREATE CONSTRAINT extraction_id_unique IF NOT EXISTS FOR (n:ExtractionActivity) REQUIRE n.extraction_id IS UNIQUE",
+    "CREATE CONSTRAINT financial_fact_id_unique IF NOT EXISTS FOR (n:FinancialFact) REQUIRE n.fact_id IS UNIQUE",
 ]
 
 # 노드 인덱스 (전문검색 제외)
@@ -43,7 +45,8 @@ RELATION_DDL = [
 ]
 
 EXPECTED_CONSTRAINTS = {
-    "entity_id_unique", "evidence_id_unique", *(f"{kind.lower()}_relation_id_unique" for kind in RELATION_TYPES),
+    "entity_id_unique", "evidence_id_unique", "extraction_id_unique", "financial_fact_id_unique",
+    *(f"{kind.lower()}_relation_id_unique" for kind in RELATION_TYPES),
 }
 EXPECTED_INDEXES = {
     "entity_stock_code", "entity_ksic_div2", "entity_market", "evidence_rcept_no", "evidence_filer",
