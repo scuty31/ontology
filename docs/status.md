@@ -1,6 +1,8 @@
 # 상태 보고 (status)
 
-**마지막 점검: 2026-12-08 8일차 pm T-59 done(D-225)** — qa-tester 1차 PASS(반려 0). pm 재실행 `tests/store tests/infra` 비DB **31 passed·실패 0**, 전체 비DB는 D-223 실행(951 passed·실패 0, T-59 포함 트리), 7688은 QA 근거(270 passed·2 skipped = `KGRAPH_QA_PERF` 전용, 별도 PERF 실행 통과 — 캔버스 "skip 0"과의 차이는 경미). diff는 5장 소유·사전 승인 줄만, `loader.py`·`ontology/` 변경 0. **D-174 ① 해소 → 알려진 실패 규칙 종료, 알려진 실패 0(비DB·neo4j)**. 의존 해소: **T-61 착수 가능**, T-54는 T-50만, T-66은 T-61만 남음. 7688 비어 있음. T-64 캔버스 3장에 T-63 커밋 `aec47c5`. **M2 11/35 done(31%)**, doing 0, review 0, blocked 0. 사용자 확인 새 항목 없음.
+**마지막 점검: 2026-12-08 8일차 pm T-61 충돌 판정·T-64 review·T-72 done(D-226~D-229)** — (1) **T-61**: GPT가 착수 검수에서 정지(픽스처 변경 0, 7688 19:24:43 반납). R2·R5의 가상 40자리 `source_text_sha1`이 비밀값 검사 `test_no_secret_literals_in_src_and_tests`에 걸림(재현 확인). 판정 = 캔버스 결함으로 생긴 명세 충돌, 키 노출 아님(D-226). 해결 = 새 선행 작업 **T-61a**(qa-tester, [캔버스](specs/T-61a.md)) — `tests/` 아래 `*_sha1` 필드에 바로 붙은 값만 예외, 지금 못 잡는 data.go.kr `serviceKey` 검출 추가, 기존 패턴·사례 유지. T-61은 **todo 보류**(반려 아님)이고 재착수 = T-61a 커밋 뒤 기준선 재측정(D-227, 요청 `claude_gpt/2026-12-08_T-61_r2_claude.md`). (2) **T-64 → review**(D-228): data.go.kr 517회(≤ 1,300), FAILED 0. pm이 보고서와 작업 파일을 대조해 불일치 0(md5 6개, AC 1 년월 6개 집단 수·소속 수, AC 2 방법별·상장, AC 3 위반 0). 보고서의 "법인등록번호 2건 일치 미산출"은 오기 — `report.json` `duplicate_corp_reg_no` = 0. 방법별 년월 분해 없음·보도자료 미확인은 완료 조건에 걸리지 않음. GPT 교차 QA 요청(`claude_gpt/2026-12-08_T-64_qa_request_claude.md`). (3) **T-72 done**(D-229): qa-tester 1차 PASS(반려 0), pm 재실행 `tests/extract` + 비밀값 검사 55 passed, QA 비DB 968 passed·실패 0. AC 1·4 충족, AC 2·3은 T-79. 경미 3건 중 2건을 T-76(큰 표 15,085자)·T-79(주석 블록 제목 미검출 2건)로 넘김. T-76 의존 충족. **M2 12/36 done(33%)**(T-61a 추가), doing 0, review 1(T-64), blocked 0. 사용자 확인 새 항목 없음.
+
+이전 점검: **마지막 점검: 2026-12-08 8일차 pm T-59 done(D-225)** — qa-tester 1차 PASS(반려 0). pm 재실행 `tests/store tests/infra` 비DB **31 passed·실패 0**, 전체 비DB는 D-223 실행(951 passed·실패 0, T-59 포함 트리), 7688은 QA 근거(270 passed·2 skipped = `KGRAPH_QA_PERF` 전용, 별도 PERF 실행 통과 — 캔버스 "skip 0"과의 차이는 경미). diff는 5장 소유·사전 승인 줄만, `loader.py`·`ontology/` 변경 0. **D-174 ① 해소 → 알려진 실패 규칙 종료, 알려진 실패 0(비DB·neo4j)**. 의존 해소: **T-61 착수 가능**, T-54는 T-50만, T-66은 T-61만 남음. 7688 비어 있음. T-64 캔버스 3장에 T-63 커밋 `aec47c5`. **M2 11/35 done(31%)**, doing 0, review 0, blocked 0. 사용자 확인 새 항목 없음.
 
 이전 점검: **마지막 점검: 2026-12-08 8일차 pm T-53·T-63 done, 키 검사 오탐 정리(D-222~D-224)** — (1) T-53 GPT 교차 QA FAIL 1건(`test_no_secret_literals_in_src_and_tests`)은 pm이 41c3e64에서 `docs/specs/T-64.md` 3장에 쓴 corpCode 캐시 ZIP 파일명(sha1 40자리) 오탐 — 키 아님·노출 없음. 표기를 `corpCode/*.zip` + md5로 바꾸고 docs·src·tests 전수 적중 0, 집중 명령 38 passed. 앞으로 캔버스·문서에 캐시 파일명·40자리 커밋 해시 금지(D-222). (2) **T-53 done**(D-223): FAIL은 T-53 밖 원인이라 반려에 세지 않음(누적 0), AC 9개 GPT PASS, pm 재실행 비DB **951 passed·11 skipped·274 deselected·실패 0**(149s, T-59·T-63 미커밋 섞임 D-196), GPT 재확인 불요. (3) **T-63 done**(D-224): qa-tester PASS(반려 0), pm 재실행 FTC 38 passed, usage md5 불변·파일 21. T-64 캔버스 3장 기준 = 내용 md5(커밋 전 판정), **R2 dry-run 700 게이트 모순 해소**(T-63 dry-run 고정 가정 1,207 — 가정 확인용으로 바꿈). **M2 10/35 done(29%)**, doing 1(T-59), review 0, blocked 0. T-64 착수 가능(Claude), T-54는 T-50·T-59 대기. 사용자 확인 새 항목 없음.
 
@@ -71,11 +73,11 @@
 | M1 작업 done | **63/63 (100%)** · D-154: T-41 | 5일차 pm D-144: T-37·T-32·T-33, D-146: T-45·T-38b, D-148: T-39, D-150: T-40 done |
 | M1 조건 C-1~C-3 작업(M2 착수 전) | **2/2 done**(T-46 D-175, T-47 D-176). C-1·C-2·C-3 **모두 충족** | 근거 `docs/qa/T-46.md`·`docs/qa/T-47.md`·D-175·D-176. 이전 기록: D-156: C-1 = T-46, C-2 = T-47, C-3 = T-46 + T-47. 캔버스 `docs/specs/T-46.md`·`T-47.md` 확정. T-46 보류 근거 `docs/claude_gpt/2026-12-06_T-46_gpt.md`(T-47 알림에 종료 기록 없음, GPT PowerShell에서 `docker` 명령 없음 → 포트·관계 수 미확인, 구현 0). T-47 알림: 13:41 시작 → 14:09 중단(세션 종료, 8010 정리) → 14:10 재개(7687 읽기·8010, 쓰기 0·DART 0) |
 | M2 착수 조건 | **4/4 충족 — M2 착수(D-187)** | (1) Q 결정 D-161 (2) C-1~C-3 D-175·D-176 (3) 스키마 D-174, validate.py pm 재실행 2026-12-07 종료 코드 0·CQ 51/51·실패 0 → 조건부 해소 (4) 키: Anthropic SET(오케스트레이터)·크레딧 $20, 공정위 4개 API 신청·`DATA_API_KEY` 입력. 단서: Console 지출 한도 미확인(T-79 전), `DATA_API_KEY` 인증·법인등록번호는 T-62. 이전 기록: 3/4(D-176) |
-| M2 1차 작업(키 없는 작업, D-164 + D-179·D-181 추가 T-59~T-61) | **8/14 done**(T-51 D-169, T-48 D-171, T-52 D-180, T-60 D-195, T-55 D-211, T-57 D-221, T-53 D-223, **T-59 D-225**). M2 전체 **11/35 done(31%)**. 착수 가능: T-61(D-225). T-61 캔버스 확정(D-214, 착수 = T-59 done). T-49 사용자 12-08~09. 대기: T-50(T-49)·T-54(T-53·T-50·T-59)·T-56(T-60·DART 2일차)·T-58(T-57)·T-61(T-60·T-55) | `docs/tasks.md` 2M2절 |
-| M2 2차 작업(D-188, T-62~T-82) | **3/21 done**(T-62 D-190, Q7 (a) 확정 D-191; T-70 D-201; **T-63 D-224**). T-64 착수 가능(D-224). 캔버스 확정 8일차: **T-72**(D-215, GPT 대기열 ①), **T-64**(D-216, 착수 = T-63 done). U-11 = D-213. T-71은 T-65 남음. 캔버스 확정: **T-63**(D-193, 착수 = T-60 done **충족(D-195)** + 먼저 비는 GPT 슬롯), **T-70**(D-194, DART 60회 사용자 승인 대기). 다음 GPT: T-63, T-66(T-59·T-61 뒤) | `docs/tasks.md` 2M2b절, `docs/qa/T-62.md` |
-| doing | **0**. 이전: 1(T-59 → done D-225) | D-224·D-225 |
-| review | **0**. 이전: 1(T-53 → done D-223) | D-223 |
-| todo | M2 24(1차 6·2차 18). 캔버스 확정·착수 가능: **T-61(D-225)**, **T-64(D-224)**, T-72(GPT 슬롯 B 빔) | `docs/tasks.md` 2M2·2M2b절, D-214~D-216 |
+| M2 1차 작업(키 없는 작업, D-164 + D-179·D-181 추가 T-59~T-61) | **8/15 done**(T-61a 추가 D-226)(T-51 D-169, T-48 D-171, T-52 D-180, T-60 D-195, T-55 D-211, T-57 D-221, T-53 D-223, **T-59 D-225**). M2 전체 **12/36 done(33%)**. T-61 보류(D-227, T-61a 커밋 뒤 재착수). T-61 캔버스 확정(D-214, 착수 = T-59 done). T-49 사용자 12-08~09. 대기: T-50(T-49)·T-54(T-53·T-50·T-59)·T-56(T-60·DART 2일차)·T-58(T-57)·T-61(T-60·T-55) | `docs/tasks.md` 2M2절 |
+| M2 2차 작업(D-188, T-62~T-82) | **4/21 done**(T-62 D-190, Q7 (a) 확정 D-191; T-70 D-201; T-63 D-224; **T-72 D-229**). T-64 review(D-228). T-64 착수 가능(D-224). 캔버스 확정 8일차: **T-72**(D-215, GPT 대기열 ①), **T-64**(D-216, 착수 = T-63 done). U-11 = D-213. T-71은 T-65 남음. 캔버스 확정: **T-63**(D-193, 착수 = T-60 done **충족(D-195)** + 먼저 비는 GPT 슬롯), **T-70**(D-194, DART 60회 사용자 승인 대기). 다음 GPT: T-63, T-66(T-59·T-61 뒤) | `docs/tasks.md` 2M2b절, `docs/qa/T-62.md` |
+| doing | **0**(T-64 → review D-228, T-61 착수 검수 정지 → todo 보류 D-227). 이전: 1(T-59 → done D-225) | D-225·D-227·D-228 |
+| review | **1**: T-64(Claude, GPT 교차 QA 요청 D-228). T-72 → done(D-229). 이전: 0 | D-228·D-229 |
+| todo | M2 23(1차 6 + T-61a·2차 16). 캔버스 확정: **T-61a**(D-226, T-72 QA 뒤 착수), T-61(D-227, T-61a 커밋 뒤 재착수) | `docs/tasks.md` 2M2·2M2b절, D-214~D-216 |
 | blocked | 0 | 반려 2회 이상 없음(T-09a·T-31b·T-28 1회 후 통과) |
 | M1 DoD 충족 | **9/9 충족 — M1 조건부 Go 확정(D-154)**, SC-03 조건부 충족 사용자 수용(D-153 (e)) (D-151). 03_milestones 체크박스는 planner 갱신 요청 | SC-01 2,770/2,770 · SC-02 FY2025 2,318/2,318 · SC-03 200/200(보정·재검수 후, 같은 표본 재측정, 원측정 94.00%) · SC-04 20/20 · SC-05 p95 노출 1,148.26·경로 1,192.00 ms · SC-06 이슈 0 · 752 passed·QA 대응표 · 픽스처 기동(T-29)+README 표식 제거 · 키 값 0/0/0. 근거 [t39_report](reports/t39_report.md), [eval_M1](eval/eval_M1.md) |
 | 온톨로지 검증 | **통과 (v0.1.3)** | pm 재실행 2026-12-03(T-35 done): `ontology/tools/validate.py` → [PASS] 48, CQ 26/26, 전체 실패 0건 |
@@ -105,6 +107,8 @@
 
 ## 2. 완료·차단 작업
 
+- **2026-12-08 pm(D-229)**: done **T-72**(GPT, qa-tester PASS 반려 0, pm 55 passed). AC 2·3은 T-79. blocked 없음
+- **2026-12-08 pm(D-226~D-228)**: done 0건 추가. T-61 착수 검수 정지 → todo 보류(반려 아님, 선행 T-61a 신설). T-64 → review, T-72 → review. blocked 없음
 - **2026-12-08 pm(D-225)**: done **T-59**(GPT, qa-tester PASS 반려 0, pm 비DB 31 passed, 7688은 QA 근거). 알려진 실패 0. blocked 없음
 - **2026-12-08 pm(D-222~D-224)**: done **T-53**(Claude, GPT 교차 QA — FAIL 1건은 T-64 캔버스 오탐이라 반려 0, pm 비DB 951 passed·실패 0), done **T-63**(GPT, qa-tester PASS 반려 0, pm FTC 38 passed). blocked 없음
 - **2026-12-08 pm(D-221)**: done **T-57**(GPT, Claude 2차 QA PASS, 누적 반려 1회, pm 재실행 `npm test` 5 passed, Python 변경 0이라 비DB는 QA 1차 951 passed로 갈음). QA 경미 3건 이월(D-221 (4)). blocked 없음
@@ -224,7 +228,14 @@
 
 ## 5. 다음 액션 (우선순위 순)
 
-**2026-12-08 pm D-225(T-59 done) 뒤 — 최신**
+**2026-12-08 pm D-226~D-229(T-61 충돌 판정·T-64 review·T-72 done) 뒤 — 최신**
+0. **오케스트레이터**: commit-keycheck로 두 묶음 따로 커밋 — ① T-61 판정 묶음(`docs/specs/T-61.md`·`docs/specs/T-61a.md`·`docs/claude_gpt/2026-12-08_T-61_gpt.md`·`docs/claude_gpt/2026-12-08_T-61_r2_claude.md`·decisions·tasks·status) ② T-64 review 묶음(`docs/reports/t64_report.md`·`docs/specs/T-64.md`·`docs/claude_gpt/2026-12-08_T-64_claude.md`·`docs/claude_gpt/2026-12-08_T-64_qa_request_claude.md`). ③ T-72 묶음(`src/kgraph/extract/sections.py`·`config/extract_sections.yaml`·`tests/extract/test_sections.py`·`tests/extract/test_sections_qa.py`·`tests/fixtures/extract/`·`docs/specs/T-72.md`·`docs/reports/t72_report.md`·`docs/qa/T-72.md`·`docs/claude_gpt/2026-12-08_T-72_gpt.md`). pm 문서(decisions·tasks·status)는 ① 묶음에 한 번만.
+1. ~~qa-tester T-72 QA~~ → done(D-229). pm T-76 캔버스(설계 판단 Claude, 큰 표 입력 한도 반영)는 GPT 슬롯 여유 때.
+2. **GPT T-64 교차 QA**(파일 읽기만, 외부 호출 0, GPT doing 0이라 슬롯 있음) → pm T-64 판정.
+3. **qa-tester T-61a**([캔버스](specs/T-61a.md), T-72 QA 뒤) → pm 재실행 판정·커밋 → **GPT T-61 r2**(7688, `claude_gpt/2026-12-08_T-61_r2_claude.md`).
+4. T-65 캔버스(T-64 done 뒤), pm T-54 캔버스 초안(T-50만 남음), T-58 캔버스.
+
+**2026-12-08 pm D-225(T-59 done) 뒤**
 0. **오케스트레이터**: commit-keycheck로 ① T-59 묶음(`docs/specs/T-59.md`·`src/kgraph/store/schema.py`·`tests/infra/test_neo4j_capabilities.py`·`tests/store/test_loader_qa.py`·`tests/store/test_schema_v020.py`·`docs/reports/t59_report.md`·`docs/qa/T-59.md`·`docs/claude_gpt/2026-12-07_T-59_gpt.md`·`docs/claude_gpt/2026-12-08_T-59qa_claude.md`) → ② pm 묶음(decisions·tasks·status·`docs/specs/T-64.md`).
 1. **programmer(Claude) T-64 실수집**(착수 가능, 3장 `aec47c5`·md5 확인).
 2. **GPT 슬롯 A·B 둘 다 빔** → 대기열 ① T-72, ③ **T-61**(착수 가능, 7688 사용 — 알림 파일) 동시 배정 가능(자원 겹침 없음). ② T-50은 T-49 검수 뒤.
