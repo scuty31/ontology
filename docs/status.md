@@ -1,6 +1,8 @@
 # 상태 보고 (status)
 
-**마지막 점검: 2026-12-08 8일차 pm T-64 done·T-61 r2 판정(D-231·D-232)** — (1) **T-64 done**(D-231): GPT 교차 QA PASS(반려 0, 원응답 XML 직접 재계수·해소 표본 12행), pm 산출물 md5·사용량 517 재확인. 경미: 보고서 오기(`duplicate_corp_reg_no` = 0), 10위 동률 5개(T-65 캔버스에 반영), 알림은 호출 전 생성(종결). **T-65 착수 가능**(캔버스 다음 일). (2) **T-61 → doing**(GPT): r2 착수 기준선 실패 0(비DB 986·7688 272) → 픽스처 반영 뒤 `test_m1_jsonl_roundtrip` 2건 실패를 pm이 재현. 원인은 테스트가 전체를 M1으로 가정한 것(캔버스 빈틈, 반려 아님). 승인 = 캔버스 5장 R6-b(22행만 규칙 기반 대상 분리, 23·24행 불변, 하드코딩·약화 금지). 변경 후 7688 전체 회귀·영향 분석이 남음(D-232, 답신 `claude_gpt/2026-12-08_T-61_r3_claude.md`). **M2 14/36 done(39%)**, doing 1(T-61), review 0, blocked 0. 사용자 확인 새 항목 없음.
+**마지막 점검: 2026-12-08 8일차 저녁 pm 캔버스 4건(D-233~D-236)** — 코드 변경 0, 외부 호출·Neo4j 0. (1) **T-65**(Claude, 지금 착수 가능): 상장 = KOSPI·KOSDAQ·KONEX, 집단 = 202605 소속, 건설 KSIC `41`·`42`, 2차전지 KSIC `282` + 소재 보충 8사, FY2023~2025, 층 건설 > 2차전지 > 집단. pm 사전 계산 U 455·문서 1,354·T-71 DART 1,809회·Sonnet Batch 약 $139~$155 → $150 기준을 근소하게 넘을 수 있어 review 때 사용자 확인 가능성(D-233). (2) **T-76**(GPT, 지금 착수 가능): 원장 `data/cache/llm_cost_ledger.jsonl`, 단가 `config/llm_pricing.yaml`(모델 ID는 T-79 때 확정), 50% 알림 = 원장 줄·파일·경고, 호출 전 상한 사전 중단, credit 소진 = 재시도 0·종료 코드 3, Batch 모의 구현, 큰 표 비분할 + `max_tokens` 8,192(D-234). (3) **T-54**(integrator, T-50 done 대기): FY2025 승격(`.parts` 포함) → 스테이징 재해소 → M1 보존 대조 → **사용자 확인 뒤** 7687 MERGE 적재(삭제 금지) → C-5·`assert filtered`·README(D-235). (4) **T-58**(GPT, 다음 빈 슬롯): `/subgraph` 없음 → `/entities/{id}/relations`로 1홉 확장, CQ-15 준비 중·CQ-17 미표시, 생성 파일 임시 디렉터리 md5, 페이지네이션·"준비 중" 테스트(D-236). `/subgraph`·`/financials` 담당은 T-68 캔버스에서. **M2 14/36 done(39%)**, doing 1(T-61), review 0, blocked 0. pm `test_config_qa.py` 실행 결과는 5장.
+
+이전 점검: **마지막 점검: 2026-12-08 8일차 pm T-64 done·T-61 r2 판정(D-231·D-232)** — (1) **T-64 done**(D-231): GPT 교차 QA PASS(반려 0, 원응답 XML 직접 재계수·해소 표본 12행), pm 산출물 md5·사용량 517 재확인. 경미: 보고서 오기(`duplicate_corp_reg_no` = 0), 10위 동률 5개(T-65 캔버스에 반영), 알림은 호출 전 생성(종결). **T-65 착수 가능**(캔버스 다음 일). (2) **T-61 → doing**(GPT): r2 착수 기준선 실패 0(비DB 986·7688 272) → 픽스처 반영 뒤 `test_m1_jsonl_roundtrip` 2건 실패를 pm이 재현. 원인은 테스트가 전체를 M1으로 가정한 것(캔버스 빈틈, 반려 아님). 승인 = 캔버스 5장 R6-b(22행만 규칙 기반 대상 분리, 23·24행 불변, 하드코딩·약화 금지). 변경 후 7688 전체 회귀·영향 분석이 남음(D-232, 답신 `claude_gpt/2026-12-08_T-61_r3_claude.md`). **M2 14/36 done(39%)**, doing 1(T-61), review 0, blocked 0. 사용자 확인 새 항목 없음.
 
 이전 점검: **마지막 점검: 2026-12-08 8일차 pm T-61a done(D-230)** — pm 재실행 `test_config_qa.py` **56 passed**(38 + 새 18), 전수 스캔 적중 0. 변이 2개를 직접 재현(거부 목록 제거·serviceKey 규칙 제거 → 각각 검출 사례가 뒤집힘). diff는 캔버스 구역 안이고 `_SECRET_PAT`·기존 7사례는 그대로. 편차 2건 수용: serviceKey 따옴표 허용(검사 강화), 별도 보고서 파일(경미). **T-61 재착수 조건 ① 충족(T-61a 커밋 뒤)** — 요청 `claude_gpt/2026-12-08_T-61_r2_claude.md` 유효. **M2 13/36 done(36%)**, doing 0, review 1(T-64), blocked 0. 사용자 확인 새 항목 없음.
 
@@ -189,6 +191,11 @@
 
 ## 4. 사용자 확인 필요
 
+- **(2026-12-08 저녁 D-233·D-235) 예고 — 지금 결정할 것 없음**:
+  1. **T-65 결과 보고 때(review)**: 유니버스 비용 재추정이 D-161 배정액 $150을 근소하게 넘을 수 있다(pm 사전 계산 Sonnet 5.5 Batch 1회 약 $139~$155, 개발·평가 $70을 더해도 $300 안, 잔액 $20). 넘으면 그때 사실(추정값·Haiku 대안 약 $7~$8)을 T-71 DART 승인 요청(사전 계산 약 1,809회)과 함께 올린다. 사 수 사전 계산 455사(300~500 안).
+  2. **T-54 7687 재적재 시작 전**: MERGE 적재(삭제 없음), 점유 약 1~1.5시간, 그동안 8010 데모 불가 — T-50 done 뒤 시작 시각을 정해 확인을 받는다(D-163 (3)).
+  3. (정보) 2차전지·소재 정의에 KSIC `282` 외 소재 보충 8사(에코프로·코스모신소재·천보·후성·엔켐·대주전자재료·롯데에너지머티리얼즈·솔루스첨단소재)를 넣었다(KSIC만으로는 천보·에코프로가 빠짐). 다르게 원하면 T-65 실행 전에 알려 주면 된다.
+
 - **(2026-12-07 마감) 남은 사용자 확인 2건**:
   1. ~~7일차 커밋 13개 푸시 여부~~ → 푸시 완료(사용자 지시 2026-12-07). (origin/main 대비 ahead, ad5f2d9~ed37794 + 마감 커밋). 6일차는 사용자 지시로 푸시했다.
   2. ~~Anthropic 실호출 전 예상 비용 사전 승인 규칙(D-189 (3)①) 유지 여부~~ → **유지 확정(D-207)**.  — 7일차에 물었으나 답이 없어 **유지 상태로 인계**. 첫 실호출 작업은 T-79(약 $70 안)이라 그 전까지만 답하면 된다.
@@ -233,6 +240,15 @@
 - **3일차 첫 일**: 운영 규칙 변경안(우아한형제들 방식 3개, `docs/reports/daily/2026-12-02_plan.md` 3b절) 초안 승인.
 
 ## 5. 다음 액션 (우선순위 순)
+
+**2026-12-08 저녁 pm D-233~D-236(캔버스 4건) 뒤 — 최신**
+0. **오케스트레이터**: commit-keycheck로 pm 캔버스 묶음 1개 — `docs/specs/T-65.md`·`T-76.md`·`T-54.md`·`T-58.md`, `docs/claude_gpt/2026-12-08_T-76_claude.md`·`2026-12-08_T-58_claude.md`, decisions·tasks·status. pm 확인 `.venv/Scripts/python -m pytest -q tests/common/test_config_qa.py -p no:cacheprovider` → **56 passed**(2.19s, T-61 미커밋 트리). GPT T-61 진행 파일(픽스처·`test_fixtures*.py`·`test_models_m2.py`·`t61_report.md`·`2026-12-08_T-61_r3_gpt.md`)은 넣지 않는다.
+1. **programmer(Claude) T-65**([캔버스](specs/T-65.md), 외부 호출 0) — 임계 경로. review 뒤 pm 판정 + 필요하면 사용자 확인(4장 예고 1) + T-71 캔버스.
+2. **GPT T-76**(`claude_gpt/2026-12-08_T-76_claude.md`, 남은 슬롯, 자원 없음).
+3. **GPT T-61 r3** 계속(7688) → review → qa-tester.
+4. **GPT T-58**(T-61 또는 T-76 review 뒤 빈 슬롯).
+5. T-54: T-50 done 뒤 integrator, 7687 쓰기 전 사용자 확인(4장 예고 2).
+6. pm 다음 캔버스 후보: T-71(T-65 뒤), T-77(T-76 review 뒤), T-73, T-68(`/subgraph`·`/financials` 담당 확정 포함, D-236).
 
 **2026-12-08 pm D-231·D-232(T-64 done·T-61 r2 판정) 뒤 — 최신**
 0. **오케스트레이터**: commit-keycheck로 두 묶음 따로 — ① T-64 done(`docs/qa/T-64.md`·`docs/claude_gpt/2026-12-08_T-64_qa_gpt.md` + decisions·tasks·status) ② T-61 판정(`docs/specs/T-61.md` — pm 5장 R6-b·12장 + GPT 11장 r2 기록, `docs/claude_gpt/2026-12-08_T-61_r2_gpt.md`·`docs/claude_gpt/2026-12-08_T-61_r3_claude.md`). GPT 진행 중 파일(픽스처·`test_fixtures*.py`·`test_models_m2.py`·`t61_report.md`)은 커밋하지 않는다.
