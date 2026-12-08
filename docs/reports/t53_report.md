@@ -63,3 +63,69 @@
 
 - pm 1일차 점검 후 12장 기록 필요. 2일차 cap2 = min(18000, u2 + min(10552, 26644 − 13774)) = u2 + 10,552(N1 = 13,774, 잔여 허용 12,870).
 - FY2025 E 보충 실행 시 T-60의 models.py 변경(Evidence 두 null 키)이 줄에 붙으므로 캔버스 2장 4.(a) 규칙(null 키 제거 후 비교)을 쓴다. models.py 현재 미커밋 상태이므로 2일차 시작 직전 상태를 다시 기록.
+
+## 2일차 (2026-12-08) — FY2025 E 보충 → FY2021
+
+- 실행 17:24:47 ~ 17:44:18 KST(`data/work/t53/run_day2.sh`, 로그 `run_2025e_2.log`·`run_2021_2.log`, 종료 코드 `rc_day2.txt` 둘 다 0, `pending=0 interrupted=False`). 실행자 programmer(Claude).
+- 착수 직전 `dart_usage.json` = `{"date":"2026-12-07","count":13794}`(17:23 한 번 읽음, 날짜 상이 → u2=0). `cap2` = min(18000, 0+10552) = **10552**(두 실행 동일). N1 = 13,774.
+- dry-run(`dryrun_2025e_2.json`·`dryrun_2021_2.json`): FY2025 E 상한 2,440(≤2,506, cache_hits_expected 5,518, investment_skips_expected 88), FY2021 상한 8,046. 합 10,486 ≤ 10,552.
+- 명령: `--year 2025 --out-dir data/work/t53_fy2025e/raw_relations --manifest-dir data/work/t53_fy2025e/manifests --daily-cap 10552` / `--year 2021 --daily-cap 10552`. 금지 옵션 없음.
+- `models.py`: 두 실행 모두 `e11c22a`, diff 없음. `src/kgraph/ingest/dart` 마지막 커밋 f5525cb(T-70, 미커밋 변경 없음).
+- D-186 (가) 준수: 실행 중 `dart_usage.json`을 읽지 않음.
+- D-186 (나) 대조: FY2025 E 종료 뒤 파일 `{"date":"2026-12-08","count":1432}` = 0 + network_calls 1,432 → OK. FY2021: 요약 `dart_usage_before` 1,432 → `dart_usage_after` 8,095 = 1,432 + 6,663. FY2021 종료 뒤 파일 `{"date":"2026-12-08","count":8095}`(코디네이터 허용으로 1회 읽음) = 1,432 + 6,663 → OK. `usage file write failed` 경고 0회(두 로그).
+- 호출: 1,432 + 6,663 = **8,095** ≤ 10,552. T-53 누계 13,774 + 8,095 = **21,869** ≤ 26,644. 일 누계 8,095 ≤ 18,000. 기준값 13,794 중 20은 T-53 외 호출(1일차 파일값-합계 차이, 12-07분이라 오늘 무관).
+- 시작 후 FAILED·RATE_LIMIT·DAILY_CAP·CACHE_MISS 0, 오류 회사 0.
+
+### 연도별 결과
+
+| 항목 | FY2025 E 보충(병합본, 작업 경로) | FY2021 |
+|---|---:|---:|
+| target_size / target_set_id | 4,023 / stock_code_all@1ed68c03 | 4,023 / stock_code_all@1ed68c03 |
+| data / 013 / errors | 2,927 / 1,096 / 0 | 2,640 / 1,383 / 0 |
+| network_calls | 1,432 | 6,663 |
+| cache_hits | 5,518 | 0 |
+| relation_rows = jsonl 줄 수 | 56,145 | 47,686 |
+| jsonl md5 | 6b21f45c3e6c04f0a52ed94e28b0d9f9 | 2e6bafc0fe0e09a6d5757c10ba51d0f4 |
+| section_id / source_text_sha1 키 줄 | 56,145 / 56,145 (값 null) | 47,686 / 47,686 (값 null) |
+| 시간 | 17:24:47~17:31:0x | 17:31:01~17:44:18 |
+| manifest md5 | 0bed81610563a47c8b12315892060e4e | 4ef8cb3e5e8035e4dd60b14500e0798a |
+| summary md5 | de56c936756db3c889e3b83f9ff21b36 | df08b08273e87b9cebcf38296c887cb4 |
+| report.json md5 | (작업 경로) | 9abff1b57e35ce3780b15be471d20040 |
+| report.md md5 | | ac77897e42b5919680735f91622e9de8 |
+
+산출 경로: FY2025 E = `data/work/t53_fy2025e/{raw_relations,manifests}/ownership_2025.*`, FY2021 = 공식 경로 `ownership_2021.*`.
+
+### 불변식(`check_inv.py`, `check_inv_2025e.py`; `inv_2021.txt`·`inv_2025e.txt`) — 두 곳 모두 전부 True
+행 8,046, 중복 0, hyslrSttus SKIPPED 0, 투자 SKIPPED = 최대주주 EMPTY(FY2025 E 1,096 / FY2021 1,383), NOT_TARGET 0, relation_rows 합 = 줄 수, OK 회사 수 = data_returned, data+013+errors = 4,023, 요약 interrupted/partial false·pending 0·error_kind_counts 빈 객체.
+
+### FY2025 병합 검증(`verify_merge.py`, 출력 `verify_merge_out.txt`)
+- 병합본 = corp_code 정렬 shard 이어 붙임과 같음(56,145줄). E 1,253사, Y/K/N 2,770사.
+- (a) Y/K/N shard 이어 붙인 48,857줄 vs 기존 공식 `ownership_2025.jsonl`(md5 52c6fef2…): **바이트는 다르고**(null 키 2개 때문), `section_id`·`source_text_sha1` null 키만 제거한 JSON 비교는 불일치 0, 줄 수 같음 → 인정.
+- (b) Y/K/N 5,540행의 status·dart_status·rcept_nos·source_rows·relation_rows·skipped_rows 차이 0 → 인정.
+- (c) E relation_rows 합 7,288, 병합본 56,145 = 48,857 + 7,288 → 일치.
+- 공식 경로 승격은 하지 않음(T-54).
+
+### F-03 리포트 요약
+
+| 항목 | FY2025 병합본 | FY2021 |
+|---|---:|---:|
+| reports_total / largest 0명 | 5,443 / 4 | 4,874 / 6 |
+| largest_count_distribution | 1:2912 2:39 0:4 5:1 | 1:2585 2:59 0:6 3:1 5:1 |
+| unmapped_stock_knd | 6개 값(`-`,`0`,`2,593,000`,`23,160`,`5,040`,`8,260`) | 3개 값(`무의결권전환주`,`보좉주`,`전환사채`) |
+| out_of_window (corps) | 568 (298) | 1,037 (553) |
+| anomalies.ratio_out_of_range | 3 | 2 |
+| 기타 anomalies | ditto_relate_related_party 30, ditto_stock_knd_inherited 27 | ditto_relate_related_party 73, ditto_stock_knd_inherited 25, ditto_nm_inherited 5 |
+| corps_with_actual_investment_rows | 2,465 | 2,214 |
+
+report.json 키(`unmapped_*`, `reports_without_largest`, `largest_count_distribution`, `out_of_window_*`, `anomalies`, `targets`·`data_returned`·`no_data_013`·`errors`·`relations`) 두 곳 모두 존재. FY2025 병합본 unmapped 숫자형 값은 FY2024와 같은 원천 오류 유형이다(보고만, 보정 없음). FAILED 회사 목록: 없음.
+
+### 기존 산출물 불변
+`md5_before_day2.txt` / `md5_after_day2.txt` diff = 새 FY2021 5개 파일 추가뿐(dart_master, yaml 2개, ownership_2022·2025·2023·2024 jsonl·report·manifest 모두 불변). `ownership_{2022,2025}.parts/`에 2일차 시작(`day2_start.txt`)보다 새 파일 0개(`find -newer`, 확인 완료).
+
+### 합계
+- T-53 네트워크 호출: 1일차 13,774 + 2일차 8,095 = **21,869** ≤ 26,644.
+- SC-02 지표: FY2021 data 2,640/013 1,383/err 0/관계 47,686, FY2022 (T-52 기존, 50,447줄), FY2023 2,821/1,202/0/52,733, FY2024 2,906/1,117/0/54,775, FY2025 병합본 2,927/1,096/0/56,145. (FY2024 숫자형 stock_knd 11개 값은 원천 오류 1개 보고서, D-186 판정대로 주석.)
+- 비DB 회귀(캔버스 10장 ②)는 이번에 실행하지 않았다(미실행, 코드 변경 없음).
+
+### review 요청
+T-53 전체 수집 완료. `docs/specs/T-53.md` 11장 2일차 항목 기입 완료. 상태 `review` 전환(tasks.md는 pm이 편집 중이라 고치지 않음)과 GPT 교차 QA(캔버스 9장)를 요청한다. 남은 분량 없음.
