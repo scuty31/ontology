@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<response>
+  <resultCode>00</resultCode>
+  <totalCount>8</totalCount>
+  <publicYm><othbcYm>1997</othbcYm><jobSeCode>0001</jobSeCode></publicYm>
+  <publicYm><othbcYm>202605</othbcYm><jobSeCode>0001</jobSeCode></publicYm>
+  <publicYm><othbcYm>202105</othbcYm><jobSeCode>0001</jobSeCode></publicYm>
+  <publicYm><othbcYm>202305</othbcYm><jobSeCode>0001</jobSeCode></publicYm>
+  <publicYm><othbcYm>202205</othbcYm><jobSeCode>0001</jobSeCode></publicYm>
+  <publicYm><othbcYm>202405</othbcYm><jobSeCode>0001</jobSeCode></publicYm>
+  <publicYm><othbcYm>202505</othbcYm><jobSeCode>0001</jobSeCode></publicYm>
+  <publicYm><othbcYm>202606</othbcYm><jobSeCode>0003</jobSeCode></publicYm>
+</response>

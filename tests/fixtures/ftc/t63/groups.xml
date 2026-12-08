@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<response>
+  <resultCode>00</resultCode>
+  <totalCount>3</totalCount>
+  <appnGroupSttus>
+    <unityGrupNm>SK</unityGrupNm>
+    <unityGrupCode>K1000050</unityGrupCode>
+    <smerNm>  최태원  </smerNm>
+    <invstmntLmtt>상호출자제한집단</invstmntLmtt>
+    <sumCmpnyCo>151</sumCmpnyCo>
+  </appnGroupSttus>
+  <appnGroupSttus>
+    <unityGrupNm>에쓰-오일</unityGrupNm>
+    <unityGrupCode>K2000059</unityGrupCode>
+    <smerNm>사우디아람코</smerNm>
+    <invstmntLmtt>공시대상기업집단</invstmntLmtt>
+    <sumCmpnyCo>2</sumCmpnyCo>
+  </appnGroupSttus>
+  <appnGroupSttus>
+    <unityGrupNm>집단 정보 누락 예시</unityGrupNm>
+    <unityGrupCode />
+    <smerNm />
+    <invstmntLmtt>출자총액제한집단</invstmntLmtt>
+    <sumCmpnyCo>1</sumCmpnyCo>
+  </appnGroupSttus>
+</response>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<response>
+  <resultCode>00</resultCode>
+  <totalCount>4</totalCount>
+  <affiliationCompSttus><entrprsNm>Direct</entrprsNm><jurirno>111111-1234567</jurirno></affiliationCompSttus>
+  <affiliationCompSttus><entrprsNm>Second</entrprsNm><jurirno>2222221234567</jurirno></affiliationCompSttus>
+</response>
