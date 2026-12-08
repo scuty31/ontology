@@ -1,0 +1,38 @@
+- name: sales_orders
+  level: 2
+  parent: 사업의 내용
+  include: [매출, 수주]
+  target_rel_types: [SUPPLIES_TO]
+- name: raw_materials
+  level: 2
+  parent: 사업의 내용
+  include: [원재료]
+  target_rel_types: [SUPPLIES_TO]
+- name: major_shareholder_transactions
+  level: 1
+  include: [대주주 등과의 거래내용]
+  target_rel_types: [GUARANTEES, CREDIT_ENHANCEMENT, SUPPLIES_TO]
+- name: contingencies
+  level: 2
+  parent: 투자자 보호
+  include: [우발부채]
+  target_rel_types: [GUARANTEES, CREDIT_ENHANCEMENT]
+- name: consolidated_notes
+  level: 2
+  parent: 재무에 관한 사항
+  include: [연결재무제표 주석]
+  note_blocks: [우발, 약정, 지급보증, 담보, 보증]
+  target_rel_types: [GUARANTEES, CREDIT_ENHANCEMENT]
+- name: standalone_notes
+  level: 2
+  parent: 재무에 관한 사항
+  include: [재무제표 주석]
+  exclude: [연결재무제표 주석]
+  fallback_for: consolidated_notes
+  note_blocks: [우발, 약정, 지급보증, 담보, 보증]
+  target_rel_types: [GUARANTEES, CREDIT_ENHANCEMENT]
+- name: affiliates
+  level: 1
+  include: [계열회사 등에 관한 사항]
+  enabled: false
+  target_rel_types: [MEMBER_OF_GROUP]

@@ -1,0 +1,141 @@
+{
+  "rcept_no": "20260331990001",
+  "report_nm": "사업보고서",
+  "plain_text_sha1": "",
+  "sections": [
+    {
+      "section_id": "COVER",
+      "title": "표지",
+      "level": 0,
+      "text": "가상 공시",
+      "tables": [],
+      "char_offset": 0
+    },
+    {
+      "section_id": "II",
+      "title": "Ⅱ. 사업의 내용",
+      "level": 1,
+      "text": "사업 일반",
+      "tables": [],
+      "char_offset": 10
+    },
+    {
+      "section_id": "II.3",
+      "title": "③ 원재료 및 생산설비",
+      "level": 2,
+      "text": "가상 업체 설명\n[표제]\n[TABLE:0]\n다음 문장",
+      "tables": [
+        [
+          [
+            "분류",
+            "값"
+          ],
+          [
+            "중복",
+            "중복"
+          ],
+          [
+            "A|B"
+          ],
+          [
+            "너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너너",
+            "끝"
+          ]
+        ]
+      ],
+      "char_offset": 27
+    },
+    {
+      "section_id": "II.4",
+      "title": "(4) 매출 및 수주상황",
+      "level": 2,
+      "text": "가상 매출처",
+      "tables": [],
+      "char_offset": 71
+    },
+    {
+      "section_id": "III",
+      "title": "III. 재무에 관한 사항",
+      "level": 1,
+      "text": "재무 일반",
+      "tables": [],
+      "char_offset": 93
+    },
+    {
+      "section_id": "III.3",
+      "title": "3. 연결재무제표 주석",
+      "level": 2,
+      "text": "1. 회사 개요\n버림\n2. 우발 및 약정사항\n가상 보증 설명\n[TABLE:0]\n3. 재고\n버림2",
+      "tables": [
+        [
+          [
+            "내역",
+            "값"
+          ],
+          [
+            "보증",
+            "10"
+          ]
+        ]
+      ],
+      "char_offset": 115
+    },
+    {
+      "section_id": "III.5",
+      "title": "5. 재무제표 주석",
+      "level": 2,
+      "text": "2. 지급보증\n별도 주석",
+      "tables": [],
+      "char_offset": 183
+    },
+    {
+      "section_id": "IX",
+      "title": "IX. 계열회사 등에 관한 사항",
+      "level": 1,
+      "text": "가상 소속",
+      "tables": [],
+      "char_offset": 209
+    },
+    {
+      "section_id": "X",
+      "title": "X. 대주주 등과의 거래내용",
+      "level": 1,
+      "text": "1. 가상 대주주 거래\n[TABLE:0]",
+      "tables": [
+        [
+          [
+            "구분"
+          ],
+          [
+            "가상거래"
+          ]
+        ]
+      ],
+      "char_offset": 234
+    },
+    {
+      "section_id": "X.1",
+      "title": "1. 일반 현황",
+      "level": 2,
+      "text": "제외 자식",
+      "tables": [],
+      "char_offset": 274
+    },
+    {
+      "section_id": "XI",
+      "title": "XI. 그 밖에 투자자 보호를 위하여 필요한 사항",
+      "level": 1,
+      "text": "일반",
+      "tables": [],
+      "char_offset": 290
+    },
+    {
+      "section_id": "XI.2",
+      "title": "2. 우발부채 등에 관한 사항",
+      "level": 2,
+      "text": "가상 우발 사항",
+      "tables": [],
+      "char_offset": 322
+    }
+  ]
+}
