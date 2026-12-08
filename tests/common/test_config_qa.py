@@ -185,15 +185,77 @@ def test_secret_pattern_units(text, hit):
     assert bool(_SECRET_PAT.search(text)) is hit
 
 
+# ---- T-61a (D-226): tests/ 아래 *_sha1 필드 값 예외(좁게) + data.go.kr serviceKey 검출 ----
+# 예외: 경로가 tests/ 아래 + 필드 이름 [a-z_]*sha1(key/token/secret/password 미포함) + 40hex 가 필드에 바로 붙음
+_SHA1_FIELD_PAT = _re.compile(
+    r"(?<![A-Za-z0-9_])([a-z_]*sha1)([\"']?\s*[:=]\s*[\"']?)[0-9a-f]{40}\b(?!(?:\.meta)?\.json\b)")
+_SHA1_DENY = ("key", "token", "secret", "password")
+_SERVICEKEY_PAT = _re.compile(r"servicekey[\"']?\s*[:=]\s*[\"']?[A-Za-z0-9%+/=]{40,}", _re.IGNORECASE)
+
+
+def _mask_sha1_fields(m):
+    return "SHA1FIELD" if not any(w in m.group(1) for w in _SHA1_DENY) else m.group(0)
+
+
+def _has_secret(rel_path: str, text: str) -> bool:
+    """(상대 경로, 텍스트) -> 비밀값 적중 여부. 실제 스캔과 단위 사례가 같은 함수를 쓴다."""
+    if rel_path.replace("\\", "/").startswith("tests/"):
+        text = _SHA1_FIELD_PAT.sub(_mask_sha1_fields, text)
+    return bool(_SECRET_PAT.search(text) or _SERVICEKEY_PAT.search(text))
+
+
+_H = "0a" * 19 + "01"      # 가짜 40hex (코드로 조립)
+_H2 = "1b" * 19 + "02"
+_T = "tests/fixtures/x.jsonl"
+
+
+@pytest.mark.parametrize("path,text,hit", [
+    (_T, '{"source_text_sha1": "' + _H + '"}', False),
+    (_T, '{"text_sha1": "' + _H + '"}', False),
+    ("tests/a.yaml", "text_sha1: " + _H, False),
+    ("tests/a.py", 'text_sha1="' + _H + '"', False),
+    ("tests/a.py", 'text_sha1 = "' + _H + '"', False),
+    (_T, "ServiceKey=a%2Bb%2Fc%3D", False),
+    (_T, "x " + _H + " y", True),
+    (_T, "crtfc_key=" + _H, True),
+    (_T, '{"crtfc_key": "' + _H + '"}', True),
+    (_T, '{"api_key_sha1": "' + _H + '"}', True),
+    (_T, '{"source_text_sha1": "' + _H + '", "note": "' + _H2 + '"}', True),
+    ("src/kgraph/a.py", '{"source_text_sha1": "' + _H + '"}', True),
+    ("docs/a.md", '{"source_text_sha1": "' + _H + '"}', True),
+    (_T, "serviceKey=" + "a%2B" * 14, True),
+    (_T, 'serviceKey: "' + "Ab+/" * 22 + '=="', True),
+    (_T, '{"source_text_sha1_note": "x ' + _H + '"}', True),
+    (_T, '{"text_sha1": "' + _H + '.json"}', False),   # 기존 .json 파일명 예외는 유지
+])
+def test_secret_scan_units_sha1_and_servicekey(path, text, hit):
+    assert _has_secret(path, text) is hit
+
+
+def test_real_evidence_jsonl_line_allowed_and_key_detected(tmp_path):
+    from datetime import date
+    from kgraph.common.io import write_jsonl
+    from kgraph.common.models import Evidence
+    ev = Evidence(evidence_id="ev:fake0001", source_type="DART_DOC", rcept_no=None, report_name=None,
+                  rcept_dt=None, bsns_year=None, api_endpoint=None, doc_locator=None, snippet=None,
+                  url=None, section_id="sec:fake", source_text_sha1=_H)
+    out = tmp_path / "ev.jsonl"
+    assert write_jsonl(out, [ev]) == 1
+    line = out.read_text(encoding="utf-8").strip()
+    assert _H in line                                  # 실제 직렬화에 40hex 가 들어 있음
+    assert _has_secret(_T, line) is False
+    assert _has_secret(_T, line + ' {"crtfc_key": "' + _H2 + '"}') is True
+    assert _has_secret("docs/ev.jsonl", line) is True
+
+
 def test_no_secret_literals_in_src_and_tests():
-    pat = _SECRET_PAT
     hits = []
     for base in (ROOT / "src", ROOT / "tests", ROOT / "docs"):
         for p in base.rglob("*"):
             if p.suffix in {".py", ".jsonl", ".md", ".yaml", ".yml", ".json"} and p.is_file():
                 text = p.read_text(encoding="utf-8", errors="ignore")
-                if pat.search(text):
-                    hits.append(str(p.relative_to(ROOT)))
+                if _has_secret(p.relative_to(ROOT).as_posix(), text):
+                    hits.append(p.relative_to(ROOT).as_posix())
     assert hits == [], hits
 
 
