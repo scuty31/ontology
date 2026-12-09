@@ -1,6 +1,8 @@
 # 상태 보고 (status)
 
-**마지막 점검: 2026-12-09 9일차 pm T-71 멈춤 판정(D-250)** — T-71 실행 1(15:25~16:09 KST)이 멈춤 조건 4(누적 실패 20)로 정상 정지. pm 재집계: 매니페스트 1,365행 OK 966·NOT_FOUND 11·FAILED 20·SKIPPED 368, DART 1,436회 = 로그 합 = `dart_usage.json` 12-09 값(남은 승인 764). 원인 1개: `pick_annual_report`가 고른 `[첨부정정]` 접수 33행(FAILED 20 `014` + 본문이 감사보고서뿐인 OK·MISMATCH 3 + SKIPPED 10). 판정: `filings.py`는 바꾸지 않고(T-77·T-80·T-70 표본 CLI·`test_filings` 파급) `universe_docs.py`에서 `[첨부정정]`을 걸러 재선택(캔버스 개정 1 R4-b·R11·U8·U9). 목록 캐시 사전 대조로 33행 모두 대체 후보 있음, 재개 예상 391회 → 누계 약 1,827 ≤ 2,200(사용자 재승인 불요). 해석 메모 5건 수용. planner 묶음에 F-05 정정본 선택 문구 추가. T-71 **todo → doing**(반려 0). M2 18/36 done(50%) 변화 없음, doing 1(T-71)·review 0·blocked 0. 다음: programmer T-71 재개(코드 보완 → 테스트 → 재개 실행) → 교차 QA → pm done. 사용자 확인 새 항목 없음.
+**마지막 점검: 2026-12-09 9일차 pm T-71 done(D-251)** — QA 1차 PASS(qa-tester 교차 QA 대행, 반려 0, `docs/qa/T-71.md`). pm 재실행 T-71 단위+QA 보강+`test_config_qa` 92 passed, 비DB 고정 명령 1075 passed·11 skipped·274 deselected·실패 0. pm 독립 집계: 매니페스트 1,365행 OK 1,354·NOT_FOUND 11·FAILED 0, `[첨부정정]` 0, toc MATCH 1,354, rcept_list 1,354줄. DART 12-09 1,827회(T-71 누계 1,827 / 승인 2,200). QA 경미 4건 처리(D-251): `data/normalized/docs/` 밖 JSON 5개 = T-70 산출물 확인, 소비자는 rcept_list만 입력. **M2 19/36 done(53%)**, doing 0·review 0·blocked 0. 사용자 확인 새 항목 없음.
+
+이전 점검: **마지막 점검: 2026-12-09 9일차 pm T-71 멈춤 판정(D-250)** — T-71 실행 1(15:25~16:09 KST)이 멈춤 조건 4(누적 실패 20)로 정상 정지. pm 재집계: 매니페스트 1,365행 OK 966·NOT_FOUND 11·FAILED 20·SKIPPED 368, DART 1,436회 = 로그 합 = `dart_usage.json` 12-09 값(남은 승인 764). 원인 1개: `pick_annual_report`가 고른 `[첨부정정]` 접수 33행(FAILED 20 `014` + 본문이 감사보고서뿐인 OK·MISMATCH 3 + SKIPPED 10). 판정: `filings.py`는 바꾸지 않고(T-77·T-80·T-70 표본 CLI·`test_filings` 파급) `universe_docs.py`에서 `[첨부정정]`을 걸러 재선택(캔버스 개정 1 R4-b·R11·U8·U9). 목록 캐시 사전 대조로 33행 모두 대체 후보 있음, 재개 예상 391회 → 누계 약 1,827 ≤ 2,200(사용자 재승인 불요). 해석 메모 5건 수용. planner 묶음에 F-05 정정본 선택 문구 추가. T-71 **todo → doing**(반려 0). M2 18/36 done(50%) 변화 없음, doing 1(T-71)·review 0·blocked 0. 다음: programmer T-71 재개(코드 보완 → 테스트 → 재개 실행) → 교차 QA → pm done. 사용자 확인 새 항목 없음.
 
 이전 점검: **마지막 점검: 2026-12-09 9일차 pm 묶음 C(D-245~D-249)** — 사용자 승인 확정 2건: T-71 DART 최대 2,200회(D-245, 같은 날 합계 18,000 이하 유지, 오늘 `dart_usage.json` 12-08 날짜라 0에서 시작), 에이전트 모델 기본값 Sonnet/Opus(D-246, doc-writer haiku → sonnet은 커밋 d22c411, 제품 추출 모델 Haiku 5.5와 무관 — D-243 (3) 종결). 캔버스 확정 4건: **T-71**(D-247, Claude programmer sonnet, 멈춤 조건 6종) · **T-66**(D-248, GPT, 7688) · **T-77**(D-248, GPT, 실호출 0, U-08·U-09·유형 누락 확정) · **T-80**(D-249, 착수는 T-71·T-77·T-78·T-79 done + 사용자 비용 승인 뒤, Batch 예약 정리 절차). GPT 요청 `claude_gpt/2026-12-09_T-66_claude.md`·`2026-12-09_T-77_claude.md`. 세 작업 소유 파일 겹침 0. M2 18/36 done(50%) 변화 없음, doing 0·review 0·blocked 0(착수는 각 담당 11장 뒤).
 
@@ -90,8 +92,8 @@
 | M1 조건 C-1~C-3 작업(M2 착수 전) | **2/2 done**(T-46 D-175, T-47 D-176). C-1·C-2·C-3 **모두 충족** | 근거 `docs/qa/T-46.md`·`docs/qa/T-47.md`·D-175·D-176. 이전 기록: D-156: C-1 = T-46, C-2 = T-47, C-3 = T-46 + T-47. 캔버스 `docs/specs/T-46.md`·`T-47.md` 확정. T-46 보류 근거 `docs/claude_gpt/2026-12-06_T-46_gpt.md`(T-47 알림에 종료 기록 없음, GPT PowerShell에서 `docker` 명령 없음 → 포트·관계 수 미확인, 구현 0). T-47 알림: 13:41 시작 → 14:09 중단(세션 종료, 8010 정리) → 14:10 재개(7687 읽기·8010, 쓰기 0·DART 0) |
 | M2 착수 조건 | **4/4 충족 — M2 착수(D-187)** | (1) Q 결정 D-161 (2) C-1~C-3 D-175·D-176 (3) 스키마 D-174, validate.py pm 재실행 2026-12-07 종료 코드 0·CQ 51/51·실패 0 → 조건부 해소 (4) 키: Anthropic SET(오케스트레이터)·크레딧 $20, 공정위 4개 API 신청·`DATA_API_KEY` 입력. 단서: Console 지출 한도 미확인(T-79 전), `DATA_API_KEY` 인증·법인등록번호는 T-62. 이전 기록: 3/4(D-176) |
 | M2 1차 작업(키 없는 작업, D-164 + D-179·D-181 추가 T-59~T-61) | **11/15 done**(**T-58 D-244**, T-61a 추가 D-226, T-61a D-230, **T-61 D-241**)(T-51 D-169, T-48 D-171, T-52 D-180, T-60 D-195, T-55 D-211, T-57 D-221, T-53 D-223, **T-59 D-225**). M2 전체 14/36 done(39%, 당시 값 — 8일차 마감 실측 17/36, D-243). T-61 보류(D-227, T-61a 커밋 뒤 재착수). T-61 캔버스 확정(D-214, 착수 = T-59 done). T-49 사용자 12-08~09. 대기: T-50(T-49)·T-54(T-53·T-50·T-59)·T-56(T-60·DART 2일차)·T-58(T-57)·T-61(T-60·T-55) | `docs/tasks.md` 2M2절 |
-| M2 2차 작업(D-188, T-62~T-82) | **6/21 done**(T-62 D-190, Q7 (a) 확정 D-191; T-70 D-201; T-63 D-224; T-72 D-229; T-64 D-231; **T-65 D-239**). M2 전체 **18/36 done(50%)**(T-58 D-244). 추출 기본 모델 Haiku 5.5(D-237). T-71 DART 2,200회 승인 확정(D-245), 캔버스 T-71·T-66·T-77·T-80 확정(D-247~D-249). T-65 착수 가능(D-231). T-64 착수 가능(D-224). 캔버스 확정 8일차: **T-72**(D-215, GPT 대기열 ①), **T-64**(D-216, 착수 = T-63 done). U-11 = D-213. T-71은 T-65 남음. 캔버스 확정: **T-63**(D-193, 착수 = T-60 done **충족(D-195)** + 먼저 비는 GPT 슬롯), **T-70**(D-194, DART 60회 사용자 승인 대기). 다음 GPT: T-63, T-66(T-59·T-61 뒤) | `docs/tasks.md` 2M2b절, `docs/qa/T-62.md` |
-| doing | **0**(9일차 T-58 done 뒤). 이전: 0(8일차 마감 기준, T-58은 review). 이전: 0(T-64 → review D-228, T-61 착수 검수 정지 → todo 보류 D-227). 이전: 1(T-59 → done D-225) | D-225·D-227·D-228 |
+| M2 2차 작업(D-188, T-62~T-82) | **7/21 done**(**T-71 D-251**; T-62 D-190, Q7 (a) 확정 D-191; T-70 D-201; T-63 D-224; T-72 D-229; T-64 D-231; **T-65 D-239**). M2 전체 **19/36 done(53%)**(**T-71 D-251**; T-58 D-244). 추출 기본 모델 Haiku 5.5(D-237). T-71 DART 2,200회 승인 확정(D-245), 캔버스 T-71·T-66·T-77·T-80 확정(D-247~D-249). T-65 착수 가능(D-231). T-64 착수 가능(D-224). 캔버스 확정 8일차: **T-72**(D-215, GPT 대기열 ①), **T-64**(D-216, 착수 = T-63 done). U-11 = D-213. T-71은 T-65 남음. 캔버스 확정: **T-63**(D-193, 착수 = T-60 done **충족(D-195)** + 먼저 비는 GPT 슬롯), **T-70**(D-194, DART 60회 사용자 승인 대기). 다음 GPT: T-63, T-66(T-59·T-61 뒤) | `docs/tasks.md` 2M2b절, `docs/qa/T-62.md` |
+| doing | **0**(T-71 → done D-251). 이전: 0(9일차 T-58 done 뒤). 이전: 0(8일차 마감 기준, T-58은 review). 이전: 0(T-64 → review D-228, T-61 착수 검수 정지 → todo 보류 D-227). 이전: 1(T-59 → done D-225) | D-225·D-227·D-228 |
 | review | **0**(T-58 → done D-244). 이전: 1: T-64(Claude, GPT 교차 QA 요청 D-228). T-72 → done(D-229). 이전: 0 | D-228·D-229 |
 | todo | M2 23(1차 6 + T-61a·2차 16). 캔버스 확정: **T-61a**(D-226, T-72 QA 뒤 착수), T-61(D-227, T-61a 커밋 뒤 재착수) | `docs/tasks.md` 2M2·2M2b절, D-214~D-216 |
 | blocked | 0 | 반려 2회 이상 없음(T-09a·T-31b·T-28 1회 후 통과) |
@@ -123,6 +125,7 @@
 
 ## 2. 완료·차단 작업
 
+- **2026-12-09 pm(D-251)**: done **T-71**(Claude, qa-tester 교차 QA 1차 PASS 반려 0, pm 92 passed·비DB 1075 passed 실패 0, DART 1,827/2,200). blocked 없음
 - **2026-12-09 pm(D-244)**: done **T-58**(GPT, qa-tester 1차 PASS 반려 0, pm `npm test` 11 passed·build 성공·생성 파일 md5 불변). R7 QA 재측정은 M2 evaluator 이월(조건부). blocked 없음
 - **2026-12-08 밤 pm(D-237~D-240)**: done **T-65**(pm 판정, 독립 재계산 일치, 사용자 Haiku 선택으로 완료 조건 6 충족). blocked 없음
 - **2026-12-08 pm(D-231·D-232)**: done **T-64**(GPT 교차 QA PASS 반려 0). T-61 doing(r2 질문 승인, 반려 아님). blocked 없음
@@ -263,6 +266,13 @@
 - **3일차 첫 일**: 운영 규칙 변경안(우아한형제들 방식 3개, `docs/reports/daily/2026-12-02_plan.md` 3b절) 초안 승인.
 
 ## 5. 다음 액션 (우선순위 순)
+
+**2026-12-09 9일차 pm D-251(T-71 done) 뒤 — 최신**
+0. **오케스트레이터**: commit-keycheck로 T-71 한 커밋(소스 2·테스트 3·픽스처·캔버스·QA·보고서·DART 알림·decisions·tasks·status). commit-keycheck (3) 실제 키 값 대조 포함. `docs/specs/T-66.md`·`T-77.md`·GPT 답변 2(GPT 작업 중)·`eval/sc03/*`(사용자 검수 중)·`docs/reports/daily/2026-12-09_gpt_request_plan.md`는 넣지 않는다.
+1. **pm**: T-74 캔버스(GPT, 선행 T-72·T-73 done 필요 — T-73 먼저) — 입력은 `documents_m2.rcept_list.txt`·매니페스트 `stratum`만(D-251 ①, `data/normalized/docs/` 폴더 훑기 금지). T-73 캔버스(GPT) 우선.
+2. **GPT T-66**(7688)·**T-77** 계속 → review 오면 qa-tester → pm.
+3. **planner 대기 묶음**(막지 않음): F-05 정정본 선택 문구에 "`[첨부정정]` 접수 제외"(D-250 (6)) + F-16 문구(D-248 (8))·F-09 추출 활동 경로(D-248 (2)).
+4. DART: 12-09 사용 1,827회(T-71). 오늘 다른 DART 작업 없음.
 
 **2026-12-09 9일차 pm 묶음 C(D-245~D-249) 뒤 — 최신**
 0. **오케스트레이터**: commit-keycheck로 pm 묶음 1개 — `docs/decisions.md`·`docs/tasks.md`·`docs/status.md`·`docs/specs/T-66.md`·`T-71.md`·`T-77.md`·`T-80.md`·`docs/claude_gpt/2026-12-09_T-66_claude.md`·`2026-12-09_T-77_claude.md`. 다른 미추적 파일(`docs/reports/daily/2026-12-09_gpt_request_plan.md`·`scripts/sc03_corp_lookup.py`)은 출처 확인 뒤 별도.

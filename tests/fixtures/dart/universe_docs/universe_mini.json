@@ -1,0 +1,6 @@
+{"version": "test", "definition": {"years": [2023, 2024, 2025]}, "counts": {}, "estimates": {}, "excluded": [], "inputs": {},
+ "companies": [
+  {"corp_code": "99999993", "name_ko": "가상셋", "stratum": "group"},
+  {"corp_code": "99999991", "name_ko": "가상건설", "stratum": "construction"},
+  {"corp_code": "99999992", "name_ko": "가상둘", "stratum": "battery"}
+ ]}
