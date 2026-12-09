@@ -1,6 +1,6 @@
 # 04. 온톨로지 명세 (kgraph ontology)
 
-- 스키마 버전: **v0.2.0** (2026-12-06, ontology-architect, M2 스키마 CQ-10~17 — 16장, 확정 초안) / v0.1.3 (2026-12-03, T-35 U-04 확정·실데이터 피드백 — 15장) / v0.1.2 (2026-12-02, T-20·T-18 후속 — 14장, 부록 A.2·B.2) / v0.1.1 (2026-12-02, T-17) — v0.1.0(2026-12-01, M1 범위 CQ-01~09 + M2~M4 확장 지점 골격) + 실데이터 표본 기반 결정(13장, 부록 A·B)
+- 스키마 버전: **v0.2.1** (2026-12-09, ontology-architect, LLM 관계 ID 판별자 — 16.15, D-254) / v0.2.0 (2026-12-06, M2 스키마 CQ-10~17 — 16장, 확정 초안) / v0.1.3 (2026-12-03, T-35 U-04 확정·실데이터 피드백 — 15장) / v0.1.2 (2026-12-02, T-20·T-18 후속 — 14장, 부록 A.2·B.2) / v0.1.1 (2026-12-02, T-17) — v0.1.0(2026-12-01, M1 범위 CQ-01~09 + M2~M4 확장 지점 골격) + 실데이터 표본 기반 결정(13장, 부록 A·B)
 - 스키마 소유자: ontology-architect. 프로그래머는 `ontology/` 파일을 직접 고치지 않는다. 변경이 필요하면 `docs/decisions.md`에 요청을 남기고 architect를 호출한다.
 - 입력: `docs/01_prd.md` 7장(CQ), 9장 Q11 / `docs/02_features.md` 0.4·0.5절, F-03·F-08~F-12 / `docs/decisions.md` D-17~D-19
 
@@ -298,6 +298,7 @@ CQ-07의 PRD 문구는 "T 시점"을 받을 수 있어야 한다고 하지만, 0
 | 버전 | 날짜 | 변경 | 영향 기능 |
 |---|---|---|---|
 | v0.1.0 | 2026-12-01 | 최초 작성. M1 스키마(엔터티·지분 관계·근거·코드 체계), M2~M4 골격(기업집단·익명 거래처·보증·신용보강·공급·이벤트·재무), SHACL, 예시, CQ-01~09 질의, Neo4j 매핑. 0.4/0.5절 변경 요청 CR-01~09 | F-00, F-02, F-03, F-08, F-09, F-10, F-11, F-12, F-22, F-28 |
+| v0.2.1 | 2026-12-09 | **LLM 관계 ID 판별자(16.15, D-254, 제안서 `docs/reports/arch_relation_id_merge_key.md` 안 A)**. F-16 LLM 관계의 `relation_id`에 병합 키(`llm_merge_key` — 금액·통화·채권자·기간 정규 문자열)를 7번째 해시 입력으로 더한다. 같은 청크·같은 발췌문을 공유하는 서로 다른 병합 그룹의 ID 충돌(`RELATION_ID_CONFLICT`)을 구조적으로 없앤다(방어선은 유지, 기대 0). TTL: `owl:versionIRI`·`versionInfo` 0.2.1, `owl:priorVersion` 0.2.0, `kg:relationId` 정의 1줄. 매핑 2.4 1줄. **클래스·속성·SHACL·예시·CQ 질의 본문 불변, ID 형식 `^rel:[0-9a-f]{16}$` 불변, M1 DART_API·공정위 MEMBER_OF_GROUP·픽스처 relation_id 불변(7687 재적재 0)**. CR-20. validate.py 101/101 | **F-00**(T-83: `make_relation_id` 선택 인자 `merge_key`, `llm_merge_key` 새 함수 + 테스트), **F-16**(T-77 R7 개정 2: 그룹 키·ID에 같은 `llm_merge_key`, 충돌 테스트 기대값 변경), F-29(T-78 캔버스 개정 1: relation_id 값만 변동, 매칭 불변), T-79·T-80(반영 후 실행, `RELATION_ID_CONFLICT` 건수 기록). F-09·F-10·F-11·F-12 변경 없음 |
 | v0.2.0 | 2026-12-06 | **M2 스키마(16장, 확정 초안)**. TTL: LLM 출처(`ExtractionActivity`·`extractedBy`·모델/프롬프트/후처리 버전), 근거 `sectionId`·`sourceTextSha1`, 금액(`amountOriginal`·`currency`·`amountKrw`·`amountBasis`)·`creditorName`·`startDate`·`endDate`·`enhancementType`(영문 코드 4개)·`salesRatio`·`purchaseRatio`·`product`, 집단 `controllingPersonName`·`groupCategory`, 재무 `factId`·`fiscalYear`·`account`(`kg:AccountScheme` 6계정)·`valueKrw`·`fsDiv`, BusinessGroup 정의 확장, FIBO relatedMatch 3종. SHACL: LLM 출처 규칙, 금액·통화·기간·경계, 재무·추출 활동·소속 도형, FTC 근거 엔드포인트, 경고 전용 도형 4개(SPARQL 경고 심각도 결함 수정, M1 경고 1건 포함). 예시 `examples_m2.ttl`(새 파일). CQ-10~17 SPARQL·expected(25 케이스). validate.py 101/101, CQ 51/51·Cypher 초안(미실행). 매핑 v0.2.0: M2 속성 표, DDL 제약 9·인덱스 16, 재무 MERGE 키 `fact_id`, M2 보고서 단위 스냅샷(5.5), M2 valid_to(6.2), 매니페스트는 스키마 미포함(6.3). CR-12~CR-19. **M1 클래스·속성·ID 공식·CQ-01~09 불변** | **F-00**(CR-12~16 필드·ID 함수·픽스처 M2 행), **F-04**(fact_id·당기 값, CR-15), **F-05·F-14**(section_id·원문 해시), **F-07**(FTC 근거·지정년월 기준일·해소 가정, CR-16·18), **F-09**(DDL 2개·재무 MERGE 키·M2 적재·M2 valid_to — DDL 기대 개수 테스트 갱신), **F-10**(SHACL v0.2.0·새 IRI), **F-15·F-16**(extraction_id·유형 코드 매핑·비율 배치·중복 합치기·LLM HOLDS_SHARES 금지, CR-12~14·19), F-11·F-12(M2 스냅샷, `MEMBER_OF_GROUP` 경로 제외 권고, CR-17), F-22·F-24(M2 속성 표시), F-28·F-29(M2 골든·정답셋 필드), F-03(매니페스트 T-51과 충돌 없음, 변경 없음) |
 | v0.1.3 | 2026-12-03 | T-35(15장, D-109): **valid_to 규칙 변경** — 다음 보고서 = 범위 키 안 (basis_date, rcept_no) 순서의 바로 다음 보고서(같은 기준일 더 늦은 접수본 포함, U-04 확정), `valid_to = max(N.rcept_dt, disclosed_at)`. **SHACL** `disclosedAt sh:lessThan validTo` → `sh:lessThanOrEquals`(실데이터 FY2022 172관계가 validTo ≤ disclosedAt). TTL: 버전 IRI 0.1.3·priorVersion 0.1.2·`kg:validTo` 정의 문구. 매핑 6장·6.1 확정(T-16 전제 정정, 실측 수치), 2.3 범위 밖 지분율 → F-03이 None + 행 목록(R-1 (나)), 2.7-2 열 어긋남 복구 규칙 불필요(D-85 (a)), 원천 행 다이제스트 불필요(D-85 (b)), 4.4 실데이터 알림(R-5), 5.1·5.4 실데이터 PROFILE·허브 효과. CQ-09 `peer:Entity:Listed`(인덱스 사용, 결과 동일). validate.py 48/48, CQ 26/26. ID 공식·0.4 모델 변경 없음 | **F-09**(compute_valid_to 재작업 + 단위 테스트 → integrator 7687 재계산), **F-03**(R-1 범위 밖 지분율 None + 행 목록 → 재정규화·F-08 재실행·재적재, 관계 98,907 → 98,912), F-11(CQ-09 같은 수정 선택, 결과 동일), F-12·F-28/T-36(기본 as_of 결과 불변, 과거 as_of 3사 경로 중복 엣지 감소), F-10(M2, SHACL 완화 반영). F-08 코드 변경 없음 |
 | v0.1.2 보완 2 | 2026-12-02 | **TTL·SHACL·예시·CQ 질의 본문 변경 없음(스키마 버전 v0.1.2 유지)**. T-31a: (1) G1 — F-08 이름 해소에서 엄격 키 단일 후보가 상장사 변형 키에 밀리는 예외(`_listed_variant`) 폐지, 실데이터 5행은 제출회사 범위 보정 행으로 대체, `(주)아이에스씨` 1행은 규칙 기본값(매핑 2.6-6, D-95). (2) D-87 문구 정리 — 출생 표기가 없으면 구분자 `\|`도 붙이지 않음(매핑 2.6-3, 현 구현과 일치, D-96). T-23: Cypher CQ 26/26 실행 결과 기록(9장), 매핑 4.4·5.1·5.2·5.3 보완, 2.7-1·2.7-3 문구 정리(T-19 판정 1·2), `holder_role_map.yaml` fallback 주석 문구, 11장 정리(D-97). validate.py 47/47 | F-08(T-31b: 예외 제거·보정 행·테스트·T-30 재실행·해소기 버전), F-11·F-12(문서 확인만, 코드 변경 없음), F-03(주석만), F-28/T-36(대상 관계 1건 ID 변경 가능) |
@@ -696,6 +697,20 @@ M1 Evidence와의 호환: 새 속성 2개는 선택(정형 API 근거에는 없�
 - SHACL 음성 테스트: M1 14건 + M2 21건(LLM 출처 누락·오용, 근거 섹션·해시, 통화·금액 짝·KRW 일치, 기간 순서, 금액 기준 목록, 자기 보증, 신용보강 유형 누락·경계 위반, 비율 범위, 소속 method, FTC 엔드포인트, 추출 ID 형식·모델 누락, 재무 구분·basisDate·계정·ID 형식).
 - 회귀: CQ-01 출처 구분 키(M1), CQ-10 보고서 단위 스냅샷(열린 옛 보고서 행이 같은 출처 새 보고서에 가려짐, 과거 as_of에서는 옛 행이 최신).
 - Cypher CQ-10~17: **미실행**(Neo4j 사용 금지). M2 픽스처 확장 후 F-11/F-28 담당이 실행해 대조한다.
+
+### 16.15 LLM 관계 ID 판별자 (v0.2.1, 2026-12-09, D-254)
+
+근거: 제안서 `docs/reports/arch_relation_id_merge_key.md`(안 A 채택). CR-02 관계 ID와 CR-14 F-16 병합 키의 정합.
+
+- **문제**: CR-02 관계 ID는 (rel_type, src_id, dst_id, basis_date, share_class, primary_evidence_id) 6개 값이고, CR-14 병합 키에는 이에 더해 금액·통화·채권자·기간 5개 필드가 있다. LLM 관계는 `share_class`가 비어 있고 근거 ID의 `doc_locator`에 `chunk_id`가 들어가므로, 같은 청크·같은 발췌문을 근거로 한 서로 다른 병합 그룹(예: 한 문장에 채권자 두 곳의 채무보증)이 같은 주 근거를 가지면 ID가 같아진다.
+- **규칙**: `make_relation_id(..., merge_key=None)`. `merge_key`가 None 또는 ""이면 6개 값 공식 그대로, 값이 있으면 7번째 해시 입력. `merge_key`는 `llm_merge_key(amount_orig, currency, creditor_name, start_date, end_date)`로만 만든다 — `json.dumps([...], ensure_ascii=False, separators=(",", ":"))`, 금액은 `Decimal(repr(float(x))).normalize()`의 지수 없는 표기(0·−0 → "0", 100 = 100.0 → "100"), 통화·채권자는 저장값 그대로, 날짜는 ISO, None → "". 모든 필드가 비어도 `["","","","",""]`이므로 **F-16 LLM 관계는 예외 없이 7개 값 공식**이다.
+- **F-16**: 병합 그룹 키 = (rel_type, src_id, dst_id, basis_date, `llm_merge_key`(저장값)). 그룹핑과 ID에 같은 함수를 쓰므로 병합 키가 다르면 ID도 다르다(한 문서 안 구조적 충돌 0, 다른 문서와는 주 근거의 `rcept_no`가 달라 충돌 0). `RELATION_ID_CONFLICT` 검사는 방어선으로 남긴다(기대 0, 1건 이상이면 버그).
+- **불변**: ID 형식(`^rel:[0-9a-f]{16}$`, SHACL 패턴 그대로), M1 HOLDS_SHARES(DART_API)·공정위 MEMBER_OF_GROUP·픽스처 고정 ID·예시 TTL ID(인자 없이 부르면 해시 입력 문자열이 같음). 7687 재적재 없음. 클래스·속성·SHACL·예시·CQ 질의 본문 변경 없음.
+- **13.4(U-06) 안 B 기각과의 관계**: 그때 기각한 것은 원천 행 번호(공시 표시 순서, 정정본에서 바뀜)였다. 이번 판별자는 관계의 내용 필드이므로 내용 해시 원칙(0.3-5)과 맞는다.
+- **기각안**(제안서 4장): B 병합 키 축소(금액 정보 손실), C 충돌 폐기 영구화(CQ-10·17 관계 누락), D 충돌 시에만 판별자(형제 관계 유무로 ID 변동), E 근거 집합 해시(근거 1개 공유 시 여전히 충돌), F `share_class` 칸 재사용(칸 의미 변경).
+- **시한**: T-79 실측 전 필수, T-80 실행 전 절대선(T-81 이후 변경 = LLM 관계 전체 재적재).
+- **범위 밖**: SUPPLIES_TO 병합 키에 `product`·비율 없음(정밀도 문제, ID 충돌 아님) — T-79 오류 사례에서 다시 본다.
+- **검증(v0.2.1)**: `ontology/tools/validate.py` 101/101(TTL 변경은 헤더·정의 문구뿐). 코드 쪽 하위 호환은 T-83 테스트(기존 `test_ids*.py`·`test_fixtures.py` 무수정 통과)로 확인한다.
 
 ## 부록 A. stock_knd → share_class 확정 표 (D-66)
 

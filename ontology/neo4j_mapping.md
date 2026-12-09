@@ -114,6 +114,7 @@ RDF에서는 관계 1건이 노드(`kg:Relation` 하위 클래스 인스턴스)�
 - 공정위 관계의 `basis_date` = `disclosed_at` = 지정년월 1일(예: `presentnYear=202605` → 2026-05-01). 공정위 API는 공시일을 주지 않으므로 지정 기준일을 공시일로 본다(16.5).
 - SHACL은 0~100 비율, 통화·금액 짝, KRW 일치, 기간 순서, `enhancement_type` 목록, 보증인 ≠ 피보증인을 막는다. F-09는 적재 전 Python 검사에 `amount_krw`가 KRW 외에 있으면 거부, CREDIT_ENHANCEMENT에 `enhancement_type` 없으면 거부, LLM 관계에 `extraction_id` 없으면 거부를 더한다.
 - F-16 중복 합치기(CR-14): 한 문서 안에서 (rel_type, src, dst, basis_date, amount_orig, currency, creditor_name, start_date, end_date)가 같은 후보는 관계 1개 + 근거 여러 개. 주 근거(`evidence_ids[0]`) = evidence_id 사전순 첫 건.
+- [v0.2.1, CR-20, D-254] LLM 관계 ID: `relation_id = make_relation_id(rel_type, src, dst, basis_date, None, 주 근거, merge_key=llm_merge_key(amount_orig, currency, creditor_name, start_date, end_date))` — 병합 그룹 키와 ID에 같은 `llm_merge_key`를 쓰므로 병합 키가 다르면 ID도 다르다. F-16 LLM 관계는 예외 없이 7개 값, 그 밖(M1 DART_API·공정위·픽스처 고정 ID)은 6개 값 그대로(`docs/04_ontology_spec.md` 16.15).
 
 ## 3. 근거·이벤트·재무
 
