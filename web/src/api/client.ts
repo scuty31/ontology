@@ -1,8 +1,9 @@
-import type { components } from './schema';
+import type { components, operations } from './schema';
 
 export type Entity = components['schemas']['Entity'];
 export type Edge = components['schemas']['PathEdge'];
 export type Evidence = components['schemas']['Evidence'];
+type Coverage = operations['coverage_api_v1_meta_coverage_get']['responses'][200]['content']['application/json'];
 const base = (import.meta.env.VITE_API_BASE || 'http://127.0.0.1:8010/api/v1').replace(/\/$/, '');
 
 export class ApiError extends Error {
@@ -43,6 +44,7 @@ export function search(query: string, listed: boolean) {
 
 export function entity(id: string) { return get<Entity>('/entities/' + encodeURIComponent(id)); }
 export function evidence(id: string) { return get<Evidence>('/evidence/' + encodeURIComponent(id)); }
+export function coverage() { return get<Coverage>('/meta/coverage'); }
 export function relations(id: string, date: string) {
   const params = new URLSearchParams({ direction: 'BOTH' });
   if (date) params.set('as_of', date);

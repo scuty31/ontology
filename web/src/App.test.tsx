@@ -2,12 +2,25 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import App from './App';
 import { resultHeaders, search } from './api/client';
+import type { GraphViewProps } from './graph/GraphView';
+
+vi.mock('./graph/GraphView', () => ({
+  default: ({ nodes, edges, highlight, onSelectNode, onSelectEdge }: GraphViewProps) =>
+    <div aria-label="관계 그래프">
+      <p>그래프 노드 {nodes.length}개</p>
+      {nodes.map(node => <button key={node.entity_id} onDoubleClick={() => onSelectNode?.(node.entity_id)}>
+        노드 {node.entity_id}</button>)}
+      {edges.filter(edge => nodes.some(node => node.entity_id === edge.src_id)
+        && nodes.some(node => node.entity_id === edge.dst_id)).map(edge => <button key={edge.relation_id} aria-pressed={highlight?.edgeIds.includes(edge.relation_id)}
+        onClick={() => onSelectEdge?.(edge.relation_id)}>엣지 {edge.relation_id}</button>)}
+    </div>,
+}));
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const company = { entity_id:'A', name_ko:'태영건설', stock_code:'009410', name_en:'Taeyoung', market:'KOSPI', induty_code:'100', is_resolved:true };
 const edge = { relation_id:'r1', rel_type:'HOLDS_SHARES', src_id:'A', dst_id:'B', method:'STRUCTURED_API', confidence:1, evidence_ids:['e1','e2'], props:{share_ratio:20, shares:300, basis_date:'2022-01-01', disclosed_at:'2022-03-01'} };
 
-function setup() {
+function setup(overrides: Record<string, unknown> = {}) {
   const fetcher = vi.fn(async (address: string) => {
     const url = new URL(address);
     const key = url.pathname.replace('/api/v1','');
@@ -17,6 +30,8 @@ function setup() {
         {...edge, relation_id:'r4', rel_type:'GUARANTEES', props:{amount_orig:1200000,currency:'USD',amount_basis:'LIMIT'}}],
       '/evidence/e1':{url:'https://dart.fss.or.kr/report',rcept_no:'111',report_name:'원문'},
       '/evidence/e2':{rcept_no:'222',report_name:'공시'},
+      '/meta/coverage':{relations:{by_year:{2021:50,2024:70}}},
+      ...overrides,
     };
     return new Response(JSON.stringify(data[key]), { status: key in data ? 200 : 404 });
   });
@@ -59,5 +74,73 @@ describe('기업 관계 탐색', () => {
     vi.stubGlobal('fetch',vi.fn().mockRejectedValue(new TypeError('offline')));
     await expect(search('기업',false)).rejects.toThrow('서버에 연결할 수 없습니다');
     expect(resultHeaders(new Headers({'X-KGraph-Result-Total':'12','Content-Type':'application/json'}))).toEqual({'x-kgraph-result-total':'12'});
+  });
+  it('관계 쪽을 이동하고 숨김 포함 전환 시 첫 쪽과 재무 준비 상태를 표시한다', async () => {
+    const rows = Array.from({ length: 11 }, (_, i) => ({ ...edge, relation_id: 'row' + i, props: { share_ratio: i + 1 } }));
+    setup({ '/entities/A/relations': [...rows, { ...edge, props: { share_ratio: 0 } }] });
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '태영건설' } });
+    fireEvent.click(await screen.findByRole('button', { name: /태영건설/ }));
+    expect(await screen.findByRole('heading', { name: '재무 정보' })).toBeTruthy();
+    expect(screen.getByText('준비 중')).toBeTruthy();
+    const previous = await screen.findByRole<HTMLButtonElement>('button', { name: '이전' });
+    const next = screen.getByRole<HTMLButtonElement>('button', { name: '다음' });
+    expect(previous.disabled).toBe(true);
+    expect(next.disabled).toBe(false);
+    expect(screen.getByText('1 / 2')).toBeTruthy();
+    fireEvent.click(next);
+    expect(next.disabled).toBe(true);
+    expect(previous.disabled).toBe(false);
+    expect(screen.getByText('2 / 2')).toBeTruthy();
+    fireEvent.click(previous);
+    expect(screen.getByText('1 / 2')).toBeTruthy();
+    fireEvent.click(next);
+    fireEvent.click(screen.getByRole('checkbox', { name: /관계 보기\(1건\)/ }));
+    expect(screen.getByText('1 / 2')).toBeTruthy();
+    expect(previous.disabled).toBe(true);
+  });
+
+  it('같은 기준일로 그래프를 확장하고 이웃 30개까지만 조회하며 선택 엣지의 근거를 표시한다', async () => {
+    const neighbors = Array.from({ length: 32 }, (_, i) => 'N' + i);
+    const fetcher = setup({
+      '/entities/A/relations': [edge],
+      '/entities/B/relations': [edge, ...neighbors.map(id => ({ ...edge, relation_id: id, src_id: 'B', dst_id: id }))],
+      ...Object.fromEntries(neighbors.map(id => ['/entities/' + id, { ...company, entity_id: id }])),
+    });
+    expect(await screen.findByText(/FY2021·FY2024/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('기준 시점'), { target: { value: '2024-01-31' } });
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '태영건설' } });
+    fireEvent.click(await screen.findByRole('button', { name: /태영건설/ }));
+    expect(await screen.findByText('그래프 노드 2개')).toBeTruthy();
+    fireEvent.doubleClick(screen.getByRole('button', { name: '노드 B' }));
+    expect(await screen.findByText('그래프 노드 32개')).toBeTruthy();
+    expect(screen.getByText(/외 2개/)).toBeTruthy();
+    const requests = fetcher.mock.calls.map(([url]) => new URL(url));
+    expect(requests.find(url => url.pathname.endsWith('/B/relations'))?.searchParams.get('as_of')).toBe('2024-01-31');
+    expect(requests.filter(url => /\/entities\/N\d+$/.test(url.pathname))).toHaveLength(30);
+    expect(requests.filter(url => url.pathname.endsWith('/entities/B'))).toHaveLength(1);
+    fireEvent.click(screen.getByText('20% / 300주'));
+    expect(screen.getByRole('button', { name: '엣지 r1' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: '엣지 N0' }));
+    expect(await screen.findByRole('heading', { name: '관계 근거' })).toBeTruthy();
+    expect((await screen.findAllByRole('link', { name: '공시 원문 열기' }))[0].getAttribute('target')).toBe('_blank');
+  });
+
+  it('초기 50개 이웃 밖에 있는 관계도 표에서 고르면 그래프에 강조한다', async () => {
+    const neighbors = Array.from({ length: 51 }, (_, i) => 'N' + i);
+    setup({
+      '/entities/A/relations': neighbors.map((id, index) => ({
+        ...edge, relation_id: id, dst_id: id, props: { share_ratio: index + 1 },
+      })),
+      ...Object.fromEntries(neighbors.map(id => ['/entities/' + id, { ...company, entity_id: id }])),
+    });
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '태영건설' } });
+    fireEvent.click(await screen.findByRole('button', { name: /태영건설/ }));
+    expect(await screen.findByText('그래프 노드 51개')).toBeTruthy();
+    expect(screen.getByText('외 1개')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '엣지 N50' })).toBeNull();
+    const next = screen.getByRole('button', { name: '다음' });
+    for (let page = 1; page < 6; page++) fireEvent.click(next);
+    fireEvent.click(screen.getByText('51% / —'));
+    expect((await screen.findByRole('button', { name: '엣지 N50' })).getAttribute('aria-pressed')).toBe('true');
   });
 });
