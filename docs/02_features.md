@@ -1,6 +1,6 @@
 # 02. 기능 목록 (Features)
 
-- 문서 버전: **v0.2.12** (2026-12-09, planner — v0.2.12: CR-20(D-254) LLM 관계 ID 병합 키 판별자(0.4·F-00·F-16·F-29), F-05 `[첨부정정]` 제외(D-250), F-16 T-77 확정 사항(D-248·D-253·D-254), F-29 정답 범위·SC 판정 정의(D-252), F-09 추출 활동 입력 kind(D-248) — 새 결정 없음, 결정 문구 반영만 / v0.2.11: D-237 반영 F-00·F-15 추출 기본 모델 Haiku 5.5·품질 게이트·예산 배정 / v0.2.10 (2026-12-07): M2 착수 뒤 동기화(정의·명칭, 범위 변경 없음) — F-00 공정위 키 `DATA_API_KEY`·0.3 비밀값 목록, F-07 T-62 실측·T-63 시그니처, F-05 원문 저장·T-70 파싱 규칙, F-14 20% 분모·제목 기준 선택, F-15 비용 통제 문구(D-189~D-203) / v0.2.9: 스키마 v0.2.0 변경 요청 CR-12~CR-19 반영(0.4·0.5·F-00·F-04·F-07·F-09·F-10·F-11·F-12·F-14·F-15·F-16·F-24·F-28·F-29), D-173 금액 기준·외화 표시(F-24) / v0.2.8: F-03 M2 확장(C-6 수집 매니페스트·FY2021/2023/2024, T-51) / v0.2.7: D-161 반영 — F-12·F-22 M2(P-1) 확장 소절, F-00 M2 환경 설정(공정위·Anthropic 키, 예산 $300), F-07 출처, F-15 모델·상한 / v0.2.6: M1 조건 C-1 결과 상한 구별(F-12 내부 키·F-22 헤더, D-157) / v0.2: 온톨로지 v0.1.0 변경 요청 CR-01~CR-09 반영 / v0.2.1: F-00 구현(T-03) 중 인터페이스 확인 요청 반영 / v0.2.2: 온톨로지 v0.1.1(T-17, D-66~D-71, CR-10) 반영 / v0.2.3: 온톨로지 v0.1.2(T-17 추가, D-75~D-80, CR-11) 반영(T-17b) / v0.2.4: F-12·F-22 명세 보완(T-21a, D-92~D-94) / v0.2.5: 스키마 v0.1.3(D-109)·F-03 지표(D-108) 반영(T-17d). 변경 내역은 아래 "변경 이력")
+- 문서 버전: **v0.2.13** (2026-12-09, planner — v0.2.13: D-256 판정 4건 반영 — F-09 `compute_valid_to(*, ftc_completeness)`·`load_ftc_completeness`·`--ftc-manifest`·적재 전 검사 4개(+`extraction_not_found`), F-05 `[첨부정정]` 제외 적용 범위, F-29 매칭 규칙(D-252 (8)), F-15 Q7 (b) AC 보류 표시 — 새 결정 없음 / v0.2.12: CR-20(D-254) LLM 관계 ID 병합 키 판별자(0.4·F-00·F-16·F-29), F-05 `[첨부정정]` 제외(D-250), F-16 T-77 확정 사항(D-248·D-253·D-254), F-29 정답 범위·SC 판정 정의(D-252), F-09 추출 활동 입력 kind(D-248) — 새 결정 없음, 결정 문구 반영만 / v0.2.11: D-237 반영 F-00·F-15 추출 기본 모델 Haiku 5.5·품질 게이트·예산 배정 / v0.2.10 (2026-12-07): M2 착수 뒤 동기화(정의·명칭, 범위 변경 없음) — F-00 공정위 키 `DATA_API_KEY`·0.3 비밀값 목록, F-07 T-62 실측·T-63 시그니처, F-05 원문 저장·T-70 파싱 규칙, F-14 20% 분모·제목 기준 선택, F-15 비용 통제 문구(D-189~D-203) / v0.2.9: 스키마 v0.2.0 변경 요청 CR-12~CR-19 반영(0.4·0.5·F-00·F-04·F-07·F-09·F-10·F-11·F-12·F-14·F-15·F-16·F-24·F-28·F-29), D-173 금액 기준·외화 표시(F-24) / v0.2.8: F-03 M2 확장(C-6 수집 매니페스트·FY2021/2023/2024, T-51) / v0.2.7: D-161 반영 — F-12·F-22 M2(P-1) 확장 소절, F-00 M2 환경 설정(공정위·Anthropic 키, 예산 $300), F-07 출처, F-15 모델·상한 / v0.2.6: M1 조건 C-1 결과 상한 구별(F-12 내부 키·F-22 헤더, D-157) / v0.2: 온톨로지 v0.1.0 변경 요청 CR-01~CR-09 반영 / v0.2.1: F-00 구현(T-03) 중 인터페이스 확인 요청 반영 / v0.2.2: 온톨로지 v0.1.1(T-17, D-66~D-71, CR-10) 반영 / v0.2.3: 온톨로지 v0.1.2(T-17 추가, D-75~D-80, CR-11) 반영(T-17b) / v0.2.4: F-12·F-22 명세 보완(T-21a, D-92~D-94) / v0.2.5: 스키마 v0.1.3(D-109)·F-03 지표(D-108) 반영(T-17d). 변경 내역은 아래 "변경 이력")
 - 참조: `docs/01_prd.md` (시나리오, 성공 기준 SC-xx, Competency Questions CQ-xx), `docs/04_ontology_spec.md`(온톨로지 명세), `ontology/neo4j_mapping.md`(저장 매핑 — F-09/F-10/F-11/F-12 구현 기준)
 - 기술 스택은 **[제안]** 상태다(PRD Q1~Q3). 아래 시그니처는 제안 스택(Python 3.11 + FastAPI + Neo4j + React/TS)을 전제로 작성했으며, 스택이 바뀌면 planner가 이 문서를 개정한다.
 - 관계 유형 코드(`HOLDS_SHARES` 등)는 **기능 간 교환용 논리 코드**다. 온톨로지 클래스/프로퍼티 IRI와의 매핑은 ontology-architect가 `docs/04_ontology_spec.md`에서 정의하며, 프로그래머는 그 매핑을 따른다.
@@ -53,6 +53,10 @@
 | | | (3) **F-16(D-248·D-253·D-254)**: `postprocess(..., *, filings)` 키워드 인자·기준일 출처, `PIPELINE_VERSION` 위치, 비율 범위 밖 처리 순서·`ratio_ignored`, `RELATION_ID_CONFLICT`(D-254 뒤 방어선, 기대 0), [제안] 3건 확정(신용보강 유형 없음 폐기·U-08·U-09), Q7 (b) 경로 미구현. 3장 U-08·U-09 해소 표시 | F-16, 3장 |
 | | | (4) **F-29(D-252·D-254)**: 청크 밖 정답(`chunk_id = null`), 정답도 `postprocess`로 정규화(`GOLD_DROPPED` → 보류), SC-07 = GUARANTEES·SC-08 = SUPPLIES_TO, 재현율 분모(공식 = 청크 밖 포함, 청크 안만 = 진단), 판정 불가 조건, SC-09 `UNVERIFIABLE` = 실패, 매칭은 relation_id를 쓰지 않음(CR-20 영향 없음) | F-29 |
 | | | (5) **F-09 추출 활동 입력(D-248 (2))**: kind = `extraction_activities`, [제안] 경로 `extraction/activities.jsonl` 취소 | F-09 |
+| v0.2.13 | 2026-12-09 | D-256 판정 4건 반영(새 결정 없음, 범위·사용자 작업량 불변). (1) **F-09(D-248 (1)(2)(3))**: 인터페이스 `compute_valid_to(*, ftc_completeness=None)`(옛 시그니처 취소선)·모듈 함수 `load_ftc_completeness(path)`·CLI `--ftc-manifest`, M2 적재 전 검사 3개 → 4개(+`extraction_not_found`, 검사 순서 T-66 R5), AC "검사 3개 각각 거부 테스트" 취소선 → 4개 | F-09 |
+| | | (2) **F-05(D-251 ①)**: `[첨부정정]` 제외의 적용 범위 1줄 — T-71 `universe_docs.py`에서 적용, `pick_annual_report`·T-70 표본 CLI는 거르지 않음, 소비자는 매니페스트·rcept_list만, 새 직접 호출 작업은 캔버스에 제외 명시 | F-05 |
+| | | (3) **F-29(D-252 (8))**: 매칭 규칙 줄 취소선 → 같은 문서·rel_type·방향·끝점 키·(정답 금액 있으면 같은 통화 ±1%), 결정론 탐욕 1:1. SC 임계값·분모 불변 | F-29 |
+| | | (4) **F-15(D-248 (8))**: AC "Q7 (b) 켜면 MEMBER_OF_GROUP 포함"에 보류 표시만(AC 유지) | F-15 |
 
 ---
 
@@ -784,6 +788,7 @@ class ImpactResult(BaseModel):
     - **표**: 본문 자리표시 `[TABLE:k]`의 k는 **섹션 안** 0부터. 병합 셀은 값 반복으로 펼침. 중첩 표는 바깥 셀 텍스트로 평탄화(구조 소실 — 알려진 한계). 표 제목은 `[TABLE:k]` 앞 줄.
     - **보고서 이름**: `ParsedDoc.report_nm` = 본문 `DOCUMENT-NAME`(사실상 `사업보고서` 고정). 정정 여부(`[기재정정]` 등)는 `FilingMeta.report_nm`으로 본다.
     - **정정본 선택**: `[꼬리표]*사업보고서 (YYYY.MM)` 목록 항목 중 사업연도(괄호 안 연도)별 `(rcept_dt, rcept_no)` 최대 = 최신 정정본. [v0.2.12] **(D-250 반영, 2026-12-09)** 단 **`[첨부정정]` 접수는 후보에서 제외**한다(꼬리표 조합 `[기재정정][첨부정정]` 등 포함). `[첨부정정]`은 감사보고서 등 첨부만 바꾼 접수라 `document.xml`이 `014`이거나 본문이 감사보고서뿐이다(T-71 실행 1: FAILED 20·MISMATCH 3). `[기재정정]`·`[첨부추가]`·원본은 그대로 후보. 제외 뒤 그 연도 후보가 없으면 수집 결과 `NOT_FOUND`(T-71 `error_kind = ATTACH_CORRECTION_ONLY`). 구현 위치: T-71은 `universe_docs.py`에서 후보를 걸러 `pick_annual_report`에 넘긴다 — `filings.py`·`pick_annual_report`는 바꾸지 않는다(D-250 (1), `docs/specs/T-71.md` 개정 1 R4-b). T-71 결과: 제외 33건, `[첨부정정]` 선택 0(D-251).
+      - [v0.2.13] **적용 범위 (D-256 반영, 2026-12-09)**: 이 규칙은 M2 문서 수집(T-71 `universe_docs.py`)에서 적용한다. `pick_annual_report` 자체와 T-70 표본 CLI(`document.py`)는 거르지 않는다 — 문서 소비자는 매니페스트(OK 행)·`documents_m2.rcept_list.txt`만 쓴다(D-251 ①). 새로 `pick_annual_report`를 직접 부르는 작업은 캔버스에서 `[첨부정정]` 제외를 명시한다(D-256 (2)).
     - **본문 파일**: ZIP 안 `{rcept_no}.xml` 우선, 첨부(`{rcept_no}_xxxxx.xml` 감사보고서 등)는 파싱하지 않음.
     - **폴백**: 손상 ZIP·본문 없음 → 빈 1섹션, 해석 실패 → 태그 제거 텍스트 1섹션, 섹션 태그 없음 → 본문·표 1섹션(`ALL`, level 0) + 경고 로그(rcept_no·원인만). 아래 AC 3의 "전체 텍스트 1개"는 이 세 경우를 말한다.
 - **완료 조건**:
@@ -904,13 +909,22 @@ class ImpactResult(BaseModel):
       def load_entities(self, items: Iterable[Entity]) -> LoadStats
       def load_evidence(self, items: Iterable[Evidence]) -> LoadStats
       def load_relations(self, items: Iterable[Relation]) -> LoadStats   # evidence 미존재 시 거부
-      def compute_valid_to(self) -> ValidToStats  # [v0.2, CR-03 / v0.2.5, D-109] 0.5절·매핑 6장(v0.1.3) 규칙으로 전체 관계의 valid_to 재계산
+      # ~~def compute_valid_to(self) -> ValidToStats~~  (v0.2.12까지 — 코드 블록 안이라 취소선 기호로 표시)
+      def compute_valid_to(self, *, ftc_completeness: Mapping[str, Mapping[str, bool]] | None = None) -> ValidToStats
+          # [v0.2, CR-03 / v0.2.5, D-109] 0.5절·매핑 6장(v0.1.3) 규칙으로 전체 관계의 valid_to 재계산
+          # [v0.2.13] (D-256 반영, 2026-12-09 — D-248 (1)) 키워드 인자 ftc_completeness 추가: {api_endpoint: {presentn_ym(YYYYMM): 완전 수집 여부}}.
+          #   None이면 FTC 관계는 건드리지 않음(기존 값 유지). 값은 load_ftc_completeness로 만든다. ValidToStats 필드 불변
+      # [v0.2.13] (D-256 반영, 2026-12-09 — D-248 (1)) loader.py 모듈 함수. ingest/ftc/*를 import하지 않고 dict로 읽음
+      def load_ftc_completeness(path: Path) -> dict[str, dict[str, bool]]
+          # F-07 매니페스트 JSONL(endpoint·presentn_ym·status) → (endpoint, presentn_ym)마다 행 1개 이상이고 전부 status ∈ {OK, EMPTY}면 True, 그 밖 False
       def load_events(self, items: Iterable[Event]) -> LoadStats
       def load_financials(self, items: Iterable[FinancialFact]) -> LoadStats
       def coverage(self) -> dict                 # 엔터티 수(시장별), 관계 수(유형·method별), 연도별 관계 수
   class LoadStats(BaseModel): inserted: int; updated: int; rejected: int; reject_reasons: dict[str, int]
   class ValidToStats(BaseModel): closed: int; opened: int; unchanged: int   # opened = 이전 값이 지워진 수
   # CLI: python -m kgraph.store.load --all   (순서: ensure_schema → entities → evidence → relations → compute_valid_to)
+  # [v0.2.13] (D-256 반영, 2026-12-09 — D-248 (2)) 선택 인자 --ftc-manifest PATH: 주면 load_ftc_completeness(PATH)를 compute_valid_to에 넘김,
+  #   없으면 None(FTC valid_to 미적용). 인자 없이 호출하는 기존 동작 유지. M2 순서는 아래 [v0.2.9] ExtractionActivity 항목
   ```
   - [v0.2.3, D-76] **입력 파일**(`data/normalized/` 아래, M1): 엔터티 `entities/dart_master.jsonl`(F-02) + `entities/dart_directory.jsonl`(F-08, corpCode 이름표로 해소된 master 밖 법인, UNLISTED) + `entities/unresolved.jsonl`(F-08, UNR:·PER:), 근거 `evidence/*.jsonl`, 관계 `relations/*.jsonl`. 엔터티 파일은 관계보다 먼저 전부 적재한다 — `dart_directory.jsonl`이 빠지면 이름표로 해소된 끝점의 관계가 "존재하지 않는 엔터티"로 거부된다. 이름표 엔터티에 master에 없는 종목코드가 있으면(이론상 없음) UNLISTED로 두고 리포트
   - 관계는 relation_id 기준 MERGE (재적재 시 중복 없음). 패턴은 `neo4j_mapping.md` 4장 "적재 패턴"
@@ -929,8 +943,8 @@ class ImpactResult(BaseModel):
     - **FinancialFact**: MERGE 키 = `fact_id` 하나(기존 4속성 MERGE 대체). 기존 `:FinancialFact` 노드가 있으면 fact_id를 채운 뒤 제약 생성. `(:FinancialFact)-[:FACT_OF]->(:Entity)`, `value_krw`는 FLOAT 그대로.
     - **ExtractionActivity**: 새 메서드 `load_extraction_activities(items: Iterable[ExtractionActivity]) -> LoadStats` — `:ExtractionActivity` 노드, `extraction_id` MERGE. CLI `--all` 순서: ensure_schema → entities → evidence → extraction_activities → relations → financials → compute_valid_to. ~~입력 파일 경로는 M2 적재 캔버스에서 확정(제안 `data/normalized/extraction/activities.jsonl`).~~ [v0.2.12] **(D-248 반영, 2026-12-09)** 추출 활동 입력 kind = **`extraction_activities`**(픽스처 파일 이름과 같음 — `{input_dir}/extraction_activities/*.jsonl` 또는 `{input_dir}/extraction_activities.jsonl`, 기존 입력 파일 찾기 규칙, 상세 `docs/specs/T-66.md` R8). [제안] 경로 `extraction/activities.jsonl`은 쓰지 않는다(pm 확정, D-248 (2)). F-16 출력도 같은 kind 폴더: `data/normalized/{relations,evidence,entities,extraction_activities}/llm_{tag}.jsonl`(D-248 (9)).
     - **M2 관계 속성 변환**: `start_date`·`end_date` → DATE, `amount_krw` → INTEGER, `amount_orig`·`sales_ratio`·`purchase_ratio` → FLOAT, 나머지 STRING. Evidence `section_id`·`source_text_sha1` 저장(없으면 속성 없음). 집단 엔터티 `controlling_person_name`·`group_category`, 레이블 `:BusinessGroup`·`:AnonymousCounterparty`.
-    - **적재 전 검사 추가 3개(거부 + 사유 집계)**: `amount_krw`가 있는데 `currency != "KRW"` → `amount_krw_non_krw`, CREDIT_ENHANCEMENT에 `enhancement_type` 없음 또는 코드 목록 밖 → `missing_enhancement_type`, method=LLM 관계에 `extraction_id` 없음(또는 다른 method에 있음) → `extraction_id_rule`. 가리키는 ExtractionActivity 노드가 없으면 evidence 미존재와 같이 거부.
-    - **`compute_valid_to()` M2 규칙**: 0.5 [v0.2.9, CR-17] — DART_DOC 범위 키 `(filer_id, "DART_DOC", rel_type)`·추출 1건 이상 보고서만 N, FTC 범위 키 `("FTC_API", api_endpoint, rel_type)`·다음 지정년월 완전 수집(F-07 매니페스트 요약)일 때만 N의 1일. M1 STRUCTURED_API(DART_API) 규칙·결과는 그대로.
+    - **적재 전 검사 추가 ~~3개~~ 4개(거부 + 사유 집계)** [v0.2.13] **(D-256 반영, 2026-12-09)**: `amount_krw`가 있는데 `currency != "KRW"` → `amount_krw_non_krw`, CREDIT_ENHANCEMENT에 `enhancement_type` 없음 또는 코드 목록 밖 → `missing_enhancement_type`, method=LLM 관계에 `extraction_id` 없음(또는 다른 method에 있음) → `extraction_id_rule`. ~~가리키는 ExtractionActivity 노드가 없으면 evidence 미존재와 같이 거부.~~ 가리키는 ExtractionActivity 노드가 없으면 → `extraction_not_found`(4번째 검사, D-248 (3)). 4개 검사는 기존 검사(빈 ID·중복 ID·유형·근거·끝점) 다음에 `extraction_id_rule` → `extraction_not_found` → `amount_krw_non_krw` → `missing_enhancement_type` 순서(상세 `docs/specs/T-66.md` R5). 기존 3개 검사의 의미는 그대로.
+    - **`compute_valid_to()` M2 규칙**: 0.5 [v0.2.9, CR-17] — DART_DOC 범위 키 `(filer_id, "DART_DOC", rel_type)`·추출 1건 이상 보고서만 N, FTC 범위 키 `("FTC_API", api_endpoint, rel_type)`·다음 지정년월 완전 수집(F-07 매니페스트 요약)일 때만 N의 1일 — [v0.2.13] **(D-256 반영, 2026-12-09)** 완전 수집 판정은 `compute_valid_to(ftc_completeness=load_ftc_completeness(매니페스트))`로 넘기며(CLI `--ftc-manifest`), 범위 키 선택은 주 근거 `source_type`(DART_API·DART_DOC·FTC_API)으로 한다(D-248 (1), T-66 R6). M1 STRUCTURED_API(DART_API) 규칙·결과는 그대로.
 - **완료 조건**:
   - [ ] 픽스처 적재 2회 후 노드·관계 수 동일(멱등)
   - [ ] evidence 없는 관계, 존재하지 않는 엔터티를 가리키는 관계는 rejected로 집계
@@ -951,7 +965,7 @@ class ImpactResult(BaseModel):
   - [ ] [v0.2.3, D-76] `--all` 적재가 `dart_directory.jsonl`을 포함하고, 이 파일을 뺀 적재에서는 이름표 끝점 관계가 rejected(존재하지 않는 엔터티)로 집계되는 테스트(픽스처 규모)
   - [ ] [v0.2.9, M2] `ensure_schema()` 2회 실행 안전, 제약 9·인덱스 16이 매핑 4장 v0.2.0과 일치(기대 개수 테스트 3곳 갱신), M1 DB(제약 7)에서 실행해도 성공
   - [ ] [v0.2.9, CR-15] FinancialFact 2회 적재 후 노드 수 동일(fact_id MERGE), 같은 fact_id 값 변경 시 덮어씀
-  - [ ] [v0.2.9, CR-12·CR-14] 적재 전 검사 3개 각각 거부 테스트(`amount_krw_non_krw`·`missing_enhancement_type`·`extraction_id_rule`), M2 날짜 props가 DATE·`amount_krw`가 INTEGER(타입 검사 질의)
+  - [ ] [v0.2.9, CR-12·CR-14] ~~적재 전 검사 3개 각각 거부 테스트(`amount_krw_non_krw`·`missing_enhancement_type`·`extraction_id_rule`)~~ [v0.2.13] 적재 전 검사 4개 각각 거부 테스트(`amount_krw_non_krw`·`missing_enhancement_type`·`extraction_id_rule`·`extraction_not_found`, D-248 (3)) **(D-256 반영, 2026-12-09)**, M2 날짜 props가 DATE·`amount_krw`가 INTEGER(타입 검사 질의)
   - [ ] [v0.2.9, CR-17] M2 픽스처 적재 후 `compute_valid_to()` 결과가 `ontology/examples_m2.ttl`의 `kg:validTo`와 일치(예: FY2022 보증 → FY2025 보고서 접수일, 2025-05 지정 소속 → 2026-05-01), 추출 0건 보고서는 닫지 않음, 다음 지정년월이 불완전 수집이면 닫지 않음, M1 관계 valid_to 불변
 
 ### F-10 RDF 내보내기(FIBO 정렬) + SHACL 검증 (M2, Should)
@@ -1232,7 +1246,7 @@ class ImpactResult(BaseModel):
   - [ ] F-29 평가로 SC-07, SC-08 측정 가능
   - [ ] 프롬프트에 "원문에 없는 관계 금지, 익명 거래처 실명 추정 금지" 규칙 포함
   - [ ] [v0.2.10, D-192·D-200] 예산 초과 예상 시 호출 전 중단 테스트, 크레딧 소진 오류 → 즉시 중단·부분 결과·원장 기록·재시도 0 테스트(모의 응답, 실호출 0)
-  - [ ] [v0.2.9, CR-19·CR-12] 도구 스키마 `rel_type` enum에 HOLDS_SHARES 없음, MEMBER_OF_GROUP은 Q7 (b) 설정이 켜졌을 때만 포함(설정별 스키마 테스트). 출력 스키마에 `amount_basis` 필드(enum 3값)
+  - [ ] [v0.2.9, CR-19·CR-12] 도구 스키마 `rel_type` enum에 HOLDS_SHARES 없음, MEMBER_OF_GROUP은 Q7 (b) 설정이 켜졌을 때만 포함(설정별 스키마 테스트) [v0.2.13] **(D-256 반영, 2026-12-09)** (D-248 (8): Q7 (b) 경로는 F-16에서 보류 — M2 실행은 기본값 꺼짐만 쓰고, 켜면 F-16이 오류. 이 AC는 F-15 도구 스키마 시험으로 유지). 출력 스키마에 `amount_basis` 필드(enum 3값)
 
 ### F-16 추출 후처리·적재 정책 (M2, Must)
 
@@ -1548,7 +1562,7 @@ class ImpactResult(BaseModel):
 
 - **설명**: 추출 정답셋 구축 도구와 평가 스크립트. 정답셋은 사람이 확정(PRD Q9).
 - **정답셋**: 문서 50건 이상(층화: 건설 20, 2차전지·소재 10, 대규모기업집단 소속 20), 형식은 F-15 출력 스키마와 동일한 JSONL(`eval/extraction_gold/{rcept_no}.jsonl`). LLM 초안 → 사람 검수 워크플로 지원(검수용 CSV 내보내기/가져오기).
-- **매칭 규칙**: rel_type 일치 AND subject·object 해소 ID 일치(미해소면 정규화명 일치) AND (금액이 있으면 ±1% 이내) → TP.
+- **매칭 규칙**: ~~rel_type 일치 AND subject·object 해소 ID 일치(미해소면 정규화명 일치) AND (금액이 있으면 ±1% 이내) → TP.~~ [v0.2.13] **(D-256 반영, 2026-12-09)** 같은 문서 AND rel_type AND 방향 AND 끝점 키(해소 ID, 익명·미해소는 정규화 이름) AND (정답 금액이 있으면 같은 통화 ±1%) → TP, 결정론 탐욕 1:1(D-252 (8), 상세 `docs/specs/T-78.md`). SC-07·08 임계값·재현율 분모 정의(D-252 (9))는 그대로.
 - [v0.2.9, CR-12~CR-14·CR-19] **정답셋 필드 = 스키마 v0.2.0 기준**: 정답 행은 F-15 출력 스키마 v0.2.9(`amount_basis` 포함, `rel_type`에 HOLDS_SHARES 없음, MEMBER_OF_GROUP은 Q7 (b)일 때만)를 따른다. 금액 비교는 F-16 정규화 뒤 `amount_orig`·`currency` 기준(통화가 다르면 불일치, 환산 안 함). `enhancement_type`은 F-16 매핑 뒤 rel_type(채무보증 → GUARANTEES)·영문 코드로 비교한다. `amount_basis`·`creditor_name`·기간은 TP 판정에는 쓰지 않고 필드별 일치율을 따로 보고(SC-07 정의 불변). SC-09는 근거의 `section_id`·`source_text_sha1`로 청크를 재생성해(F-14 `rebuild_section_chunks`) 판정한다.
 - [v0.2.12] **(D-252 반영, 2026-12-09) 정답 범위·SC 판정 정의**(F-29 범위 안의 형식·판정식 확정, 범위 변경 아님. 상세 `docs/specs/T-74.md`·`T-78.md`):
   - **청크 밖 정답**: 정답 초안은 F-14가 선택하지 않은 섹션의 키워드 줄도 대상으로 한다. 그런 정답 행은 `chunk_id = null` + `section_id`. 이유: 청크 안 정답만 쓰면 F-14 AC 2(섹션 재현율)가 항상 100%가 되어 측정할 수 없다.

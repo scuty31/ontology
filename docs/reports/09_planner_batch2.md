@@ -38,3 +38,21 @@
 ## 추가로 반영한 것 (지시 목록 밖이지만 같은 결정 문구)
 
 - 3-c `PIPELINE_VERSION` 위치(D-248 (7)), 3-d 신용보강 유형 없음 확정(D-248 (6) "[제안] 3건 확정"의 세 번째), F-09 쪽 F-16 출력 경로(D-248 (9)) — 모두 기존 문서가 "캔버스에서 정함"·"[제안]"으로 남겨 둔 자리를 결정 문구로 채운 것이라 함께 반영했다. 되돌려야 하면 알려 달라.
+
+## v0.2.13 — D-256 판정 4건 반영 (2026-12-09)
+
+- 근거: `docs/decisions.md` D-256 (1)~(4), D-248 (1)(2)(3)(8), D-251 ①, D-252 (8)(9), `docs/specs/T-66.md` R5·R6·R7·R8(읽기만)
+- 수정 파일: `docs/02_features.md`만(v0.2.12 → **v0.2.13**, 머리말 버전 줄 + 변경 이력 v0.2.13 행 4줄). 새 결정 없음, 커밋 안 함.
+
+| # | 위치 (`docs/02_features.md`) | 변경 |
+|---|---|---|
+| 1-a | F-09 인터페이스 코드 블록 | 옛 `compute_valid_to(self) -> ValidToStats` 줄을 주석 + `~~ ~~`로 표시(코드 블록 안이라 렌더링 취소선 아님), 새 시그니처 `compute_valid_to(self, *, ftc_completeness: Mapping[str, Mapping[str, bool]] \| None = None)`, None이면 FTC 관계 불변. 모듈 함수 `load_ftc_completeness(path: Path) -> dict[str, dict[str, bool]]`(전부 OK·EMPTY면 True). CLI `--ftc-manifest PATH` 주석(없으면 None, 기존 동작 유지) |
+| 1-b | F-09 [v0.2.9] 적재 전 검사 항목 | "3개" 취소선 → 4개, "노드 없으면 evidence 미존재와 같이 거부" 취소선 → `extraction_not_found`, 순서 = 기존 검사 다음 `extraction_id_rule` → `extraction_not_found` → `amount_krw_non_krw` → `missing_enhancement_type`(T-66 R5). 기존 3개 의미 불변 |
+| 1-c | F-09 [v0.2.9] `compute_valid_to()` M2 규칙 | 완전 수집 판정 전달 경로(`ftc_completeness`·`--ftc-manifest`)와 주 근거 `source_type`별 범위 키 1구절 추가 |
+| 1-d | F-09 AC(옛 954행) | "적재 전 검사 3개 각각 거부 테스트(…)" 취소선 → "4개(… · `extraction_not_found`, D-248 (3))" |
+| 2 | F-05 T-70 규칙 "정정본 선택" 아래 | 하위 1줄: 적용 범위 = T-71 `universe_docs.py`, `pick_annual_report`·T-70 표본 CLI(`document.py`)는 거르지 않음, 소비자는 매니페스트 OK 행·rcept_list만(D-251 ①), 새 직접 호출 작업은 캔버스에 제외 명시 |
+| 3 | F-29 "매칭 규칙" 줄 | 옛 문구 취소선 → 같은 문서 AND rel_type AND 방향 AND 끝점 키(해소 ID, 익명·미해소는 정규화 이름) AND (정답 금액 있으면 같은 통화 ±1%) → TP, 결정론 탐욕 1:1. SC-07·08 임계값·분모 불변 명시 |
+| 4 | F-15 AC(도구 스키마 `rel_type` enum) | "Q7 (b) 설정이 켜졌을 때만 포함(설정별 스키마 테스트)" 뒤에 보류 표시(D-248 (8)) — AC 유지 |
+
+- 기존 대기(D-252 (4)(9) F-29 문구) 확인: (4) 청크 밖 정답·(9) SC-07/08 유형·재현율 분모·판정 불가 조건은 v0.2.12 F-29 [D-252 반영] 항목에 이미 들어가 있어 이번에 추가할 것 없음.
+- 반영하지 않은 것: F-09 AC에 `--ftc-manifest` 유무·`load_ftc_completeness` 단위 시험 줄은 지시 범위 밖이라 추가하지 않음(T-66 캔버스 U5·U6·N6가 이미 시험 기준).
