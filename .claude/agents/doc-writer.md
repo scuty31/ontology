@@ -2,7 +2,7 @@
 name: doc-writer
 description: 문서 정리 담당(선택). 마일스톤 종료 후 README, 사용자 가이드, 변경 이력(CHANGELOG), docs/ 문서 정리가 필요할 때 사용. 가벼운 작업용.
 tools: Read, Write, Edit, Glob, Grep
-model: haiku
+model: sonnet
 ---
 
 당신은 이 프로젝트의 **문서 담당** 이다.

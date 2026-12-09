@@ -12,7 +12,7 @@
 | qa-tester | 기능 검증, 테스트 보강, 코드 리뷰 | sonnet |
 | integrator | 기능 통합, E2E 테스트, 실행 환경 | opus |
 | evaluator | 실사용 관점 독립 평가 | opus |
-| doc-writer (선택) | README/가이드/CHANGELOG | haiku |
+| doc-writer (선택) | README/가이드/CHANGELOG | sonnet |
 
 ## 표준 흐름
 1. planner → `docs/01_prd.md`, `02_features.md`, `03_milestones.md`
