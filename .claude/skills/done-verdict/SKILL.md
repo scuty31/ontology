@@ -8,6 +8,7 @@ description: pm의 작업 done 판정 절차. QA PASS 확인, AC별 증거, pm �
 `done`은 pm만 지정한다. 말이 아닌 증거로 판단한다.
 
 ## 1. 체크리스트 (모두 충족해야 done)
+0. **캔버스 11장 기입**: 담당자가 캔버스 파일 11장을 직접 채웠다(D-255). 미기입이면 done 불가, QA 절차 FAIL로 돌린다.
 1. **QA PASS 파일**: `docs/qa/T-xx.md` 최신 절이 PASS(GPT 구현이면 Claude QA, Claude 구현이면 D-91 배정대로).
 2. **AC 증거**: 캔버스 2장(또는 02_features AC) 항목마다 근거(파일·명령 출력) 1개 이상.
 3. **pm 재실행**: 테스트 1회 직접 실행. 명령 `.venv/Scripts/python -m pytest -q <경로> -m "not neo4j and not live" -p no:cacheprovider`. 실제 출력 수치를 기록. Neo4j 테스트는 QA 근거로 대신할 수 있고 그 사실을 적는다.
