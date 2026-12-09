@@ -1,6 +1,8 @@
 # 상태 보고 (status)
 
-**마지막 점검: 2026-12-09 9일차 pm 관계 ID 판정(D-254)** — architect 제안서 `docs/reports/arch_relation_id_merge_key.md` **안 A 채택**: `make_relation_id`에 선택 인자 `merge_key`(없으면 6개 값 공식 그대로 — M1·FTC·픽스처 ID 불변, 7687 재적재 0) + `llm_merge_key`(금액·통화·채권자·기간). pm 대조: `ids.py` 19~23행 6개 값, 호출처 3곳 모두 6개 인자, `postprocess.py` 미생성·LLM 관계 실데이터 0. 사용자 확인 불요(범위·비용·사용자 작업량 변화 없음). **새 작업 T-83**(Claude programmer sonnet → qa-tester, [캔버스](specs/T-83.md)), T-77 R7 개정 2(회신 `claude_gpt/2026-12-09_T-77_claude_r3.md`, review 제출 = T-83 커밋 뒤, `PIPELINE_VERSION` 유지), T-78 캔버스 개정 1(⑨ 사유). **D-253 발동 조건 정정**: 정답 쪽 충돌은 생길 수 없음(합성 청크 `chunk_id = gold_id`), 위험은 예측 쪽 FN → SC-07·08 과소 측정 — 시한 T-79 실측 전 필수·T-80 실행 전 절대선. 후속: architect v0.2.1, planner CR-20. **M2 19/37 done(51%)**(T-83 추가), doing 2(T-66·T-77 GPT)·review 0·blocked 0.
+**마지막 점검: 2026-12-09 9일차 pm T-83 done(D-255)·planner 질문 판정(D-256)** — **T-83 done**: qa-tester 1차 PASS(반려 0), pm 재실행 집중+config_qa 202 passed·비DB 1122 passed·11 skipped·274 deselected·실패 0, architect v0.2.1(커밋 9b23bd5, 매핑 2.4·16.15)과 코드 일치. 절차 위반(programmer 캔버스 11장 미기재) → 1회 예외 승인·pm 사후 기록, 재발 방지는 호출 프롬프트·에이전트 정의·스킬 보강 **제안**(D-255 (2), 정의 파일 수정은 사용자 확인). `t83_report.md` 참고 기록으로 수용. **D-256**: planner 질문 4건 — F-09 검사 4개·`compute_valid_to` 인자 반영, `pick_annual_report` 정합 작업 없음(D-251 ①), F-29 매칭 규칙 반영, F-15 AC 보류 표시 — 모두 결정 문구 반영, 사용자 확인 불요. **T-77 review는 T-83 커밋을 기다린다.** **M2 20/37 done(54%)**, doing 2(T-66·T-77 GPT)·review 0·blocked 0.
+
+이전 점검: **마지막 점검: 2026-12-09 9일차 pm 관계 ID 판정(D-254)** — architect 제안서 `docs/reports/arch_relation_id_merge_key.md` **안 A 채택**: `make_relation_id`에 선택 인자 `merge_key`(없으면 6개 값 공식 그대로 — M1·FTC·픽스처 ID 불변, 7687 재적재 0) + `llm_merge_key`(금액·통화·채권자·기간). pm 대조: `ids.py` 19~23행 6개 값, 호출처 3곳 모두 6개 인자, `postprocess.py` 미생성·LLM 관계 실데이터 0. 사용자 확인 불요(범위·비용·사용자 작업량 변화 없음). **새 작업 T-83**(Claude programmer sonnet → qa-tester, [캔버스](specs/T-83.md)), T-77 R7 개정 2(회신 `claude_gpt/2026-12-09_T-77_claude_r3.md`, review 제출 = T-83 커밋 뒤, `PIPELINE_VERSION` 유지), T-78 캔버스 개정 1(⑨ 사유). **D-253 발동 조건 정정**: 정답 쪽 충돌은 생길 수 없음(합성 청크 `chunk_id = gold_id`), 위험은 예측 쪽 FN → SC-07·08 과소 측정 — 시한 T-79 실측 전 필수·T-80 실행 전 절대선. 후속: architect v0.2.1, planner CR-20. **M2 19/37 done(51%)**(T-83 추가), doing 2(T-66·T-77 GPT)·review 0·blocked 0.
 
 이전 점검: **마지막 점검: 2026-12-09 9일차 pm GPT 질문 회신(D-253)** — T-66·T-77 착수 검수 질문 3건 pm 확정(명세 보충, 범위·완료 조건 의미 변경 없음, 사용자 확인 불요). **T-77**: (1) 범위 밖 `ratio_pct`는 F-15 필드 검증 전에 None + `ratio_out_of_range`(F-16 CR-13 우선), 비SUPPLIES_TO 비율은 `ratio_ignored` (2) 병합 키는 다른데 `relation_id`가 같으면 충돌 그룹 전부 `RELATION_ID_CONFLICT` 폐기·검토 대기열 — ID 공식(CR-02)과 CR-14 병합 키의 빈틈은 **ontology-architect 검토 요청**(T-77을 막지 않음). **T-66**: R5 ② 때문에 깨질 직접 적재 테스트 5개(`test_loader.py` 4 + `test_cq_golden_qa.py` 1)에 추출 활동 적재 1줄 허용(R9 누락 보완, 단언 불변). 회신 `claude_gpt/2026-12-09_T-66_claude_r2.md`·`T-77_claude_r2.md`, 캔버스 개정 1(R 조항·5장 표만, 11장 미수정). M2 19/36 done(53%) 변화 없음, doing 2(T-66·T-77 — GPT 11장 재확인 뒤 구현)·review 0·blocked 0.
 
@@ -98,10 +100,10 @@
 | M1 조건 C-1~C-3 작업(M2 착수 전) | **2/2 done**(T-46 D-175, T-47 D-176). C-1·C-2·C-3 **모두 충족** | 근거 `docs/qa/T-46.md`·`docs/qa/T-47.md`·D-175·D-176. 이전 기록: D-156: C-1 = T-46, C-2 = T-47, C-3 = T-46 + T-47. 캔버스 `docs/specs/T-46.md`·`T-47.md` 확정. T-46 보류 근거 `docs/claude_gpt/2026-12-06_T-46_gpt.md`(T-47 알림에 종료 기록 없음, GPT PowerShell에서 `docker` 명령 없음 → 포트·관계 수 미확인, 구현 0). T-47 알림: 13:41 시작 → 14:09 중단(세션 종료, 8010 정리) → 14:10 재개(7687 읽기·8010, 쓰기 0·DART 0) |
 | M2 착수 조건 | **4/4 충족 — M2 착수(D-187)** | (1) Q 결정 D-161 (2) C-1~C-3 D-175·D-176 (3) 스키마 D-174, validate.py pm 재실행 2026-12-07 종료 코드 0·CQ 51/51·실패 0 → 조건부 해소 (4) 키: Anthropic SET(오케스트레이터)·크레딧 $20, 공정위 4개 API 신청·`DATA_API_KEY` 입력. 단서: Console 지출 한도 미확인(T-79 전), `DATA_API_KEY` 인증·법인등록번호는 T-62. 이전 기록: 3/4(D-176) |
 | M2 1차 작업(키 없는 작업, D-164 + D-179·D-181 추가 T-59~T-61) | **11/15 done**(**T-58 D-244**, T-61a 추가 D-226, T-61a D-230, **T-61 D-241**)(T-51 D-169, T-48 D-171, T-52 D-180, T-60 D-195, T-55 D-211, T-57 D-221, T-53 D-223, **T-59 D-225**). M2 전체 14/36 done(39%, 당시 값 — 8일차 마감 실측 17/36, D-243). T-61 보류(D-227, T-61a 커밋 뒤 재착수). T-61 캔버스 확정(D-214, 착수 = T-59 done). T-49 사용자 12-08~09. 대기: T-50(T-49)·T-54(T-53·T-50·T-59)·T-56(T-60·DART 2일차)·T-58(T-57)·T-61(T-60·T-55) | `docs/tasks.md` 2M2절 |
-| M2 2차 작업(D-188, T-62~T-82 + **T-83 D-254**) | **7/22 done**(**T-71 D-251**; T-62 D-190, Q7 (a) 확정 D-191; T-70 D-201; T-63 D-224; T-72 D-229; T-64 D-231; **T-65 D-239**). M2 전체 **19/37 done(51%)**(T-83 추가 D-254; **T-71 D-251**; T-58 D-244). 추출 기본 모델 Haiku 5.5(D-237). T-71 DART 2,200회 승인 확정(D-245), 캔버스 T-71·T-66·T-77·T-80 확정(D-247~D-249). T-65 착수 가능(D-231). T-64 착수 가능(D-224). 캔버스 확정 8일차: **T-72**(D-215, GPT 대기열 ①), **T-64**(D-216, 착수 = T-63 done). U-11 = D-213. T-71은 T-65 남음. 캔버스 확정: **T-63**(D-193, 착수 = T-60 done **충족(D-195)** + 먼저 비는 GPT 슬롯), **T-70**(D-194, DART 60회 사용자 승인 대기). 다음 GPT: T-63, T-66(T-59·T-61 뒤) | `docs/tasks.md` 2M2b절, `docs/qa/T-62.md` |
+| M2 2차 작업(D-188, T-62~T-82 + **T-83 D-254**) | **8/22 done**(**T-83 D-255**; **T-71 D-251**; T-62 D-190, Q7 (a) 확정 D-191; T-70 D-201; T-63 D-224; T-72 D-229; T-64 D-231; **T-65 D-239**). M2 전체 **20/37 done(54%)**(**T-83 D-255**; T-83 추가 D-254; **T-71 D-251**; T-58 D-244). 추출 기본 모델 Haiku 5.5(D-237). T-71 DART 2,200회 승인 확정(D-245), 캔버스 T-71·T-66·T-77·T-80 확정(D-247~D-249). T-65 착수 가능(D-231). T-64 착수 가능(D-224). 캔버스 확정 8일차: **T-72**(D-215, GPT 대기열 ①), **T-64**(D-216, 착수 = T-63 done). U-11 = D-213. T-71은 T-65 남음. 캔버스 확정: **T-63**(D-193, 착수 = T-60 done **충족(D-195)** + 먼저 비는 GPT 슬롯), **T-70**(D-194, DART 60회 사용자 승인 대기). 다음 GPT: T-63, T-66(T-59·T-61 뒤) | `docs/tasks.md` 2M2b절, `docs/qa/T-62.md` |
 | doing | **2**(GPT T-66·T-77, 착수 검수 질문 pm 회신 대기 — D-252 때 tasks 반영). 이전: 0(T-71 → done D-251). 이전: 0(9일차 T-58 done 뒤). 이전: 0(8일차 마감 기준, T-58은 review). 이전: 0(T-64 → review D-228, T-61 착수 검수 정지 → todo 보류 D-227). 이전: 1(T-59 → done D-225) | D-225·D-227·D-228 |
 | review | **0**(T-58 → done D-244). 이전: 1: T-64(Claude, GPT 교차 QA 요청 D-228). T-72 → done(D-229). 이전: 0 | D-228·D-229 |
-| todo | M2 24(T-83 추가 D-254; 이전 23 — 1차 6 + T-61a·2차 16). 캔버스 확정: **T-61a**(D-226, T-72 QA 뒤 착수), T-61(D-227, T-61a 커밋 뒤 재착수) | `docs/tasks.md` 2M2·2M2b절, D-214~D-216 |
+| todo | M2 23(T-83 → done D-255; 이전 24 — T-83 추가 D-254; 이전 23 — 1차 6 + T-61a·2차 16). 캔버스 확정: **T-61a**(D-226, T-72 QA 뒤 착수), T-61(D-227, T-61a 커밋 뒤 재착수) | `docs/tasks.md` 2M2·2M2b절, D-214~D-216 |
 | blocked | 0 | 반려 2회 이상 없음(T-09a·T-31b·T-28 1회 후 통과) |
 | M1 DoD 충족 | **9/9 충족 — M1 조건부 Go 확정(D-154)**, SC-03 조건부 충족 사용자 수용(D-153 (e)) (D-151). 03_milestones 체크박스는 planner 갱신 요청 | SC-01 2,770/2,770 · SC-02 FY2025 2,318/2,318 · SC-03 200/200(보정·재검수 후, 같은 표본 재측정, 원측정 94.00%) · SC-04 20/20 · SC-05 p95 노출 1,148.26·경로 1,192.00 ms · SC-06 이슈 0 · 752 passed·QA 대응표 · 픽스처 기동(T-29)+README 표식 제거 · 키 값 0/0/0. 근거 [t39_report](reports/t39_report.md), [eval_M1](eval/eval_M1.md) |
 | 온톨로지 검증 | **통과 (v0.1.3)** | pm 재실행 2026-12-03(T-35 done): `ontology/tools/validate.py` → [PASS] 48, CQ 26/26, 전체 실패 0건 |
@@ -131,6 +133,7 @@
 
 ## 2. 완료·차단 작업
 
+- **2026-12-09 pm(D-255)**: done **T-83**(Claude programmer, qa-tester 대행 1차 PASS 반려 0, pm 202 passed·비DB 1122 passed 실패 0, architect v0.2.1 반영 확인). 캔버스 11장 미기재 → 1회 예외 승인(반복 시 QA FAIL 절차). blocked 없음
 - **2026-12-09 pm(D-251)**: done **T-71**(Claude, qa-tester 교차 QA 1차 PASS 반려 0, pm 92 passed·비DB 1075 passed 실패 0, DART 1,827/2,200). blocked 없음
 - **2026-12-09 pm(D-244)**: done **T-58**(GPT, qa-tester 1차 PASS 반려 0, pm `npm test` 11 passed·build 성공·생성 파일 md5 불변). R7 QA 재측정은 M2 evaluator 이월(조건부). blocked 없음
 - **2026-12-08 밤 pm(D-237~D-240)**: done **T-65**(pm 판정, 독립 재계산 일치, 사용자 Haiku 선택으로 완료 조건 6 충족). blocked 없음
@@ -212,6 +215,10 @@
 
 ## 4. 사용자 확인 필요
 
+- **(2026-12-09 pm D-255·D-256)** — 승인 1건(비용·범위 아님):
+  1. **재발 방지 정의 보강(D-255 (2) ②③)**: `.claude/agents/programmer.md` 착수 전 검수·보고 절, `.claude/skills/qa-verdict`·`done-verdict` 체크리스트 첫 항목에 "캔버스 11장 파일 기입" 추가 — 반영 여부. 호출 프롬프트 고정 문구(①)는 승인 없이 오케스트레이터가 적용.
+  2. (정보) D-256 planner 4건은 결정 문구 반영·AC 의미 불변(F-09 검사 3→4개는 D-248에서 확정된 시험 추가)으로 판단해 올리지 않음.
+
 - **(2026-12-09 pm 묶음 C, D-245~D-249)** — 새 승인 요청 없음:
   1. ~~T-71 DART 2,200회~~ → **확정(D-245)**. 실행 중 상한 초과가 예상되면(캔버스 7장 멈춤 1) 그때만 다시 묻는다.
   2. ~~에이전트 모델 기본값~~ → **확정(D-246)**: Sonnet/Opus, doc-writer만 haiku → sonnet.
@@ -273,7 +280,15 @@
 
 ## 5. 다음 액션 (우선순위 순)
 
-**2026-12-09 9일차 pm D-254(관계 ID 판정) 뒤 — 최신**
+**2026-12-09 9일차 pm D-255(T-83 done)·D-256(planner 질문) 뒤 — 최신**
+0. **오케스트레이터**: commit-keycheck로 T-83 한 커밋 — `src/kgraph/common/ids.py`·`tests/common/test_ids_merge_key.py`·`tests/common/test_ids_merge_key_qa.py`·`docs/specs/T-83.md`·`docs/qa/T-83.md`·`docs/reports/t83_report.md`·`docs/decisions.md`·`docs/tasks.md`·`docs/status.md`. `docs/specs/T-66.md`·`T-77.md`·GPT 답변 2·`eval/sc03/*`·`docs/reports/daily/2026-12-09_gpt_request_plan.md`는 넣지 않는다.
+1. **GPT T-77**: **T-83 커밋이 들어간 뒤** R7 개정 2(`llm_merge_key`·`merge_key` import)로 구현 마무리 → review 제출(D-254 (3)). 오케스트레이터는 커밋 해시를 GPT 채널에 알린다. T-77 review가 T-78 착수 조건.
+2. **GPT T-66**: 변화 없음(진행 중).
+3. **planner 다음 묶음**(v0.2.13, `docs/02_features.md`만, 막지 않음): D-256 (1) F-09 `compute_valid_to(*, ftc_completeness)`·`load_ftc_completeness`·`--ftc-manifest`·적재 전 검사 4개(AC 954행) (2) F-05 규칙 적용 범위 1줄(`universe_docs.py`만, `pick_annual_report`·T-70 CLI 미필터, 소비자 = rcept_list) (3) F-29 매칭 규칙 줄(1551행) = D-252 (8) (4) F-15 AC(1235행) Q7 (b) 보류 표시.
+4. **사용자 확인**: D-255 (2) 재발 방지 — `.claude/agents/programmer.md`·`qa-verdict`·`done-verdict` 보강 반영 여부(호출 프롬프트 고정 문구는 오케스트레이터가 즉시 적용 가능).
+5. 이하 D-254 뒤 목록 5 그대로(GPT 대기열 T-73 → T-74 → T-78, T-75 일정 사용자 확인).
+
+**2026-12-09 9일차 pm D-254(관계 ID 판정) 뒤**
 0. **오케스트레이터**: commit-keycheck로 pm 묶음 — `docs/decisions.md`·`docs/tasks.md`·`docs/status.md`·`docs/specs/T-83.md`·`docs/specs/T-78.md`·`docs/claude_gpt/2026-12-09_T-77_claude_r3.md`·`docs/reports/arch_relation_id_merge_key.md`(architect 제안서). `docs/specs/T-66.md`·`T-77.md`(pm 개정 1·2 + GPT 미커밋 11장 섞임 — T-66·T-77 커밋 때)·GPT 답변 2개·`eval/sc03/*`·`docs/reports/daily/2026-12-09_gpt_request_plan.md`는 넣지 않는다.
 1. **programmer(Claude, sonnet) T-83**: 캔버스 `docs/specs/T-83.md` 11장 → 구현 → review → **qa-tester**(`docs/qa/T-83.md`) → pm done(architect v0.2.1 확인 포함). T-77 review가 이것을 기다린다.
 2. **ontology-architect**: 스키마 v0.2.1 반영(D-254 (6)) — T-83 done 판정 전.

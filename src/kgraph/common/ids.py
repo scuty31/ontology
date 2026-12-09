@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import hashlib
+import json
+import math
 import re
 import unicodedata
-from datetime import date
+from datetime import date, datetime
+from decimal import Decimal
 
 
 def _sha1(text: str) -> str:
@@ -17,10 +20,63 @@ def make_id(prefix: str, *parts: str) -> str:
 
 
 def make_relation_id(rel_type: str, src_id: str, dst_id: str, basis_date: date,
-                     share_class: str | None, primary_evidence_id: str) -> str:
-    """[v0.2, CR-02] share_class가 None이면 빈 문자열과 동일 취급."""
-    return make_id("rel", rel_type, src_id, dst_id, basis_date.isoformat(),
-                   share_class or "", primary_evidence_id)
+                     share_class: str | None, primary_evidence_id: str,
+                     merge_key: str | None = None) -> str:
+    """[v0.2, CR-02] share_class가 None이면 빈 문자열과 동일 취급.
+
+    [CR-20] merge_key가 None/""이면 6개 값 공식(M1·DART_API·FTC ID 불변), 값이 있으면
+    7번째 해시 입력으로 덧붙인다. merge_key는 llm_merge_key()로만 만든다.
+    """
+    parts = [rel_type, src_id, dst_id, basis_date.isoformat(), share_class or "",
+             primary_evidence_id]
+    if merge_key:
+        parts.append(merge_key)
+    return make_id("rel", *parts)
+
+
+def _mk_amount(x: object) -> str:
+    if x is None:
+        return ""
+    if isinstance(x, bool) or not isinstance(x, (int, float, Decimal)):
+        raise TypeError(f"amount_orig 타입 오류: {type(x).__name__}")
+    f = float(x)
+    if not math.isfinite(f):
+        raise ValueError("amount_orig는 유한한 수여야 합니다")
+    d = Decimal(repr(f)).normalize()
+    return "0" if d == 0 else format(d, "f")
+
+
+def _mk_str(x: object, name: str) -> str:
+    if x is None:
+        return ""
+    if not isinstance(x, str):
+        raise TypeError(f"{name} 타입 오류: {type(x).__name__}")
+    return x
+
+
+def _mk_date(x: object, name: str) -> str:
+    if x is None:
+        return ""
+    if isinstance(x, datetime) or not isinstance(x, date):
+        raise TypeError(f"{name} 타입 오류: {type(x).__name__}")
+    return x.isoformat()
+
+
+def llm_merge_key(amount_orig: object, currency: object, creditor_name: object,
+                  start_date: object, end_date: object) -> str:
+    """[CR-20] F-16 병합 키 정규 문자열 = JSON 배열 [금액, 통화, 채권자, 시작일, 종료일].
+
+    금액: None -> "", int/float/Decimal -> 정규 십진 문자열(지수 표기 없음, -0 -> "0"),
+    bool/그 밖 -> TypeError, NaN/inf -> ValueError. 통화·채권자: None -> "", str 그대로
+    (대소문자·공백 가공 없음, 정규화는 F-16 몫). 날짜: None -> "", date -> isoformat
+    (datetime·문자열은 TypeError). 모든 칸이 비어도 '["","","","",""]'.
+    float로 바꾼 뒤 정규화하므로 2^53 넘는 정수는 float 정밀도를 따른다
+    (F-16 저장값이 float라 일치).
+    """
+    cells = [_mk_amount(amount_orig), _mk_str(currency, "currency"),
+             _mk_str(creditor_name, "creditor_name"),
+             _mk_date(start_date, "start_date"), _mk_date(end_date, "end_date")]
+    return json.dumps(cells, ensure_ascii=False, separators=(",", ":"))
 
 
 def make_anonymous_id(reporter_corp_code: str, name_raw: str) -> str:
