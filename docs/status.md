@@ -1,6 +1,8 @@
 # 상태 보고 (status)
 
-**마지막 점검: 2026-12-09 9일차 pm 캔버스 묶음 D(D-252)** — F-29 캔버스 3개 확정: **T-73**(정답셋 도구 — 형식 `index.jsonl`+`{rcept_no}.jsonl`, 검수 CSV `utf-8-sig`·키 칸 `="값"`·잠금 칸 원본 복구로 엑셀 앞자리 0 방지, 오류 1건이면 파일 변경 0, 검수자·일자 CLI 필수) · **T-74**(50문서 선정 = rcept_list ∩ 매니페스트 OK, 층 × 연도 할당·`sha1` 순서·회사 중복 없음, 청크 밖 키워드 줄까지 초안, GPT 직접 판독·LLM API 0, 멈춤 4개 — 검수 시간 외삽 > 12시간이면 사용자 보고) · **T-78**(정답도 T-77 `postprocess`로 정규화, SC-07 = GUARANTEES·SC-08 = SUPPLIES_TO, 재현율 분모 = 청크 밖 포함, SC-09 UNVERIFIABLE = 실패). 요청 글 `claude_gpt/2026-12-09_T-73_claude.md`·`T-74_claude.md`·`T-78_claude.md`. 소유 파일 서로·T-66·T-77과 겹침 0. GPT doing 2(T-66·T-77 — tasks 상태 todo → doing 반영, 둘 다 착수 검수 질문 pm 회신 대기). **M2 19/36 done(53%)** 변화 없음, doing 2·review 0·blocked 0. 사용자 작업량 변화 없음(T-75 6~12시간 유지).
+**마지막 점검: 2026-12-09 9일차 pm GPT 질문 회신(D-253)** — T-66·T-77 착수 검수 질문 3건 pm 확정(명세 보충, 범위·완료 조건 의미 변경 없음, 사용자 확인 불요). **T-77**: (1) 범위 밖 `ratio_pct`는 F-15 필드 검증 전에 None + `ratio_out_of_range`(F-16 CR-13 우선), 비SUPPLIES_TO 비율은 `ratio_ignored` (2) 병합 키는 다른데 `relation_id`가 같으면 충돌 그룹 전부 `RELATION_ID_CONFLICT` 폐기·검토 대기열 — ID 공식(CR-02)과 CR-14 병합 키의 빈틈은 **ontology-architect 검토 요청**(T-77을 막지 않음). **T-66**: R5 ② 때문에 깨질 직접 적재 테스트 5개(`test_loader.py` 4 + `test_cq_golden_qa.py` 1)에 추출 활동 적재 1줄 허용(R9 누락 보완, 단언 불변). 회신 `claude_gpt/2026-12-09_T-66_claude_r2.md`·`T-77_claude_r2.md`, 캔버스 개정 1(R 조항·5장 표만, 11장 미수정). M2 19/36 done(53%) 변화 없음, doing 2(T-66·T-77 — GPT 11장 재확인 뒤 구현)·review 0·blocked 0.
+
+이전 점검: **마지막 점검: 2026-12-09 9일차 pm 캔버스 묶음 D(D-252)** — F-29 캔버스 3개 확정: **T-73**(정답셋 도구 — 형식 `index.jsonl`+`{rcept_no}.jsonl`, 검수 CSV `utf-8-sig`·키 칸 `="값"`·잠금 칸 원본 복구로 엑셀 앞자리 0 방지, 오류 1건이면 파일 변경 0, 검수자·일자 CLI 필수) · **T-74**(50문서 선정 = rcept_list ∩ 매니페스트 OK, 층 × 연도 할당·`sha1` 순서·회사 중복 없음, 청크 밖 키워드 줄까지 초안, GPT 직접 판독·LLM API 0, 멈춤 4개 — 검수 시간 외삽 > 12시간이면 사용자 보고) · **T-78**(정답도 T-77 `postprocess`로 정규화, SC-07 = GUARANTEES·SC-08 = SUPPLIES_TO, 재현율 분모 = 청크 밖 포함, SC-09 UNVERIFIABLE = 실패). 요청 글 `claude_gpt/2026-12-09_T-73_claude.md`·`T-74_claude.md`·`T-78_claude.md`. 소유 파일 서로·T-66·T-77과 겹침 0. GPT doing 2(T-66·T-77 — tasks 상태 todo → doing 반영, 둘 다 착수 검수 질문 pm 회신 대기). **M2 19/36 done(53%)** 변화 없음, doing 2·review 0·blocked 0. 사용자 작업량 변화 없음(T-75 6~12시간 유지).
 
 이전 점검: **마지막 점검: 2026-12-09 9일차 pm T-71 done(D-251)** — QA 1차 PASS(qa-tester 교차 QA 대행, 반려 0, `docs/qa/T-71.md`). pm 재실행 T-71 단위+QA 보강+`test_config_qa` 92 passed, 비DB 고정 명령 1075 passed·11 skipped·274 deselected·실패 0. pm 독립 집계: 매니페스트 1,365행 OK 1,354·NOT_FOUND 11·FAILED 0, `[첨부정정]` 0, toc MATCH 1,354, rcept_list 1,354줄. DART 12-09 1,827회(T-71 누계 1,827 / 승인 2,200). QA 경미 4건 처리(D-251): `data/normalized/docs/` 밖 JSON 5개 = T-70 산출물 확인, 소비자는 rcept_list만 입력. **M2 19/36 done(53%)**, doing 0·review 0·blocked 0. 사용자 확인 새 항목 없음.
 
@@ -269,7 +271,14 @@
 
 ## 5. 다음 액션 (우선순위 순)
 
-**2026-12-09 9일차 pm D-252(T-73·T-74·T-78 캔버스) 뒤 — 최신**
+**2026-12-09 9일차 pm D-253(GPT 질문 회신) 뒤 — 최신**
+0. **오케스트레이터**: commit-keycheck로 pm 묶음 — `docs/decisions.md`·`docs/tasks.md`·`docs/status.md`·`docs/claude_gpt/2026-12-09_T-66_claude_r2.md`·`2026-12-09_T-77_claude_r2.md`. `docs/specs/T-66.md`·`T-77.md`(pm 개정 1 + GPT 미커밋 11장이 섞임 — GPT 작업 중이라 T-66·T-77 커밋 때 함께)·GPT 답변 2개·`eval/sc03/*`·`docs/reports/daily/2026-12-09_gpt_request_plan.md`는 넣지 않는다.
+1. **GPT T-77**: 회신 r2 읽고 11장 첫 칸 재확인 → 구현 → review(T-78 착수 조건).
+2. **GPT T-66**: 회신 r2 읽고 11장 재확인 → 7688 알림·기준선 → 구현 → review.
+3. **ontology-architect**(막지 않음): LLM 관계 ID 공식(CR-02 `make_relation_id`)과 CR-14 병합 키 정합 검토(D-253). T-74 정답 정규화에서 `RELATION_ID_CONFLICT` > 0이면 T-79 전 필수.
+4. 이하 D-252 뒤 목록 2~4 그대로(GPT 대기열 T-73 → T-74 → T-78, T-75 일정 사용자 확인, planner F-29 문구).
+
+**2026-12-09 9일차 pm D-252(T-73·T-74·T-78 캔버스) 뒤**
 0. **오케스트레이터**: commit-keycheck로 pm 묶음 1개 — `docs/decisions.md`·`docs/tasks.md`·`docs/status.md`·`docs/specs/T-73.md`·`T-74.md`·`T-78.md`·`docs/claude_gpt/2026-12-09_T-73_claude.md`·`T-74_claude.md`·`T-78_claude.md`. `docs/specs/T-66.md`·`T-77.md`·GPT 답변 2개(GPT 작업 중)·`eval/sc03/*`(사용자 검수 중)·`docs/reports/daily/2026-12-09_gpt_request_plan.md`는 넣지 않는다.
 1. **pm**: T-66 질문 1건·T-77 질문 2건 회신(R5·R9 순서, R7 관계 ID 충돌) — GPT 두 작업이 멈춰 있다. T-78 착수 조건(T-77 review)도 이것에 달려 있다.
 2. **GPT 대기열**: ① T-73(슬롯이 비는 대로) ② T-74(T-73 done 뒤 — 단계 A 뒤 pm 선정 확인) ③ T-78(T-77 review + T-73 done 뒤).
