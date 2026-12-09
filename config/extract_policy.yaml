@@ -1,0 +1,21 @@
+pipeline_version: f16-0.1.0
+min_confidence: 0.6
+allow_member_of_group: false
+review_reasons: [LOW_CONFIDENCE, UNKNOWN_UNIT, CURRENCY_CONFLICT, RELATION_ID_CONFLICT]
+units:
+  원: [KRW, 1]
+  천원: [KRW, 1000]
+  백만원: [KRW, 1000000]
+  억원: [KRW, 100000000]
+  조원: [KRW, 1000000000000]
+  달러: [USD, 1]
+  USD: [USD, 1]
+  천달러: [USD, 1000]
+  백만달러: [USD, 1000000]
+  엔: [JPY, 1]
+  JPY: [JPY, 1]
+  천엔: [JPY, 1000]
+  위안: [CNY, 1]
+  CNY: [CNY, 1]
+  유로: [EUR, 1]
+  EUR: [EUR, 1]

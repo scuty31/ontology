@@ -1,0 +1,18 @@
+{
+  "rel_type": "GUARANTEES",
+  "subject_name": "가상 공급사",
+  "object_name": "가상 매출처",
+  "is_anonymous": false,
+  "creditor_name": null,
+  "amount": 2.5,
+  "amount_unit_raw": "백만원",
+  "currency": null,
+  "amount_basis": null,
+  "ratio_pct": null,
+  "enhancement_type": null,
+  "start_date": null,
+  "end_date": null,
+  "basis_date": null,
+  "evidence_text": "공시 본문 발췌",
+  "confidence": 1.0
+}
