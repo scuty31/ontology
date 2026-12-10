@@ -1,6 +1,6 @@
 # 02. 기능 목록 (Features)
 
-- 문서 버전: **v0.2.13** (2026-12-09, planner — v0.2.13: D-256 판정 4건 반영 — F-09 `compute_valid_to(*, ftc_completeness)`·`load_ftc_completeness`·`--ftc-manifest`·적재 전 검사 4개(+`extraction_not_found`), F-05 `[첨부정정]` 제외 적용 범위, F-29 매칭 규칙(D-252 (8)), F-15 Q7 (b) AC 보류 표시 — 새 결정 없음 / v0.2.12: CR-20(D-254) LLM 관계 ID 병합 키 판별자(0.4·F-00·F-16·F-29), F-05 `[첨부정정]` 제외(D-250), F-16 T-77 확정 사항(D-248·D-253·D-254), F-29 정답 범위·SC 판정 정의(D-252), F-09 추출 활동 입력 kind(D-248) — 새 결정 없음, 결정 문구 반영만 / v0.2.11: D-237 반영 F-00·F-15 추출 기본 모델 Haiku 5.5·품질 게이트·예산 배정 / v0.2.10 (2026-12-07): M2 착수 뒤 동기화(정의·명칭, 범위 변경 없음) — F-00 공정위 키 `DATA_API_KEY`·0.3 비밀값 목록, F-07 T-62 실측·T-63 시그니처, F-05 원문 저장·T-70 파싱 규칙, F-14 20% 분모·제목 기준 선택, F-15 비용 통제 문구(D-189~D-203) / v0.2.9: 스키마 v0.2.0 변경 요청 CR-12~CR-19 반영(0.4·0.5·F-00·F-04·F-07·F-09·F-10·F-11·F-12·F-14·F-15·F-16·F-24·F-28·F-29), D-173 금액 기준·외화 표시(F-24) / v0.2.8: F-03 M2 확장(C-6 수집 매니페스트·FY2021/2023/2024, T-51) / v0.2.7: D-161 반영 — F-12·F-22 M2(P-1) 확장 소절, F-00 M2 환경 설정(공정위·Anthropic 키, 예산 $300), F-07 출처, F-15 모델·상한 / v0.2.6: M1 조건 C-1 결과 상한 구별(F-12 내부 키·F-22 헤더, D-157) / v0.2: 온톨로지 v0.1.0 변경 요청 CR-01~CR-09 반영 / v0.2.1: F-00 구현(T-03) 중 인터페이스 확인 요청 반영 / v0.2.2: 온톨로지 v0.1.1(T-17, D-66~D-71, CR-10) 반영 / v0.2.3: 온톨로지 v0.1.2(T-17 추가, D-75~D-80, CR-11) 반영(T-17b) / v0.2.4: F-12·F-22 명세 보완(T-21a, D-92~D-94) / v0.2.5: 스키마 v0.1.3(D-109)·F-03 지표(D-108) 반영(T-17d). 변경 내역은 아래 "변경 이력")
+- 문서 버전: **v0.2.14** (2026-12-10, planner — v0.2.14: D-258 (a) 사용자 결정 2026-12-10 — F-15 출력 스키마 선택 필드 `product`(SUPPLIES_TO 품목 원문)·AC 1줄, F-16 CR-13 문구 정리, F-29 정답 형식 선택 키·검수 칸·AC 1줄, 3장 U-12·U-13 / v0.2.13 (2026-12-09): D-256 판정 4건 반영 — F-09 `compute_valid_to(*, ftc_completeness)`·`load_ftc_completeness`·`--ftc-manifest`·적재 전 검사 4개(+`extraction_not_found`), F-05 `[첨부정정]` 제외 적용 범위, F-29 매칭 규칙(D-252 (8)), F-15 Q7 (b) AC 보류 표시 — 새 결정 없음 / v0.2.12: CR-20(D-254) LLM 관계 ID 병합 키 판별자(0.4·F-00·F-16·F-29), F-05 `[첨부정정]` 제외(D-250), F-16 T-77 확정 사항(D-248·D-253·D-254), F-29 정답 범위·SC 판정 정의(D-252), F-09 추출 활동 입력 kind(D-248) — 새 결정 없음, 결정 문구 반영만 / v0.2.11: D-237 반영 F-00·F-15 추출 기본 모델 Haiku 5.5·품질 게이트·예산 배정 / v0.2.10 (2026-12-07): M2 착수 뒤 동기화(정의·명칭, 범위 변경 없음) — F-00 공정위 키 `DATA_API_KEY`·0.3 비밀값 목록, F-07 T-62 실측·T-63 시그니처, F-05 원문 저장·T-70 파싱 규칙, F-14 20% 분모·제목 기준 선택, F-15 비용 통제 문구(D-189~D-203) / v0.2.9: 스키마 v0.2.0 변경 요청 CR-12~CR-19 반영(0.4·0.5·F-00·F-04·F-07·F-09·F-10·F-11·F-12·F-14·F-15·F-16·F-24·F-28·F-29), D-173 금액 기준·외화 표시(F-24) / v0.2.8: F-03 M2 확장(C-6 수집 매니페스트·FY2021/2023/2024, T-51) / v0.2.7: D-161 반영 — F-12·F-22 M2(P-1) 확장 소절, F-00 M2 환경 설정(공정위·Anthropic 키, 예산 $300), F-07 출처, F-15 모델·상한 / v0.2.6: M1 조건 C-1 결과 상한 구별(F-12 내부 키·F-22 헤더, D-157) / v0.2: 온톨로지 v0.1.0 변경 요청 CR-01~CR-09 반영 / v0.2.1: F-00 구현(T-03) 중 인터페이스 확인 요청 반영 / v0.2.2: 온톨로지 v0.1.1(T-17, D-66~D-71, CR-10) 반영 / v0.2.3: 온톨로지 v0.1.2(T-17 추가, D-75~D-80, CR-11) 반영(T-17b) / v0.2.4: F-12·F-22 명세 보완(T-21a, D-92~D-94) / v0.2.5: 스키마 v0.1.3(D-109)·F-03 지표(D-108) 반영(T-17d). 변경 내역은 아래 "변경 이력")
 - 참조: `docs/01_prd.md` (시나리오, 성공 기준 SC-xx, Competency Questions CQ-xx), `docs/04_ontology_spec.md`(온톨로지 명세), `ontology/neo4j_mapping.md`(저장 매핑 — F-09/F-10/F-11/F-12 구현 기준)
 - 기술 스택은 **[제안]** 상태다(PRD Q1~Q3). 아래 시그니처는 제안 스택(Python 3.11 + FastAPI + Neo4j + React/TS)을 전제로 작성했으며, 스택이 바뀌면 planner가 이 문서를 개정한다.
 - 관계 유형 코드(`HOLDS_SHARES` 등)는 **기능 간 교환용 논리 코드**다. 온톨로지 클래스/프로퍼티 IRI와의 매핑은 ontology-architect가 `docs/04_ontology_spec.md`에서 정의하며, 프로그래머는 그 매핑을 따른다.
@@ -57,6 +57,10 @@
 | | | (2) **F-05(D-251 ①)**: `[첨부정정]` 제외의 적용 범위 1줄 — T-71 `universe_docs.py`에서 적용, `pick_annual_report`·T-70 표본 CLI는 거르지 않음, 소비자는 매니페스트·rcept_list만, 새 직접 호출 작업은 캔버스에 제외 명시 | F-05 |
 | | | (3) **F-29(D-252 (8))**: 매칭 규칙 줄 취소선 → 같은 문서·rel_type·방향·끝점 키·(정답 금액 있으면 같은 통화 ±1%), 결정론 탐욕 1:1. SC 임계값·분모 불변 | F-29 |
 | | | (4) **F-15(D-248 (8))**: AC "Q7 (b) 켜면 MEMBER_OF_GROUP 포함"에 보류 표시만(AC 유지) | F-15 |
+| v0.2.14 | 2026-12-10 | **D-258 (a) 사용자 결정 2026-12-10**("추가해줘") — D-258 ① SUPPLIES_TO `product` 공급 갭 해소. (1) **F-15**: 출력 스키마 예시에 `"product": null`, 규칙 1줄(SUPPLIES_TO 품목 원문 문자열, 없으면 null/생략, 원문 그대로, 빈 문자열 = null, 다른 유형 null, 필수 아님), AC 1줄(도구 스키마·검증 모델에 선택 필드, 있음/없음 둘 다 통과, 프롬프트 규칙 — 값 존재율은 측정 대상 아님) | F-15 |
+| | | (2) **F-16 [CR-13]**: "`product` 원문" 문구 정리 — 입력 = F-15 `product`, SUPPLIES_TO만 그대로 저장, 다른 유형 무시(T-77 구현과 같음, 코드·AC 변경 없음) | F-16 |
+| | | (3) **F-29**: 정답 형식 선택 키 `product`(T-73 JSONL·T-74 초안·T-75 검수 CSV 칸), TP 판정 불사용(SC-07·08 정의 불변), 필드별 일치율 포함 여부는 [제안] T-78 캔버스. AC 1줄(형식 검증·CSV 왕복이 `product`를 다룸, 채움 정도는 완료 조건 아님) | F-29 |
+| | | (4) 3장 U-12(프롬프트 버전 처리)·U-13(비 SUPPLIES_TO `product` 오류/경고, T-78 일치율 포함). 0.4 모델(`props.product` 이미 있음)·온톨로지·M2 DoD·SC 임계값 불변 | 3장 |
 
 ---
 
@@ -1202,6 +1206,7 @@ class ImpactResult(BaseModel):
       "amount": 150000, "amount_unit_raw": "백만원", "currency": "KRW",
       "amount_basis": "LIMIT | BALANCE | UNSPECIFIED",
       "ratio_pct": null,
+      "product": null,
       "enhancement_type": "채무보증 | 채무인수 | 자금보충 | 책임준공 | 기타",
       "start_date": "2023-03-31", "end_date": null,
       "basis_date": "2023-12-31",
@@ -1212,6 +1217,7 @@ class ImpactResult(BaseModel):
   ```
   - [v0.2.9, CR-19] **`rel_type` 허용 값**: GUARANTEES, CREDIT_ENHANCEMENT, SUPPLIES_TO, 그리고 **MEMBER_OF_GROUP은 Q7 (b) 경로(사업보고서 계열회사 현황 추출)를 쓸 때만**(설정으로 켬, 기본 꺼짐). **HOLDS_SHARES는 출력하지 않는다**(정형 API F-03이 있음) — 위 예시의 `HOLDS_SHARES`는 v0.2.9부터 허용 값이 아니다. 도구(JSON) 스키마 enum에서 빼고, 응답에 나오면 F-16이 폐기(사유 `REL_TYPE_NOT_ALLOWED`).
   - [v0.2.9, CR-12] `enhancement_type`은 **원문 한글 그대로**(채무보증 | 채무인수 | 자금보충 | 책임준공 | 기타) 낸다 — 영문 코드·GUARANTEES 전환은 F-16이 한다. `amount_basis`: 원문이 한도인지 잔액(실행액)인지. 둘 다 있으면 BALANCE 값 1건, 알 수 없으면 UNSPECIFIED. `currency`는 ISO 4217 3자리. `amount`는 원문 숫자, 단위는 `amount_unit_raw`(곱하기는 F-16).
+  - [v0.2.14] **(D-258 (a) 사용자 결정 2026-12-10) 선택 필드 `product`**: SUPPLIES_TO 관계의 **거래 품목 원문 문자열**(예: "반도체 기판"). 원문에 품목이 없으면 `null`이거나 키를 생략한다(둘 다 허용, 같은 뜻). 원문 표기 그대로 — 요약·번역·분류 코드화·여러 품목 합치기 재작성 금지(원문 한 칸에 여러 품목이 적혀 있으면 그 칸 그대로). 빈 문자열은 `null`과 같게 본다(도구 스키마에서 금지하거나 F-15가 `null`로 바꿈 — T-76 후속 캔버스에서 정함). SUPPLIES_TO가 아닌 유형은 `null`(값이 와도 F-16이 저장하지 않음). 이 필드는 F-16 [CR-13] "`product` 원문"의 입력이고 0.4 SUPPLIES_TO `props.product`로 그대로 간다. 필수 필드·TP 판정 조건이 아니다.
   - [v0.2.9, CR-14] `ExtractionResult`의 `model`·`prompt_version`은 F-16이 `ExtractionActivity`(+ F-16 `pipeline_version`)를 만드는 입력이다. `model`은 모델 ID 원문(설정값) 그대로.
 - **인터페이스**:
   ```python
@@ -1247,6 +1253,7 @@ class ImpactResult(BaseModel):
   - [ ] 프롬프트에 "원문에 없는 관계 금지, 익명 거래처 실명 추정 금지" 규칙 포함
   - [ ] [v0.2.10, D-192·D-200] 예산 초과 예상 시 호출 전 중단 테스트, 크레딧 소진 오류 → 즉시 중단·부분 결과·원장 기록·재시도 0 테스트(모의 응답, 실호출 0)
   - [ ] [v0.2.9, CR-19·CR-12] 도구 스키마 `rel_type` enum에 HOLDS_SHARES 없음, MEMBER_OF_GROUP은 Q7 (b) 설정이 켜졌을 때만 포함(설정별 스키마 테스트) [v0.2.13] **(D-256 반영, 2026-12-09)** (D-248 (8): Q7 (b) 경로는 F-16에서 보류 — M2 실행은 기본값 꺼짐만 쓰고, 켜면 F-16이 오류. 이 AC는 F-15 도구 스키마 시험으로 유지). 출력 스키마에 `amount_basis` 필드(enum 3값)
+  - [ ] [v0.2.14] **(D-258 (a) 사용자 결정 2026-12-10)** 도구 스키마·출력 검증 모델에 선택 필드 `product`(문자열 또는 null, 필수 목록에 없음) 포함 — `product` 있는 SUPPLIES_TO 응답이 스키마 위반으로 재시도되지 않고, `product` 없는 응답도 통과(모의 응답 테스트, 실호출 0). 프롬프트에 "SUPPLIES_TO 품목은 원문 그대로, 없으면 null, 다른 유형은 null" 규칙 포함. **값 존재율은 이 AC·M2 DoD의 측정 대상이 아니다**
 
 ### F-16 추출 후처리·적재 정책 (M2, Must)
 
@@ -1271,7 +1278,7 @@ class ImpactResult(BaseModel):
   - [v0.2.9] **스키마 v0.2.0 규칙**(spec 16.2~16.5, `neo4j_mapping.md` 2.4). 위 처리 순서 (1)~(6)에 다음을 더한다:
     - **[CR-19] 유형 제한**: LLM 결과의 `rel_type`이 HOLDS_SHARES이면 관계를 만들지 않고 폐기(`REL_TYPE_NOT_ALLOWED`). MEMBER_OF_GROUP은 Q7 (b) 설정이 켜졌을 때만 받는다. 기존 (6)(정형 API와 겹치면 정형 우선, LLM은 evidence만 추가)은 그대로 — 이때 관계는 STRUCTURED_API이므로 `extraction_id`를 붙이지 않고, 추가된 DART_DOC 근거에는 `section_id`·`source_text_sha1`을 채운다.
     - **[CR-12] 보증·신용보강**: `enhancement_type` 한글 → **"채무보증"이면 rel_type = GUARANTEES**(enhancement_type 키 없음), "채무인수" → CREDIT_ENHANCEMENT + `DEBT_ASSUMPTION`, "자금보충" → `FUNDING_SUPPLEMENT`, "책임준공" → `COMPLETION_GUARANTEE`, "기타"·그 밖 → `OTHER`. CREDIT_ENHANCEMENT인데 유형이 없으면 `OTHER`로 채우지 않고 폐기(`SCHEMA_ERROR`) ~~**[제안 — 검토 대기열로 보낼지는 F-16 캔버스에서]**~~ [v0.2.12] **(D-248 반영, 2026-12-09) 확정 — 폐기 `SCHEMA_ERROR`**(검토 대기열 아님, `docs/specs/T-77.md` P3). 금액: `amount_orig` = `amount` × 단위(원/천원/백만원/억원/천달러 등), `currency` ISO 대문자, `amount_krw` = currency가 KRW일 때만 `int(amount_orig)`, 외화는 키 없음(환산 안 함, D-173 (1)). 금액이 있으면 `amount_basis` 필수(없으면 UNSPECIFIED). `creditor_name` 원문, `start_date`·`end_date` 날짜 변환(start > end면 폐기 `SCHEMA_ERROR`). src == dst(자기 보증)는 폐기(`SELF_RELATION`).
-    - **[CR-13] 거래 비율**: F-15 `ratio_pct`를 공시 회사(근거 `filer_id`)가 src(공급사)면 `sales_ratio`, dst(매출처)면 `purchase_ratio`에 넣는다. 0~100 밖이면 비율만 비우고 리포트. `product` 원문. filer가 src도 dst도 아니면 ~~**[제안]**~~ 비율을 넣지 않고 리포트(3장 U-08). [v0.2.12] **(D-248 반영, 2026-12-09)** U-08 확정 — 관계는 비율 없이 유지 + 리포트.
+    - **[CR-13] 거래 비율**: F-15 `ratio_pct`를 공시 회사(근거 `filer_id`)가 src(공급사)면 `sales_ratio`, dst(매출처)면 `purchase_ratio`에 넣는다. 0~100 밖이면 비율만 비우고 리포트. `product` 원문 [v0.2.14] **(D-258 (a), 2026-12-10)** — 입력은 F-15 선택 필드 `product`, SUPPLIES_TO일 때만 값이 있으면 `props.product`에 그대로 저장(정규화 없음), 없으면 키 없음. 다른 유형의 `product`는 저장하지 않는다(T-77 구현 `CandidateFields.product`와 같음, F-16 변경 없음). filer가 src도 dst도 아니면 ~~**[제안]**~~ 비율을 넣지 않고 리포트(3장 U-08). [v0.2.12] **(D-248 반영, 2026-12-09)** U-08 확정 — 관계는 비율 없이 유지 + 리포트.
       - [v0.2.12] **(D-253 반영, 2026-12-09) 범위 밖 비율 처리 순서**: 이 규칙("0~100 밖이면 비율만 비움")이 기능 규칙이고, F-15 도구 스키마의 `ratio_pct` 0~100 제약은 F-15 쪽 제약이다. 관계 dict 처리 순서 = 결과 단위 검사(상태·청크·보고서) → **범위 밖 비율 전처리**(`int`/`float`, `bool` 제외, 유한수이고 0~100 밖 → `None` + `ratio_out_of_range` 리포트, 경계 0·100은 유지) → F-15 필드 검증 → 위 처리 순서 (1) 이하. SUPPLIES_TO가 아닌 유형의 `ratio_pct`는 저장하지 않고 `ratio_ignored` 건수로 리포트(범위 밖이면 `ratio_out_of_range`만 셈 — 중복 집계 없음).
     - **[CR-14] 추출 출처**: `ExtractionActivity(extraction_id=ids.make_extraction_id(model, prompt_version, PIPELINE_VERSION), …)`를 설정마다 1개 출력하고, method=LLM 관계 전부 `props.extraction_id`. Evidence: `source_type="DART_DOC"`, `section_id = chunk.section_id`, `source_text_sha1 = chunk.text_sha1`, `snippet` = 원문 발췌(500자 초과 시 말줄임표 없이 앞 500자), `doc_locator`에 섹션 ID 포함(표시용), `filer_id` = 보고 회사.
     - **[CR-14] 중복 합치기**: 한 문서(rcept_no) 안에서 (rel_type, src_id, dst_id, basis_date, amount_orig, currency, creditor_name, start_date, end_date)가 같은 후보(여러 청크에서 같은 행이 나온 경우)는 관계 1개 + 근거 여러 개로 합친다. 주 근거(`evidence_ids[0]`) = evidence_id 사전순 첫 건, ~~`relation_id`는 이 주 근거로 `ids.make_relation_id`~~ [v0.2.12, CR-20] **(D-254 반영, 2026-12-09) `relation_id`는 이 주 근거와 병합 키로 `ids.make_relation_id`**: 병합 그룹 키 = (rel_type, src_id, dst_id, basis_date, `mk`), `mk = ids.llm_merge_key(amount_orig, currency, creditor_name, start_date, end_date)`(인자는 props에 저장하는 정규화 뒤 값, 없으면 None — 병합 키 정규화를 F-16에서 따로 만들지 않는다), `relation_id = ids.make_relation_id(rel_type, src, dst, basis_date, None, 주 근거 ID, merge_key=mk)` — LLM 관계는 예외 없이 `merge_key`를 준다(0.4 `Relation.relation_id` 주석). confidence는 후보 중 최댓값 ~~**[제안 — spec에 규칙 없음, 3장 U-09]**~~ [v0.2.12] **(D-248 반영, 2026-12-09) U-09 확정**.
@@ -1564,6 +1571,7 @@ class ImpactResult(BaseModel):
 - **정답셋**: 문서 50건 이상(층화: 건설 20, 2차전지·소재 10, 대규모기업집단 소속 20), 형식은 F-15 출력 스키마와 동일한 JSONL(`eval/extraction_gold/{rcept_no}.jsonl`). LLM 초안 → 사람 검수 워크플로 지원(검수용 CSV 내보내기/가져오기).
 - **매칭 규칙**: ~~rel_type 일치 AND subject·object 해소 ID 일치(미해소면 정규화명 일치) AND (금액이 있으면 ±1% 이내) → TP.~~ [v0.2.13] **(D-256 반영, 2026-12-09)** 같은 문서 AND rel_type AND 방향 AND 끝점 키(해소 ID, 익명·미해소는 정규화 이름) AND (정답 금액이 있으면 같은 통화 ±1%) → TP, 결정론 탐욕 1:1(D-252 (8), 상세 `docs/specs/T-78.md`). SC-07·08 임계값·재현율 분모 정의(D-252 (9))는 그대로.
 - [v0.2.9, CR-12~CR-14·CR-19] **정답셋 필드 = 스키마 v0.2.0 기준**: 정답 행은 F-15 출력 스키마 v0.2.9(`amount_basis` 포함, `rel_type`에 HOLDS_SHARES 없음, MEMBER_OF_GROUP은 Q7 (b)일 때만)를 따른다. 금액 비교는 F-16 정규화 뒤 `amount_orig`·`currency` 기준(통화가 다르면 불일치, 환산 안 함). `enhancement_type`은 F-16 매핑 뒤 rel_type(채무보증 → GUARANTEES)·영문 코드로 비교한다. `amount_basis`·`creditor_name`·기간은 TP 판정에는 쓰지 않고 필드별 일치율을 따로 보고(SC-07 정의 불변). SC-09는 근거의 `section_id`·`source_text_sha1`로 청크를 재생성해(F-14 `rebuild_section_chunks`) 판정한다.
+- [v0.2.14] **(D-258 (a) 사용자 결정 2026-12-10) 정답 형식 선택 키 `product`**: 정답 관계 행은 F-15 선택 필드 `product`(SUPPLIES_TO 품목 원문, 없으면 null)를 가진다 — 정답 JSONL(T-73 형식)에 선택 키 1개, 정답 초안(T-74)은 SUPPLIES_TO 행에 원문 품목이 있으면 채우고, 검수 CSV(T-75)에 `product` 칸 1개(값 칸, 잠금 아님). SUPPLIES_TO가 아닌 행의 `product`는 null(값이 있을 때 오류/경고 여부는 T-73 후속 캔버스에서 pm이 정함). **`product`는 TP 판정에 쓰지 않는다**(매칭 규칙·SC-07·08 정의 불변). 필드별 일치율 보고에 `product`를 넣을지는 [제안] T-78 캔버스에서 pm이 정한다(보고 항목일 뿐 판정 게이트 아님).
 - [v0.2.12] **(D-252 반영, 2026-12-09) 정답 범위·SC 판정 정의**(F-29 범위 안의 형식·판정식 확정, 범위 변경 아님. 상세 `docs/specs/T-74.md`·`T-78.md`):
   - **청크 밖 정답**: 정답 초안은 F-14가 선택하지 않은 섹션의 키워드 줄도 대상으로 한다. 그런 정답 행은 `chunk_id = null` + `section_id`. 이유: 청크 안 정답만 쓰면 F-14 AC 2(섹션 재현율)가 항상 100%가 되어 측정할 수 없다.
   - **정답 정규화**: 정답도 F-16 `postprocess`(합성 청크, `min_confidence` 0.0)로 정규화해 예측과 같은 금액·유형·해소 기준으로 맞춘다. 정답이 폐기되면 `GOLD_DROPPED`로 집계하고 SC 판정은 보류.
@@ -1575,6 +1583,7 @@ class ImpactResult(BaseModel):
 - **인터페이스**: `python -m eval.extraction.run --gold eval/extraction_gold --pred data/normalized/relations/llm_*.jsonl` → 관계 유형별 정밀도·재현율·F1, 오류 사례 목록
 - **완료 조건**:
   - [ ] 정답셋 50건 이상, 검수자·일자 기록
+  - [ ] [v0.2.14] (D-258 (a), 2026-12-10) 정답 JSONL 형식 검증·검수 CSV 내보내기/가져오기가 선택 키 `product`를 다룬다(있음·null·생략 모두 통과, CSV 왕복 후 값 보존). 정답셋의 `product` 채움 정도는 완료 조건이 아니다
   - [ ] SC-07, SC-08, SC-09 판정 리포트
   - [ ] 프롬프트 버전별 비교 표
 
@@ -1614,7 +1623,7 @@ class ImpactResult(BaseModel):
 
 ---
 
-## 3. 미결정 사항 (기능 수준, v0.2 / v0.2.2 / v0.2.5 / v0.2.9 / v0.2.10 / v0.2.12 갱신)
+## 3. 미결정 사항 (기능 수준, v0.2 / v0.2.2 / v0.2.5 / v0.2.9 / v0.2.10 / v0.2.12 / v0.2.14 갱신)
 
 PRD 9장(Q1~Q12)과 별개로, 구현 착수 전·중에 확인해야 하는 기능 수준의 질문이다.
 
@@ -1633,3 +1642,5 @@ PRD 9장(Q1~Q12)과 별개로, 구현 착수 전·중에 확인해야 하는 기
 | ~~U-09 [v0.2.9]~~ **해소(D-248 반영, 2026-12-09)** — 후보 중 최댓값(T-77 P5) | F-16 중복 합치기(CR-14)에서 합친 관계의 `confidence`는? (제안: 후보 중 최댓값. 대안: 최솟값 — M1 F-08 합산은 최솟값) spec·매핑에 규칙 없음 | F-16 | architect 확인 → F-16 캔버스 | F-16 캔버스 |
 | U-10 [v0.2.9] | CQ-15(추출 모델·프롬프트)와 CQ-17(노출 비율)을 웹 UI에 보이려면 REST가 필요하다. F-22 M2 엔드포인트 표에는 둘 다 없다. 추가할 것인가(예: `GET /extraction-activities/{id}`, `GET /entities/{x}/exposure-ratio?counterparty=&as_of=`), M2 UI에서는 CQ-15 근거 패널만 하고 CQ-17은 M3 F-25에서 보일 것인가? D-173 (2) "화면에 표시"는 표시하는 곳의 규칙(F-24)으로 반영했다 | F-11, F-22, F-24, M2 DoD(CQ-10~17 골든은 F-11 API로 답하므로 REST 없이도 판정 가능) | pm(범위 영향 작음) — 엔드포인트 추가가 범위 변경이면 사용자 | F-24(T-58) 캔버스 전 |
 | U-11 [v0.2.10] | F-14 AC "문서당 **평균** 선택 분량 20% 이하"의 평균은 문서별 비율(분자/분모)의 산술평균인가, 전체 분자 합 / 전체 분모 합인가? (분자·분모 정의는 v0.2.10 F-14에서 확정. 제안: 판정은 문서별 비율의 산술평균, 합 비율도 함께 리포트 — 비용은 합 비율이 맞음) | F-14, 비용 추정(T-72·T-79) | pm(정의 보충, 범위 변경 아님) | F-14(T-72) 캔버스 |
+| U-12 [v0.2.14] | F-15 `product` 추가(D-258 (a))로 도구 스키마·프롬프트가 바뀐다. 실호출 이력이 없으므로(Anthropic 0, 캐시·원장 없음) `prompts/v1.md`를 그 자리에서 고칠 것인가, `prompt_version`을 올릴 것인가(`v2` 등 — `extraction_id` 입력이 바뀜)? 제안: 실호출 0이면 v1 그대로 수정 가능, T-79 첫 실호출 이후 변경은 반드시 버전 올림 | F-15, F-16 [CR-14], F-29 프롬프트 버전 비교 | pm | T-76 후속 작업 캔버스 |
+| U-13 [v0.2.14] | 정답셋에서 SUPPLIES_TO가 아닌 행에 `product` 값이 있으면 오류인가 경고인가? (F-16은 저장하지 않고 무시. 제안: 경고 — 검수자 입력을 막지 않음) / T-78 필드별 일치율에 `product`를 넣을 것인가? (제안: 넣되 공백 정규화 후 완전 일치, 보고만) | F-29(T-73 후속·T-78) | pm | T-73 후속 캔버스, T-78 캔버스 |
