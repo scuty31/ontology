@@ -284,3 +284,4 @@
 - [2026-12-10] [pm 대행 Codex] [확정] D-277 **T-78 done** — 독립 QA PASS·반려 0, 손계산 경계 검증 포함 집중 89 passed, 비DB 전체 1,375 passed·실패 0. M2 31/42 done(74%). 다음은 T-67 독립 QA 판정. 근거 docs/qa/T-78.md.
 - [2026-12-10] [pm 대행 Codex] [확정] D-278 **T-67 done** — 독립 QA PASS·반려 0, 7688 M2·M1 53 passed·1 xfailed, CQ-17-1의 비율 정밀도 차이 재현, 근거 15개 확인, 비DB 1,375 passed·실패 0. M2 32/42 done(76%). 다음은 T-68 캔버스 확인과 T-74 시범 판단. 근거 docs/qa/T-67.md.
 - [2026-12-10] [pm 대행 Codex] [확정] D-279 **T-68 done** — GraphService M2 스냅샷·재무 시점·추출 활동·노출 비율, T-67 정밀도 피드백 유지. 7688 통합 70 passed와 평행 공시 독립 QA 1 passed, 비DB 단독 전체 1,383 passed·실패 0, 반려 0, 7688 반납. REST 노출은 U-10 범위. M2 33/42(79%). 근거 docs/qa/T-68.md.
+- [2026-12-10] [pm 대행 Codex] [확정] D-280 **T-69 done** — F-10 Turtle 내보내기와 SHACL. 7688 픽스처에서 위반 0, M1 Cypher·SPARQL 26/26, M2 SPARQL 25/25, 통합 2건 통과. 로컬 상장사 100곳에서 위반 0·경고 10, 비DB 전체 1,385건 통과·실패 0. 반려 0, 7688 반납, 7687·8010·외부 API 사용 0. M2 34/42(81%). 근거 docs/qa/T-69.md.
