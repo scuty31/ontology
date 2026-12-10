@@ -1,0 +1,120 @@
+{
+  "resolver_versions": [
+    "0.2.3+ov.1368ddae+fz.master0.9/0.05"
+  ],
+  "rows": 200,
+  "judged": 200,
+  "correct": 192,
+  "wrong": 8,
+  "skipped": 0,
+  "unreviewed": 0,
+  "accuracy": 0.96,
+  "accuracy_wilson95_lower": 0.9231,
+  "precision_resolved": 1.0,
+  "correct_rate_unresolved": 0.9398,
+  "resolution_rate_sheet": 0.335,
+  "by_method": {
+    "ALIAS": {
+      "O": 6
+    },
+    "EXACT": {
+      "O": 61
+    },
+    "UNRESOLVED": {
+      "O": 125,
+      "X": 8
+    }
+  },
+  "target": 0.95,
+  "pass": true,
+  "errors": [
+    {
+      "sheet_no": "11",
+      "filer_name": "엔에이치투자증권(주)",
+      "name_raw": "소바젠 RCPS",
+      "method": "UNRESOLVED",
+      "detail": "no_match",
+      "resolved_entity_id": "",
+      "resolved_name": "",
+      "correct_entity_id": "01602452",
+      "reviewer_note": ""
+    },
+    {
+      "sheet_no": "46",
+      "filer_name": "엔에이치투자증권(주)",
+      "name_raw": "NH Investment & Securities (H.K)Ltd.",
+      "method": "UNRESOLVED",
+      "detail": "foreign",
+      "resolved_entity_id": "",
+      "resolved_name": "",
+      "correct_entity_id": "00601809",
+      "reviewer_note": ""
+    },
+    {
+      "sheet_no": "49",
+      "filer_name": "(주)비보존제약",
+      "name_raw": "㈜편안세상텔레콤 *1) (비상장)",
+      "method": "UNRESOLVED",
+      "detail": "no_match",
+      "resolved_entity_id": "",
+      "resolved_name": "",
+      "correct_entity_id": "01653951",
+      "reviewer_note": ""
+    },
+    {
+      "sheet_no": "92",
+      "filer_name": "(주)우주일렉트로닉스",
+      "name_raw": "(주)우주에너테크(*)",
+      "method": "UNRESOLVED",
+      "detail": "no_match",
+      "resolved_entity_id": "",
+      "resolved_name": "",
+      "correct_entity_id": "",
+      "reviewer_note": ""
+    },
+    {
+      "sheet_no": "95",
+      "filer_name": "티피(주)",
+      "name_raw": "TMVW MANUFACTURING CO., LTD.",
+      "method": "UNRESOLVED",
+      "detail": "foreign",
+      "resolved_entity_id": "",
+      "resolved_name": "",
+      "correct_entity_id": "01654190",
+      "reviewer_note": ""
+    },
+    {
+      "sheet_no": "115",
+      "filer_name": "주식회사 제이티씨",
+      "name_raw": "㈜케이박스",
+      "method": "UNRESOLVED",
+      "detail": "ambiguous",
+      "resolved_entity_id": "",
+      "resolved_name": "",
+      "correct_entity_id": "01391699",
+      "reviewer_note": ""
+    },
+    {
+      "sheet_no": "119",
+      "filer_name": "한솔제지(주)",
+      "name_raw": "에이치에너지(주)",
+      "method": "UNRESOLVED",
+      "detail": "ambiguous",
+      "resolved_entity_id": "",
+      "resolved_name": "",
+      "correct_entity_id": "01718373",
+      "reviewer_note": ""
+    },
+    {
+      "sheet_no": "189",
+      "filer_name": "엔에이치투자증권(주)",
+      "name_raw": "링크플로우RCPS",
+      "method": "UNRESOLVED",
+      "detail": "no_match",
+      "resolved_entity_id": "",
+      "resolved_name": "",
+      "correct_entity_id": "01519611",
+      "reviewer_note": ""
+    }
+  ]
+}
