@@ -167,7 +167,7 @@ RR = ROOT / "data" / "normalized" / "raw_relations"
 
 
 @pytest.mark.skipif(not (RR / "ownership_2025.report.json").exists(), reason="재생성 산출물 없음")
-@pytest.mark.parametrize("year,zero,unmapped_rows", [(2025, 2, 16), (2022, 4, 1)])
+@pytest.mark.parametrize("year,zero,unmapped_rows", [(2025, 2 + 2, 16), (2022, 4, 1)])  # FY2025 0줄 보고서 = M1 2 + E 보충 2(T-86)
 def test_regenerated_report_matches_architect_recalc(year, zero, unmapped_rows):
     # architect 재계산의 "미적용 16행" = 남은 미적용 8행 + column_shift 로 건너뛴 8행(FY2025, 숫자 stock_knd)
     r = json.loads((RR / f"ownership_{year}.report.json").read_text(encoding="utf-8"))

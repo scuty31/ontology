@@ -47,8 +47,48 @@ def exported(root, tmp_path):
     return out, doc, row
 
 
-def test_no_real_gold_dir_created():
-    assert not Path("eval/extraction_gold").exists()
+REAL_GOLD = Path(__file__).resolve().parents[2] / "eval" / "extraction_gold"
+
+
+def _gold_state(root):
+    """(존재 여부, 하위 파일 (상대 경로, 크기, mtime_ns) 정렬 목록) — 읽기만 한다."""
+    if not root.exists():
+        return (False, ())
+    files = sorted((p.relative_to(root).as_posix(), p.stat().st_size, p.stat().st_mtime_ns)
+                   for p in root.rglob("*") if p.is_file())
+    return (True, tuple(files))
+
+
+@pytest.fixture(scope="module", autouse=True)
+def real_gold_state_guard():
+    """T-86: T-74 가 실제 정답셋 폴더를 만들었으므로 '없음' 대신 '이 모듈 실행 전후 상태 같음'을 지킨다.
+    모듈 끝(teardown)에서 시작 스냅샷과 비교한다 — 테스트 순서와 무관."""
+    before = _gold_state(REAL_GOLD)
+    yield before
+    after = _gold_state(REAL_GOLD)
+    assert after == before, "T-73 테스트 모듈이 실제 정답셋 경로(eval/extraction_gold)를 바꿨다"
+
+
+def test_real_gold_dir_state_unchanged_during_module(real_gold_state_guard):
+    # 옛 ID: test_no_real_gold_dir_created. 모듈 시작 이후 지금까지의 변화도 즉시 잡는다(끝 비교는 fixture teardown).
+    assert _gold_state(REAL_GOLD) == real_gold_state_guard
+
+
+def test_gold_state_snapshot_detects_create_change_delete(tmp_path):
+    root = tmp_path / "g"
+    s0 = _gold_state(root)
+    assert s0 == (False, ())
+    root.mkdir()
+    s1 = _gold_state(root)
+    assert s1 != s0
+    f = root / "a.jsonl"
+    f.write_text("x", encoding="utf-8")
+    s2 = _gold_state(root)
+    assert s2 != s1
+    f.write_text("xy", encoding="utf-8")
+    assert _gold_state(root) != s2
+    f.unlink()
+    assert _gold_state(root) == s1
 
 
 def test_export_import_roundtrip_all_o_keeps_values_and_bytes_deterministic(sample, tmp_path):

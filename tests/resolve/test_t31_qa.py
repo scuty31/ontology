@@ -237,9 +237,11 @@ def real():
     master = {e["entity_id"]: e for e in _jsonl(NORM / "entities" / "dart_master.jsonl")}
     directory = {e["entity_id"]: e for e in _jsonl(NORM / "entities" / "dart_directory.jsonl")}
     unr = {e["entity_id"]: e for e in _jsonl(NORM / "entities" / "unresolved.jsonl")}
-    rels = {fy: list(_jsonl(NORM / "relations" / f"ownership_{fy}.jsonl")) for fy in ("2025", "2022")}
+    # T-86: T-54 R7 승격으로 해소 산출물이 5개 연도(2021~2025)다. 해소 리포트·그룹 CSV 는 5개 연도 합이므로 전부 읽는다.
+    years = ("2021", "2022", "2023", "2024", "2025")
+    rels = {fy: list(_jsonl(NORM / "relations" / f"ownership_{fy}.jsonl")) for fy in years}
     evid = {}
-    for fy in ("2025", "2022"):
+    for fy in years:
         for e in _jsonl(NORM / "evidence" / f"ownership_{fy}.jsonl"):
             evid[e["evidence_id"]] = e
     with open(NORM / "resolve_report.csv", encoding="utf-8-sig", newline="") as f:
@@ -251,7 +253,9 @@ def real():
 @need_real
 def test_real_relation_counts_and_unique_ids(real):
     n = {fy: len(v) for fy, v in real["rels"].items()}
-    assert n == {"2025": 48669, "2022": 50243} and sum(n.values()) == 98912   # 0.2.2(D-87): 박상준 FY2022 1 -> 2
+    # 0.2.2(D-87): 박상준 FY2022 1 -> 2. T-86: 5개 연도 승격본(T-54 R7), 연도별 줄 수 = 파일 직접 계산, FY2022 50,243 불변
+    assert n == {"2021": 47475, "2022": 50243, "2023": 52515, "2024": 54551, "2025": 55907}
+    assert sum(n.values()) == 260691
     ids = Counter(r["relation_id"] for v in real["rels"].values() for r in v)
     assert max(ids.values()) == 1
 
@@ -276,10 +280,11 @@ def test_real_directory_disjoint_from_master_and_unlisted(real):
 @need_real
 def test_real_fuzzy_master_only_and_confidence(real):
     fz = [r for r in real["report"] if r["method"] == "FUZZY"]
-    assert len(fz) == 5 and all(r["entity_id"] in real["master"] for r in fz)
+    # T-86: 5개 연도 리포트 — FUZZY 그룹 행 6개(MASTER 한정), 관계 신뢰도 < 1.0 은 11개(= 6개 행의 relation_count 합)
+    assert len(fz) == 6 and all(r["entity_id"] in real["master"] for r in fz)
     assert all(r["candidate_source"] == "MASTER" for r in fz)
     confs = sorted(r["confidence"] for v in real["rels"].values() for r in v if r["confidence"] < 1.0)
-    assert len(confs) == 5 and all(0.9 <= c < 1.0 for c in confs)
+    assert len(confs) == 11 == sum(int(r["relation_count"]) for r in fz) and all(0.9 <= c < 1.0 for c in confs)
 
 
 @need_real
@@ -292,9 +297,10 @@ def test_real_investment_dst_rate(real):
             if r["method"] != "UNRESOLVED":
                 src[r["candidate_source"] or "OTHER"] += c
     tot = sum(agg.values())
-    assert tot == 62093
-    assert tot - agg["UNRESOLVED"] == 21518
-    assert src == {"MASTER": 5436, "DIRECTORY": 16079, "OTHER": 3}
+    # T-86: 5개 연도 합. tot = 원천 raw_relations 5개 파일의 otrCprInvstmntSttus 168,029줄 - 정확 중복 제거 24줄(resolve_exact_duplicates.csv)
+    assert tot == 168029 - 24 == 168005
+    assert tot - agg["UNRESOLVED"] == 57204
+    assert src == {"MASTER": 13906, "DIRECTORY": 43285, "OTHER": 13}
 
 
 def _person_groups():
@@ -307,7 +313,8 @@ def test_real_same_person_indistinct_by_year(real):
     with open(NORM / "resolve_person_groups.csv", encoding="utf-8-sig", newline="") as f:
         g = [r for r in csv.DictReader(f) if r["decision"] == "same_person_indistinct"]
     by_year = Counter(real["evid"][r["evidence_id"]]["bsns_year"] for r in g)
-    assert by_year == {2025: 1, 2022: 4}   # 0.2.2(D-87): 박상준(72년생/60년생) split
+    # 0.2.2(D-87): 박상준(72년생/60년생) split. T-86: 5개 연도(FY2022 4 불변), 근거 파일 직접 집계
+    assert by_year == {2021: 2, 2022: 4, 2023: 2, 2024: 1, 2025: 1}
     assert any(r["decision"] == "split" and r["filer_id"] == "01199727" for r in _person_groups())
 
 

@@ -355,7 +355,7 @@ def test_real_all_relations_have_evidence_and_major_props_100pct(year):
 
 
 @real
-@pytest.mark.parametrize("year,count", [(2025, 48857), (2022, 50447)])
+@pytest.mark.parametrize("year,count", [(2025, 48_857 + 7_288), (2022, 50447)])  # FY2025 = M1 48,857 + E 보충 7,288(T-53, D-219; T-86)
 def test_real_row_counts_and_report_consistency(year, count):
     rels = _load_out(year)
     rep = json.loads((OUT / f"ownership_{year}.report.json").read_text(encoding="utf-8"))
@@ -371,7 +371,7 @@ def test_real_row_counts_and_report_consistency(year, count):
 
 
 @real
-@pytest.mark.parametrize("year,zero,inferred,unm_knd", [(2025, 2, 67, 8), (2022, 4, 89, 1)])
+@pytest.mark.parametrize("year,zero,inferred,unm_knd", [(2025, 2 + 2, 67 + 14, 8), (2022, 4, 89, 1)])  # FY2025 = M1 + E 보충 증가분(T-86)
 def test_real_regenerated_numbers(year, zero, inferred, unm_knd):
     rep = json.loads((OUT / f"ownership_{year}.report.json").read_text(encoding="utf-8"))
     assert len(rep["reports_without_largest"]) == zero
@@ -380,6 +380,14 @@ def test_real_regenerated_numbers(year, zero, inferred, unm_knd):
     assert rep["largest_count_distribution"]["0"] == zero
     if year == 2025:
         assert rep["skipped_rows"].get("column_shift") == 8
+        # T-86: M1 대비 늘어난 항목(0줄 보고서 +2, 추정 최대주주 +14)은 전부 E 보충 제출사(market=UNKNOWN) 것
+        e_set = {json.loads(x)["entity_id"] for x in
+                 (ROOT / "data/normalized/entities/dart_master.jsonl").read_text(encoding="utf-8").splitlines()
+                 if json.loads(x)["market"] == "UNKNOWN"}
+        m1_zero = {"00133812", "00352499"}
+        assert {e["corp_code"] for e in rep["reports_without_largest"]} - m1_zero <= e_set
+        assert sum(e["corp_code"] in e_set for e in rep["reports_without_largest"]) == 2
+        assert sum(e["corp_code"] in e_set for e in rep["largest_inferred_reports"]) == 14  # M1(상장사만)은 E 0
     assert all(set(e) == {"corp_code", "rcept_no", "holder_name"} and e["holder_name"]
                for e in rep["largest_inferred_reports"])
     cs = rep["column_shift_reports"]
