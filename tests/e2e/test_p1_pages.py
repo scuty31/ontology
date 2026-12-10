@@ -29,6 +29,7 @@ def test_exposure_pages_and_share_filter():
     assert get(path, **query, limit=100, offset=total)[0] == []
     filtered, headers = get(path, **query, min_share_ratio=5, limit=500)
     assert int(headers["X-KGraph-Result-Total"]) <= total
+    assert filtered
     for item in filtered:
         for route in item["paths"]:
             for edge in route["edges"]:

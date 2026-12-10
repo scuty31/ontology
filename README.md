@@ -119,13 +119,13 @@ Docker Desktop이 필요하다(메모리 8GB 할당 기준). 이미지 `neo4j:5.
 - **(a) 이미 적재된 `kgraph-neo4j` 볼륨을 쓰는 경우**: 이 PC에 실데이터 볼륨(`kgraph_neo4j_data`)이 있다. 아래 1~4단계만 하면 데모 1~6을 재현할 수 있다. 수집·적재는 하지 않는다.
 - **(b) 처음부터 수집·적재하는 경우**: 볼륨이 없거나 비어 있다. DART API를 호출해야 한다. 아래 "처음부터 수집·적재" 절을 본다. **실행 전에 사용자 확인이 필요하다.**
 
-### 현재 적재본 (2026-12-04 T-45 재적재 기준)
+### 현재 적재본 (2026-12-10 T-54 재적재 기준)
 
 | 항목 | 값 |
 |---|---|
-| Entity | 57,445 |
-| Evidence | 14,150 |
-| HOLDS_SHARES | 98,912 (FY2022 50,243 · FY2025 48,669) |
+| Entity | 66,272 |
+| Evidence | 29,975 |
+| HOLDS_SHARES | 260,691 (FY2021 47,475 · FY2022 50,243 · FY2023 52,515 · FY2024 54,551 · FY2025 55,907) |
 | `:Hub` | 58 |
 | 해소기 버전 | 0.2.3 |
 | 별칭 지문 | 1368ddae |
@@ -136,7 +136,7 @@ Docker Desktop이 필요하다(메모리 8GB 할당 기준). 이미지 `neo4j:5.
 .venv/Scripts/python scripts/t34_query.py "MATCH ()-[r:HOLDS_SHARES]->() RETURN count(r) AS n"
 ```
 
-`{"n": 98912}`가 나오면 위 적재본과 같다. 이 스크립트는 READ 세션만 열고 7687이 아닌 URI는 거부한다.
+`{"n": 260691}`가 나오면 위 적재본과 같다. 이 스크립트는 READ 세션만 열고 7687이 아닌 URI는 거부한다.
 
 ### 1. `.env` 변수 (이름만)
 
@@ -212,7 +212,7 @@ curl -s -D - "http://127.0.0.1:8010/api/v1/paths?src=00351427&dst=00104856&max_h
 
 - HTTP 200, 본문은 JSON 배열이고 원소(상장사) **100개**.
 - 응답 순서상 첫 세 상장사는 한일시멘트(주)(`01319808`), 한일홀딩스(주)(`00162993`), (주)삼양사(`00896285`)다. 각각의 첫 대표 경로(`paths[0]`)는 `00153861 → 대상` 1홉이고, 그 엣지의 `evidence_ids`는 **`ev:2ef68460f76c54b6`**이다.
-- 태영건설은 연결이 많은 기업이라 응답에 **수 초**가 걸릴 수 있다(첫 요청 기준 약 2~3초 관측).
+- 태영건설은 연결이 많은 기업이라 응답에 **수 초**가 걸릴 수 있다(관측 1.3~4.2초 — 2026-12-10 재적재 뒤 3회 4.2·1.6·1.3초, 첫 요청이 가장 느림).
 - 100개는 노출 반환 상한이다. 결과가 상한에서 잘렸는지는 아래 "데이터 범위·시점"의 "결과 상한"을 본다.
 
 데모 4는 근거 1건(접수번호 `20230317000233`, `사업보고서 (2022.12)`, DART 뷰어 URL 포함), 데모 6은 1홉 경로 1개를 돌려준다.
@@ -230,8 +230,11 @@ curl -s -D - "http://127.0.0.1:8010/api/v1/paths?src=00351427&dst=00104856&max_h
 | 순서 | 기능 | 명령 | DART 호출량 | 근거 |
 |---|---|---|---|---|
 | 1 | F-02 기업 마스터 | `.venv/Scripts/python -m kgraph.ingest.dart.corp_master --listed-only` | 4,024회(실측: 종목코드 보유 4,023사 개황 + corpCode ZIP 1) | `docs/tasks.md` T-11, `docs/qa/T-12.md` |
-| 2 | F-03 지분 수집·정규화 FY2025 | `.venv/Scripts/python -m kgraph.ingest.dart.ownership --year 2025 --markets KOSPI,KOSDAQ,KONEX` | 2·3단계 합계 추정 약 12,500회(최악 13,586) | D-64, `docs/reports/t18_f03_full_collection.md` |
-| 3 | F-03 지분 수집·정규화 FY2022 | `.venv/Scripts/python -m kgraph.ingest.dart.ownership --year 2022` | (2단계와 합산) 실측: 2026-12-02 기록 11,941회 | `docs/reports/t18_f03_full_collection.md`, `docs/reports/t18a_report.md` |
+| 2 | F-03 지분 수집·정규화 FY2025 | `.venv/Scripts/python -m kgraph.ingest.dart.ownership --year 2025 --markets KOSPI,KOSDAQ,KONEX` | 수집 전 추정: 2·3단계 합계 약 12,500회(최악 13,586) | D-64, `docs/reports/t18_f03_full_collection.md` |
+| 3 | F-03 지분 수집·정규화 FY2022 | `.venv/Scripts/python -m kgraph.ingest.dart.ownership --year 2022` | 2026-12-02 하루 누적 11,941회(`dart_usage.json`, 단계별 분리 미확인) | `docs/reports/t18_f03_full_collection.md`, `docs/reports/t18a_report.md` |
+| 3-1 | F-03 확장 수집 FY2024 | `.venv/Scripts/python -m kgraph.ingest.dart.ownership --year 2024 --daily-cap 16092` | 실측 6,929회(`network_calls`) | `docs/reports/t53_report.md` |
+| 3-2 | F-03 확장 수집 FY2023 | `.venv/Scripts/python -m kgraph.ingest.dart.ownership --year 2023 --daily-cap 16092` | 실측 6,845회(`network_calls`) | `docs/reports/t53_report.md` |
+| 3-3 | F-03 확장 수집 FY2021 | `.venv/Scripts/python -m kgraph.ingest.dart.ownership --year 2021 --daily-cap 10552` | 실측 6,663회(`network_calls`) | `docs/reports/t53_report.md` |
 | 4 | F-08 엔터티 해소 | `.venv/Scripts/python -m kgraph.resolve --in data/normalized/raw_relations --out data/normalized` | 0회 | `docs/reports/t30_report.md`, `docs/reports/t33_report.md` |
 | 5 | F-09 적재 | `.venv/Scripts/python -m kgraph.store.load --all` | 0회 (약 1분) | `docs/reports/t45_report.md`, `docs/reports/t44_report.md` |
 
@@ -242,11 +245,11 @@ curl -s -D - "http://127.0.0.1:8010/api/v1/paths?src=00351427&dst=00104856&max_h
 
 ## 데이터 범위·시점
 
-### 적재 범위 (현재 적재본, M1)
+### 적재 범위 (현재 적재본, 2026-12-10 T-54)
 
 - 출처: DART 정기보고서 주요정보 API 중 타법인출자현황·최대주주현황(사업보고서).
-- 적재 사업연도: **FY2022, FY2025** 두 해. FY2021·FY2023·FY2024는 적재하지 않았다(M2에서 확장 예정).
-- 관계(HOLDS_SHARES) 98,912개. 관계의 최소 접수일(`disclosed_at`)은 **2022-04-26**이다.
+- 적재 사업연도: **FY2021~FY2025** 다섯 해(FY2025는 KONEX 외 기타법인(E) 보충 포함).
+- 관계(HOLDS_SHARES) 260,691개. 관계의 최소 접수일(`disclosed_at`)은 **2021-05-10**이다.
   기준 시점이 이를수록 그때까지 접수된 근거가 적어 결과가 적거나 빌 수 있다.
 
 ### `as_of`(기준 시점) 규칙

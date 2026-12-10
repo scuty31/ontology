@@ -1,11 +1,13 @@
-# T-54 보고서 — 확장 연도 해소(0.2.3) + 7687 재적재 + C-5 (integrator, 2026-12-10)
+# T-54 보고서 — 확장 연도 해소(0.2.3) + 7687 재적재 + C-5 (integrator, 2026-12-10, 최종)
 
-**상태: R6 뒤·R7 전에서 멈춤(pm 판단 대기).** R1~R6(오프라인)과 R9·R10(e2e 파일 수정), R13 ②(README 호출량 칸)까지 했다. R7(해소 산출물 승격)·R8(7687 적재)·R11·R12·R13 ①③④는 하지 않았다. **7687 쓰기 0, 8010 기동 0, 7688 0, DART·data.go.kr·Anthropic 0.** 7687을 쓰지 않았으므로 사용 알림 파일은 만들지 않았다.
+**상태: R1~R13 실행 완료 → `review` 요청.** 1차 실행은 R6 뒤에서 멈췄고(Q1~Q3), pm 판정 D-271(캔버스 개정 2, 커밋 `f3df67c`) 뒤 재개했다. 남은 pm 판정: R12 골든 2건 차이(7장), 10장 8 비DB 실패는 R7 직후 목록과 같음(T-86 대상, 9장).
 
-멈춘 이유(캔버스 7장 "소유 파일 밖 수정이 필요하면 멈추고 보고"): 해소 CLI가 `entities/dart_directory.jsonl`도 다시 쓰며, 그 파일을 승격하지 않으면 R8 ③ "rejected 0"을 지킬 수 없다. 그런데 이 파일은 캔버스 6장 "읽기만"이고 R7 승격 목록에 없다(9장 Q1).
-
-- 시각: 착수 전 검수 17:08 KST, R2 승격 끝 약 17:17, 재해소 17:18~17:20(종료 코드 0), 대조·검사·테스트 끝 17:26.
-- 캔버스 11장: 직접 기입(착수 전 검수 6항목 + 실행 중 멈춤 질문 Q1~Q3).
+- 사용량: **7687 쓰기 1회(`--all`, MERGE, 삭제·reset 0)**, 8010 기동 1회, 7688 0, DART·data.go.kr·Anthropic 0.
+- 사용 알림 `docs/claude_gpt/2026-12-10_T-54_claude.md`: **시작 17:51:21 KST, 종료(반납) 17:58:43 KST**(8010 LISTEN 0 확인).
+- 사용자 확인: D-264 (2)(2026-12-10 16:10 KST "진행 승인", MERGE 적재·삭제 없음). 범위·자원 변경 없음.
+- 오케스트레이터 시작 시각 알림: 이 에이전트에 SendMessage 도구가 없어 **보내지 못했다**. 시작 시각은 알림 파일 시작 줄(17:51:21)로 갈음한다.
+- 시간 순서: 착수 전 검수 17:08 → R2 17:17 → 1차 재해소 17:18~17:20 → 멈춤 17:26 → (D-271) 재개 확인 17:37 → R4 재실행 17:37:57~17:39:27 → R7 17:40:46 → 비DB 테스트(10분 13초) → 알림 시작 17:51:21 → 적재 17:51:46~17:56:17 → 8010·e2e·골든 → 8010 종료 17:58:20 → 알림 종료 17:58:43.
+- 캔버스 11장: 착수 전 검수 6항목, 1차 멈춤 질문 Q1~Q3, "개정 2 확인" 줄과 재개 전 확인 ①②③을 직접 기입했다.
 
 ## 1. FY2025 승격(R1·R2)
 
@@ -18,123 +20,218 @@
 | `ownership_2025.manifest_summary.json` | `de56c936…` | `8f82276c…` |
 | `.parts/` 항목 수 | 8,046 | 5,540 |
 
-- R1: 위 10개 md5와 `.parts` 개수가 캔버스 값과 전부 일치(17:08 측정).
-- R2 ①: 공식 6종을 `data/work/t54/backup_fy2025_ykn/`로 복사, md5 목록 `data/work/t54/backup_fy2025_ykn.md5`(5,545행) = 복사 전 공식 목록 `official_fy2025_before.md5` (`diff` 출력 0).
-- R2 ②③: 공식 `.parts/`를 지우고 작업 경로 `.parts/`를 통째로 복사, 나머지 5종 복사. 승격 뒤 공식 목록 `official_fy2025_after.md5` = 작업 경로 목록 `work_fy2025e.md5`(8,051행, `diff` 출력 0), `.parts` 8,046개. `data/work/t53_fy2025e/`는 그대로 둠.
+- R1: 위 10개 md5와 `.parts` 개수가 캔버스 값과 전부 같다(17:08 측정).
+- R2 ① 백업: 공식 6종을 `data/work/t54/backup_fy2025_ykn/`로 복사했다. 목록 `backup_fy2025_ykn.md5`(5,545행)와 복사 전 공식 목록 `official_fy2025_before.md5`의 `diff` 출력은 0이다.
+- R2 ②③ 교체: 공식 `.parts/`를 통째로 교체하고 나머지 5종을 복사했다. 승격 뒤 공식 목록 `official_fy2025_after.md5`와 작업 경로 목록 `work_fy2025e.md5`(8,051행)의 `diff` 출력은 0, `.parts`는 8,046개다. `data/work/t53_fy2025e/`는 그대로 두었다.
 
-## 2. M1 해소 산출물 백업(R3)
+## 2. M1 해소 산출물 백업(R3, 개정 2 보충 포함)
 
-`data/work/t54/backup_m1_resolved/`(목록 `backup_m1_resolved.md5` = 복사 전 공식 목록, `diff` 0):
+`data/work/t54/backup_m1_resolved/` 목록은 `backup_m1_resolved.md5`이고, 복사 전 공식 목록과 `diff` 출력이 0이다.
 
 | 파일 | md5 |
 |---|---|
-| `relations/ownership_2022.jsonl` | `6ab2a3f3…` (50,243) |
-| `relations/ownership_2025.jsonl` | `ff695558…` (48,669) |
-| `evidence/ownership_2022.jsonl` | `f20f6f73…` |
-| `evidence/ownership_2025.jsonl` | `e0a1b413…` |
-| `entities/unresolved.jsonl` | `7679cf3f…` (45,401) |
+| `relations/ownership_2022.jsonl` | `6ab2a3f3…` (50,243줄) |
+| `relations/ownership_2025.jsonl` | `ff695558…` (48,669줄) |
+| `evidence/ownership_2022.jsonl` · `evidence/ownership_2025.jsonl` | `f20f6f73…` · `e0a1b413…` |
+| `entities/unresolved.jsonl` | `7679cf3f…` (45,401줄) |
+| **[개정 2] `entities/dart_directory.jsonl`** | `6a4a0043…` (8,021줄, 17:37 보충) |
 | `resolve_report.csv` | `c2aa1fb5…` |
 | `resolve_exact_duplicates.csv` · `resolve_merged.csv` · `resolve_person_groups.csv` | `9e75fe32…` · `678fe671…` · `847108c4…` |
 | `resolve_self_loops.csv` · `resolve_summary.json` · `resolve_summary.md` | `e36a96e9…` · `1ee079fe…` · `435986a3…` |
 
-공식 `entities/dart_master.jsonl` `1ed68c03…`, `entities/dart_directory.jsonl` `6a4a0043…`, `evidence/dart_master.jsonl` `1f80afa5…` — 재해소 전후 동일(스테이징 출력이라 공식 파일은 안 바뀜). **단, 해소 CLI 출력에는 `dart_directory.jsonl`이 포함된다**(3장 R5 ③, 9장 Q1).
+`entities/dart_master.jsonl`(`1ed68c03…`)과 `evidence/dart_master.jsonl`(`1f80afa5…`)은 해소·승격 전후 md5가 같다.
 
 ## 3. 재해소·M1 보존 대조·스테이징 검사(R4~R6)
 
 ### R4
 
-`.venv/Scripts/python -m kgraph.resolve --in data/normalized/raw_relations --out data/work/t54/normalized` → **종료 코드 0**(로그 `data/work/t54/logs/resolve.log`, WARNING 0). 입력 5개(`.parts` 제외), `resolver_version` `0.2.3+ov.1368ddae+fz.master0.9/0.05`, `skipped_overrides` 없음. 원천 261,786행 → 관계 260,691, 자기 고리 버림 456, 합산 그룹 581(1,195행), 이상치 34, 완전 중복 버림 25, 개인 그룹 split 19·same_person 960·indistinct 10, 신규 엔터티 미해소·개인 53,515 + 이름표 8,734.
+- **1차**(디렉터리 입력, 파일 순서 2021→2025): 출력 `data/work/t54/normalized/`, 목록 `staging.md5`, 종료 코드 0. 비교용으로 남겨 두었다.
+- **2차(개정 2, 승격 원본)**: 아래 명령으로 실행했다.
+  ```
+  R=data/normalized/raw_relations; .venv/Scripts/python -m kgraph.resolve --in $R/ownership_2022.jsonl --in $R/ownership_2025.jsonl --in $R/ownership_2021.jsonl --in $R/ownership_2023.jsonl --in $R/ownership_2024.jsonl --out data/work/t54/normalized_r2
+  ```
+  - 결과: **종료 코드 0**, 로그 `logs/resolve_r2.log`, 목록 `staging_r2.md5`.
+- 해소기: `0.2.3+ov.1368ddae+fz.master0.9/0.05`, `skipped_overrides` 없음.
+- 처리 수치:
+  - 원천 261,786행 → 관계 260,691
+  - 버린 행: 자기 고리 456, 완전 중복 25
+  - 합산 그룹 581
+  - 개인 그룹: split 19 · same_person 960 · indistinct 10
+  - 신규 엔터티: 미해소·개인 53,515, 이름표 8,734
+- **1차와 2차 md5 비교**:
+  - 관계 5개·근거 5개·`dart_directory.jsonl`은 같다.
+  - 1차와 다른 것은 `unresolved.jsonl`(`0bbfe5dc…` → `93a4d948…`)과 `resolve_*` 7개뿐이다.
+  - 따라서 R5 ④의 "관계·근거·`dart_directory` md5 = 1차 `staging.md5`" 조건을 충족한다.
 
-### R5 M1 보존 대조(JSON 비교, `data/work/t54/compare_m1.py` → `compare_m1.json`)
+### R5 M1 보존 대조(`normalized_r2` 기준)
 
-비교 규칙: 줄을 JSON으로 읽고, 나중에 추가된 null 기본값 키(`section_id`·`source_text_sha1`·`controlling_person_name`·`group_category`)는 값이 null이면 키 없음과 같게 본다(D-186 (4)). 이 규칙이 없으면 근거·엔터티 모든 줄이 "다름"으로 나온다(첫 실행 결과, 원인 = 모델 필드 추가뿐).
+- 스크립트: `data/work/t54/compare_m1.py normalized_r2`, 결과 `compare_m1_r2.json`. 1차 결과는 `compare_m1.json`에 있다.
+- 비교 방식: 줄을 JSON으로 읽어 비교한다. 나중에 추가된 null 기본값 키(`section_id`·`source_text_sha1`·`controlling_person_name`·`group_category`)는 값이 null이면 키가 없는 것과 같게 본다(D-186 (4)).
 
-| 항목 | 결과 |
-|---|---|
-| ① FY2022 관계 | 백업 50,243 = 스테이징 50,243, 한쪽만 0·0, 내용 다름 0 (파일 md5도 `6ab2a3f3…`로 바이트 동일) |
-| ① FY2022 근거 | 5,051 = 5,051, 한쪽만 0·0, 내용 다름 0 |
-| ② FY2025 관계 | 백업 48,669개 전부 스테이징에 같은 내용(빠짐 0·다름 0). 추가 7,238개 전부 제출 법인 `corp_cls = E`(E 아닌 추가 0) |
-| ② FY2025 근거 | 백업 5,076개 전부 같음. 추가 367개 전부 E 제출사(217사, 이 중 백업에 있던 제출사 0) |
-| ③ 개인 그룹 `resolve_person_groups` | 백업 376행 전부 스테이징에 있고 `entity_ids`·판정 변화 0(스테이징 989행) |
-| ③ `resolve_report` (역할·API·제출회사·원문명) | 백업 키 77,095개 전부 있음. 엔터티 집합이 다른 키 7개 — **7개 모두 백업 ID를 그대로 포함하고 새 연도 PER ID가 더해진 것**(예: `src·hyslrSttus·00184667·유석훈` 백업 `PER:6ccaba073852` → 스테이징 그 ID + 2개). M1 행의 ID 변화는 0(① ② 관계 끝점 비교로도 확인) |
-| ③ `unresolved.jsonl` | 백업 45,401개 ID 전부 있음(빠짐 0). **표시 속성이 바뀐 엔터티 4,465개**: `aliases` 3,816, `name_ko` 1,101(전부 ORG). ID 불변 |
-| 참고 `dart_directory.jsonl` | 공식 8,021개 전부 같은 내용, 스테이징 추가 713개 |
-
-판정: **①② 차이 0, ③ 엔터티 ID 변화 0** → R5 정의상 통과. 다만 ③의 표시 속성 변화(Q2)와 `dart_directory` 추가(Q1)는 pm 판단이 필요하다고 보고 7687 쓰기 전에 멈췄다.
-
-`name_ko` 변화 원인: 해소 CLI는 파일 순서대로 엔터티를 모으고 같은 ID면 첫 엔터티를 유지하며 별칭만 합친다(`_merge_entity`, 최대 5개). 입력 첫 파일이 FY2022 → FY2021로 바뀌어 미해소 이름의 대표 표기가 FY2021 원문으로 바뀌었다. 예 5행:
-
-| entity_id | M1 `name_ko` | 스테이징 `name_ko` |
+| 항목 | 결과 | 판정 |
 |---|---|---|
-| `UNR:00110fa8def5` | 에스지아이 세미콘 첨단소재 투자조합 | 에스지아이세미콘첨단소재투자조합 |
-| `UNR:00988d060893` | T&L EUROPEd.o.o | T&L EUROPE d.o.o |
-| `UNR:009fb712454c` | 케이제이그린에너지 | 케이제이그린에너지(주) |
-| `UNR:023f0c621424` | 에스케이에스 에코서비스 제일호 사모투자합자회사 | 에스케이에스에코서비스제일호사모투자합자회사 |
-| `UNR:03221136a1a7` | 파인트리3호창업벤처전문사모투자합자회사 | 파인트리3호창업벤처전문사모투자 합자회사 |
+| ① FY2022 관계 | 50,243 = 50,243. 한쪽에만 있는 것 0·0, 내용 다름 0. 파일도 바이트까지 같음(`6ab2a3f3…`) | 통과 |
+| ① FY2022 근거 | 5,051 = 5,051, 차이 0 | 통과 |
+| ② FY2025 관계 | 백업 48,669개 전부 같은 내용으로 있음. 추가 7,238개는 전부 `corp_cls = E` 제출사 | 통과 |
+| ② FY2025 근거 | 백업 5,076개 전부 같음. 추가 367개는 전부 E 제출사 217곳이고, 이 중 백업에 있던 제출사는 0 | 통과 |
+| ③ `resolve_person_groups` | 백업 376행 전부 있고 `entity_ids`·판정 변화 0(r2는 989행) | 통과 |
+| ③ `resolve_report` | 백업 키 77,095개 전부 있음. 엔터티 집합이 다른 키 7개는 모두 백업 ID를 그대로 포함하고 새 연도 PER ID만 더해짐(포함 관계가 아닌 키 0) | 통과 |
+| ③ `unresolved.jsonl` ID | 백업 45,401개 전부 있음 | 통과 |
+| ④ `name_ko` 변경 | **61**(상한 61). 원인은 61건 모두 FY2025 E 보충 제출사 행에서 먼저 나온 이름이다. 58건은 원문명 그대로, 3건은 정제명(`name_clean`)으로 확인 | 통과 |
+| ④ M1 별칭 빠짐 | **45**(상한 45). 별칭 최대 5개 규칙 때문에 새 연도 표기가 끼어들어 빠짐 | 통과 |
+| ④ 그 밖 속성 변경 | 0 | 통과 |
+| ④ 공식 `dart_directory` 8,021개 | 내용 변경 0, 빠짐 0, 추가 713 | 통과 |
 
-### R6 스테이징 검사
+`name_ko` 변경 예 5행(M1 → r2, 처음 나온 곳):
 
-| 연도 | 관계 | 근거 | 근거 참조 누락 | 자기 고리 | `valid_to` null | `share_class` OTHER | 최소 `disclosed_at` | 공식 `dart_directory`로 적재 시 끝점 없음 |
-|---|---:|---:|---:|---:|---:|---:|---|---:|
-| 2021 | 47,475 | 4,871 | 0 | 0 | 47,475 | 116 | 2021-05-10 | 451 |
-| 2022 | 50,243 | 5,051 | 0 | 0 | 50,243 | 145 | 2022-04-26 | 0 |
-| 2023 | 52,515 | 5,209 | 0 | 0 | 52,515 | 149 | 2023-04-13 | 191 |
-| 2024 | 54,551 | 5,378 | 0 | 0 | 54,551 | 167 | 2024-04-11 | 265 |
-| 2025 | 55,907 | 5,443 | 0 | 0 | 55,907 | 185 | 2025-04-14 | 216 |
-| 합 | **260,691** | **25,952** | 0 | 0 | — | — | — | **1,123** |
+| entity_id | M1 | r2 | 처음 나온 곳 |
+|---|---|---|---|
+| `UNR:00110fa8def5` | 에스지아이 세미콘 첨단소재 투자조합 | 에스지아이세미콘첨단소재투자조합 | FY2025 E 제출사 `00260356` |
+| `UNR:03cedb79cee4` | 제이드 신기술조합 제79호 | 제이드신기술조합제79호 | FY2025 E `00972293` |
+| `UNR:062082407fe9` | 주식회사 덴컴 | 덴컴 | FY2025 E `00164876` |
+| `UNR:07c349eefb66` | 티아이피엠디엠제1호사모투자합자회사 | 티아이피엠디엠제1호사모투자 합자회사 | FY2025 E `00138321` |
+| `UNR:029611dbf7b2` | 오아시스비즈니스(주) | 오아시스비즈니스 | FY2025 E `00158909`(정제명) |
 
-- 같은 relation_id 중복(파일 간 포함) 0, 빈 `evidence_ids` 0, 미해소 엔터티 ID 중복 0. 스테이징 엔터티(마스터 + 스테이징 이름표 + 스테이징 미해소) 기준 끝점 누락 0.
-- 해소율(5개 연도 합, `resolve_summary.md`): 이름 34.9%·끝점 37.4%(EXACT 24.8%·ALIAS 1.6%·FUZZY 0.0%·UNRESOLVED 44.2%·PERSON 29.3%, 끝점 기준). 연도별 분리 해소율은 CLI가 내지 않는다(요약은 5개 연도 합).
-- FY2024 숫자형 `stock_knd`(티이엠씨 사업보고서 1건): 원천 단계에서 이미 `share_class = OTHER`로 매핑돼 있고 스테이징 관계 11개도 전부 OTHER로 남음(보정 안 함). 캔버스의 "12행"은 원천 F-03 리포트 행 수, 관계는 합산 뒤 11개.
-- 열린 관계(`valid_to` null): 스테이징은 해소 단계라 전부 null — 종료일은 적재 때 `compute_valid_to`가 정한다(재분류 규칙은 범위 밖).
-- 스테이징 md5 목록 `data/work/t54/staging.md5`(관계 `4eef16d2…`·`6ab2a3f3…`·`676e00d6…`·`1a6f167f…`·`f0cc9be6…`, 미해소 `0bbfe5dc…`, 이름표 `cf1d740e…`).
+별칭이 빠진 예: `UNR:0268b9057390` 롯데스타트업펀드 — M1의 `…1호(***)`가 빠지고 `…1호 (*8)`가 들어왔다. 나머지 예는 `compare_m1_r2.json`에 있다.
 
-## 4. 해소 산출물 승격(R7) — **하지 않음**
+### R6 스테이징 검사(r2, 1차와 같은 값)
 
-`data/normalized/relations`·`evidence/ownership_*`·`unresolved.jsonl`·`resolve_*`는 M1 그대로다(공식 md5 = R3 기준). Q1 답에 따라 `dart_directory.jsonl` 포함 여부를 정해 승격한다.
+| 연도 | 관계 | 근거 | 근거 참조 누락 | 자기 고리 | `share_class` OTHER | 최소 `disclosed_at` |
+|---|---:|---:|---:|---:|---:|---|
+| 2021 | 47,475 | 4,871 | 0 | 0 | 116 | 2021-05-10 |
+| 2022 | 50,243 | 5,051 | 0 | 0 | 145 | 2022-04-26 |
+| 2023 | 52,515 | 5,209 | 0 | 0 | 149 | 2023-04-13 |
+| 2024 | 54,551 | 5,378 | 0 | 0 | 167 | 2024-04-11 |
+| 2025 | 55,907 | 5,443 | 0 | 0 | 185 | 2025-04-14 |
+| 합 | **260,691** | **25,952** | 0 | 0 | — | — |
 
-## 5. 7687 재적재(R8) — **하지 않음**
+- 무결성: 같은 relation_id 중복(파일 간 포함) 0, 빈 `evidence_ids` 0, 끝점 엔터티 누락 0(마스터 + r2 이름표 + r2 미해소 기준).
+- 해소율(5개 연도 합, `resolve_summary.md`): 이름 34.9%, 끝점 37.4%. 끝점 기준 내역은 EXACT 24.8%·ALIAS 1.6%·UNRESOLVED 44.2%·PERSON 29.3%다. 연도별 해소율은 CLI가 따로 내지 않는다.
+- FY2024 숫자형 `stock_knd`(티이엠씨 사업보고서 1건)는 원천 단계에서 OTHER로 매핑됐다. 합산 뒤 관계 11개가 모두 OTHER로 남았다(보정 안 함).
 
-7687 쓰기·읽기 0. 적재 전 스냅샷도 아직 측정하지 않았다(적재 직전에 잼). Q1을 (a)로 정해 승격하면 기대값은 다음과 같다(파일 기준 계산):
+## 4. 해소 산출물 승격(R7)
 
-- Entity = 마스터 4,023 + 이름표 8,734 + 미해소·개인 53,515 = **66,272**(현재 57,445 = 4,023 + 8,021 + 45,401)
-- Evidence = 마스터 근거 4,023 + 지분 근거 25,952 = **29,975**(현재 14,150)
-- HOLDS_SHARES = **260,691**(FY2021 47,475·FY2022 50,243·FY2023 52,515·FY2024 54,551·FY2025 55,907), 현재 98,912 → MERGE라 옛 관계 잔존 없음이 기대(FY2022·FY2025 M1 관계 ID 전부 유지)
+- 복사 대상(원본 `data/work/t54/normalized_r2/`, 17:40:46):
+  - `relations/ownership_{2021..2025}.jsonl`
+  - `evidence/ownership_{2021..2025}.jsonl`
+  - `entities/unresolved.jsonl`, `entities/dart_directory.jsonl`
+  - `resolve_*` 7개
+- 검증: 승격 뒤 목록 `promoted_r7.md5`와 `staging_r2.md5`의 `diff` 출력이 0이다.
+- 손대지 않은 것: `data/normalized/ftc/`, `dart_master` 두 파일.
+
+## 5. 7687 재적재(R8)
+
+### ① 쓰기 전 스냅샷(17:51, 읽기 세션, `logs/7687_before.txt`)
+
+- 노드: Entity 57,445, Evidence 14,150, `:Hub` 58, `:Listed` 2,770, ExtractionActivity 0
+- 관계: HOLDS_SHARES 98,912(FY2022 50,243 · FY2025 48,669). 이 중 닫힘 42,817 · 열림 56,095
+- DDL: 제약 7, 인덱스 RANGE 13 · FULLTEXT 1 · LOOKUP 2
+
+### ② 실행
+
+`.venv/Scripts/python -m kgraph.store.load --all`(기본 입력·허브 파일, `--ftc-manifest` 없음)을 17:51:46~17:56:17에 실행했다. **rc 0**, 출력 `logs/load_all.json`.
+
+### ③ 결과
+
+| 항목 | 값 | 기대 | 판정 |
+|---|---|---|---|
+| entities | inserted 8,827 · updated 57,445 · **rejected 0** | — | 충족 |
+| evidence | inserted 15,825 · updated 14,150 · **rejected 0** | — | 충족 |
+| extraction_activities | inserted 0 · rejected 0 | 0 · 0 | 충족 |
+| relations | inserted 161,779 · updated 98,912 · **rejected 0** | — | 충족 |
+| Entity | **66,272** | 4,023 + 8,734 + 53,515 = 66,272 | 일치 |
+| Evidence | **29,975** | 4,023 + 25,952 = 29,975 | 일치 |
+| HOLDS_SHARES | **260,691** | 파일 줄 수 합 260,691 | 일치 |
+| HOLDS_SHARES 연도별 | FY2021 47,475 · FY2022 50,243 · FY2023 52,515 · FY2024 54,551 · FY2025 55,907 | 파일 줄 수와 같음 | 일치 |
+| `valid_to` 재계산 | closed 202,958 · opened 0 · unchanged 57,733. DB 상태는 닫힘 203,397 · 열림 57,294 | — | 기록 |
+| 연도별 열린 관계 | FY2021 359 · FY2022 252 · FY2023 384 · FY2024 503 · FY2025 55,796 | — | 기록(재분류는 범위 밖) |
+| `:Hub` | 58(missing 0) | 58 | 충족 |
+| `:Listed` | 2,770 | `dart_master` 상장 3시장 2,770 | 일치 |
+| 제약 / 인덱스 | **9 / 16**(RANGE 15 = 제약 소유 9 + 단독 6, FULLTEXT 1. 그 밖에 LOOKUP 2) | 9 / 16 | 충족 |
+
+시장별 Entity: UNLISTED 8,734 · UNKNOWN 54,768 · KOSDAQ 1,834 · KOSPI 828 · KONEX 108. 종류별: ORG 44,181 · PERSON 22,091.
+
+### ④ 옛 관계 잔존
+
+DB 관계 수 260,691 = 파일 관계 수 260,691이다. 잔존 0이고 삭제한 것도 없다.
 
 ## 6. e2e(R9·R10·R11)
 
-- R9 `tests/e2e/test_m1_demo.py`: `expected_coverage()` 추가 — `data/normalized/entities/dart_master.jsonl`의 `market` ∈ {KOSPI, KOSDAQ, KONEX} 수, `relations/ownership_*.jsonl` 줄 수 합, 관계 `basis_date` 연도 집합을 계산하고 파일이 없으면 이유 있는 skip. `test_demo_1_coverage`는 같음 비교 2개 + 연도 집합 ⊆ 비교. 숫자 리터럴 `2_770`·`98_912` 제거(`grep` 0). 현재(M1) 파일로 계산하면 `(2770, 98912, {'2022','2025'})` — 옛 고정값과 같음.
-- R10 `tests/e2e/test_p1_pages.py`: `assert filtered` 1줄 추가(`grep` 1건).
-- R11 실행: **하지 않음**(재적재 전). `KGRAPH_E2E` 없이 수집만: 11 skipped.
+- **R9** `tests/e2e/test_m1_demo.py`
+  - `expected_coverage()`가 파일에서 기대값을 계산한다: `data/normalized/entities/dart_master.jsonl`에서 `market` ∈ {KOSPI, KOSDAQ, KONEX} 수, `relations/ownership_*.jsonl` 줄 수 합, 관계 `basis_date` 연도 집합.
+  - 파일이 없으면 이유를 적고 skip한다.
+  - `test_demo_1_coverage`는 같음 비교 2개와 연도 집합 ⊆ 비교 1개로 이뤄진다.
+  - `grep "2_770\|98_912"` 결과 0건이다.
+- **R10** `tests/e2e/test_p1_pages.py`: `assert filtered` 1줄을 추가했다.
+- **R11**
+  - 8010은 README 명령으로 기동했다: `.venv/Scripts/python -m uvicorn kgraph.api.main:app --host 127.0.0.1 --port 8010`, `/health` = `{"status":"ok","graph":"ok"}`.
+  - `KGRAPH_E2E=1 .venv/Scripts/python -m pytest -q tests/e2e -p no:cacheprovider` → **11 passed**(skip 0, 실패 0, 32.37s).
+- 데모 3 응답 시간(3회, curl `time_total`): **4.16초 · 1.62초 · 1.27초**(`logs/demo3_times.txt`).
+- 데모 3 내용은 README 기대와 같다: 100개이고, 앞 세 곳은 `01319808`·`00162993`·`00896285`, 첫 경로는 1홉, 근거는 `ev:2ef68460f76c54b6`이다.
 
-## 7. M1 골든(R12) — 하지 않음
+## 7. M1 골든(R12)
 
-## 8. README(R13)
+- 명령: `.venv/Scripts/python -m eval.cq_golden.run --milestone M1 --verified-receipts eval/cq_golden/receipts_verified.txt --report data/work/t54/logs/cq_golden_m1.md`(T-39 명령, 7687 읽기, 보고서는 작업 폴더에 둬서 `eval/reports/`를 덮어쓰지 않음)
+- 결과: **18/20 passed**, 종료 코드 1. M1 적재본에서는 20/20(T-39)이었다. 골든 yaml은 고치지 않았다.
 
-- ② 처음부터 수집·적재 표만 반영: 2단계 칸 "수집 전 추정: 2·3단계 합계 약 12,500회(최악 13,586)", 3단계 칸 "2026-12-02 하루 누적 11,941회(`dart_usage.json`, 단계별 분리 미확인)", 행 3-1 FY2024(`--daily-cap 16092`, 6,929회)·3-2 FY2023(6,845회)·3-3 FY2021(`--daily-cap 10552`, 6,663회) 추가(T-53 보고서 실측 `network_calls`). `git diff --stat README.md` = 7줄(+5 −2), 이 표 hunk 하나.
-- ①③④(현재 적재본 수치·데모 3 시간·적재 범위)는 재적재 뒤.
+| 케이스 | 차이 | 원인(integrator 판단, pm 판정 필요) |
+|---|---|---|
+| CQ-01_1 (`as_of` 2024-06-30) | 기대는 FY2022 관계 3행(`rel:34f1e9c4…`·`rel:341ee021…`·`rel:b52d1956…`, 2022-12-31). 실제는 같은 세 상대방의 FY2023 관계(2023-12-31, `rel:603f00e6…` 등) — 에코프로비엠 주식 수·장부가, 자본재공제조합 지분율이 FY2023 값이다. 근거 접수번호가 오프라인 확인 목록에 없음(`ev:8442d3ea…`) | 확장 연도 때문에 생긴 정당한 변화로 보인다. 2024-06-30 시점에는 FY2023 사업보고서(2024년 3월 접수)가 최신이라 FY2022 관계가 닫혔다 |
+| CQ-02_1 (`as_of` 2024-06-30) | 기대는 FY2022 최대주주 5행. 실제는 같은 5명(같은 PER ID·지분율·주식 수)의 FY2023 관계(2023-12-31, 새 relation_id). 근거 접수번호가 확인 목록에 없음(`ev:f521d19c…`) | 위와 같음(시점 의미상 맞는 답). 골든 기대값·확인 접수번호 갱신은 pm·architect 판단 |
 
-## 9. 테스트·남은 문제·pm 질문
+나머지 18건은 통과했다. 케이스별 p95 최대는 39.17ms(CQ-01_1)다.
 
-### 테스트(캔버스 10장 8)
+## 8. README 변경(R13)
 
-- `.venv/Scripts/python -m pytest -q -m "not neo4j and not live" -p no:cacheprovider` → **4 failed, 1,336 passed, 11 skipped, 280 deselected**(118s, 로그 `data/work/t54/logs/pytest_nondb.log`).
-  - 3건은 **R2 승격 때문**(FY2025 M1 원천 고정값): `tests/ingest/test_ownership_qa.py::test_real_row_counts_and_report_consistency[2025-48857]`(지금 56,145), `::test_real_regenerated_numbers[2025-2-67-8]`(지금 `reports_without_largest` 4·`largest_inferred_reports` 81·미매핑 stock_knd 8), `tests/ingest/test_ownership_d80.py::test_regenerated_report_matches_architect_recalc[2025-2-16]`(지금 `reports_without_largest` 4). 둘 다 `tests/**` 읽기만이라 고치지 않음.
-  - 1건은 **이 작업과 무관**: `tests/eval/test_extraction_gold_qa.py::test_no_real_gold_dir_created` — `eval/extraction_gold/`가 17:15에 생김(동시 진행 중인 T-74 GPT 미추적 산출물).
-- `tests/common/test_config_qa.py` → 56 passed.
+`git diff --stat README.md` = 14줄 추가·11줄 삭제, hunk 5개로 모두 네 곳 안에 있다.
 
-### pm 질문(캔버스 11장에도 기입)
+1. **"현재 적재본" 표**(119행 근처): 제목을 "2026-12-10 T-54 재적재 기준"으로 바꾸고 Entity 66,272 · Evidence 29,975 · HOLDS_SHARES 260,691(연도별 5개)을 넣었다. `:Hub` 58, 해소기 0.2.3, 별칭 지문 1368ddae는 그대로다. 확인 Cypher 기대값은 `{"n": 260691}`이다(136행 hunk).
+2. **"처음부터 수집·적재" 표**(230행 근처): 2단계 칸은 "수집 전 추정", 3단계 칸은 "2026-12-02 하루 누적 11,941회(`dart_usage.json`, 단계별 분리 미확인)"로 바꿨다. 3-1 FY2024 6,929회, 3-2 FY2023 6,845회, 3-3 FY2021 6,663회 행을 추가했다(T-53 명령·`network_calls`).
+3. **데모 3 응답 시간**(212행): "관측 1.3~4.2초 — 2026-12-10 재적재 뒤 3회 4.2·1.6·1.3초, 첫 요청이 가장 느림"으로 바꿨다.
+4. **"적재 범위" 절**(245행 근처): FY2021~FY2025(FY2025 E 보충 포함), 관계 260,691개, 최소 `disclosed_at`을 **2021-05-10**으로 바꿨다(DB에서 다시 잰 값).
 
-- **Q1 `dart_directory.jsonl`**: 해소 CLI 출력에 `entities/dart_directory.jsonl`이 있다(스테이징 8,734 = 공식 8,021 전부 동일 + 신규 713). 승격하지 않으면 1,123개 관계가 끝점 없음으로 rejected(R8 ③ 위반). 제안 (a) R3 백업에 공식 `dart_directory.jsonl`을 더하고 R7 승격 목록·5장 소유 파일에 넣는다(기존 8,021개 내용 불변 확인됨). (b) 넣지 않으면 R8 ③ 완료 조건을 바꿔야 한다.
-- **Q2 미해소 엔터티 표시 속성**: ID 변화는 0이지만 4,465개(`name_ko` 1,101·`aliases` 3,816)가 MERGE로 7687 값이 바뀐다(검색 문자열 포함). 해소 규칙 변경 없이 입력 연도가 늘어서 생기는 결과. 수용하면 그대로 진행, 수용하지 않으면 해소 규칙(대표 표기 선택) 변경 = 별도 작업.
-- **Q3 실데이터 고정값 테스트 3건**: R2로 실패. 기대값 갱신(FY2025 병합본 값) 담당 지정 필요(완료 조건 8 "실패 0"은 이것 없이 못 맞춤).
+키 패턴 grep 결과 0건, 40자리 16진수 0건이다.
 
-### 재개 방법(답을 받으면)
+## 9. 테스트·남은 문제
 
-현재 상태 그대로 이어서 R7(스테이징 → 공식 복사, md5 = `staging.md5`) → 7687 알림 시작 줄 → R8 → 8010 → R11·R12 → README ①③④ → 알림 종료 줄. 되돌리기가 필요하면 `backup_fy2025_ykn/`(R2)·`backup_m1_resolved/`(R3)로 복원.
+### 비DB 테스트(10장 8): R7 직후 실패 목록 — T-86 입력
+
+`.venv/Scripts/python -m pytest -q -m "not neo4j and not live" -p no:cacheprovider`(R7 직후, 7687 쓰기 전) → **8 failed, 1,332 passed, 11 skipped, 280 deselected**(613.91s). 로그는 `data/work/t54/logs/pytest_nondb_r7.log`이고, 실패는 모두 허용 목록 안이다. 테스트는 고치지 않았다.
+
+| 테스트 ID | 실제값(기대값) | 원인 |
+|---|---|---|
+| `tests/ingest/test_ownership_qa.py::test_real_row_counts_and_report_consistency[2025-48857]` | 56,145줄(48,857) | R2 |
+| `tests/ingest/test_ownership_qa.py::test_real_regenerated_numbers[2025-2-67-8]` | `reports_without_largest` 4(2). 참고: `largest_inferred_reports` 81(67), 미매핑 stock_knd 8(8) | R2 |
+| `tests/ingest/test_ownership_d80.py::test_regenerated_report_matches_architect_recalc[2025-2-16]` | `reports_without_largest` 4(2) | R2 |
+| `tests/resolve/test_t31_qa.py::test_real_relation_counts_and_unique_ids` | 연도별 관계 {2025: 55,907, 2022: 50,243} vs ({2025: 48,669, 2022: 50,243}) | R7 |
+| `tests/resolve/test_t31_qa.py::test_real_fuzzy_master_only_and_confidence` | 해당 행 6(5) | R7 |
+| `tests/resolve/test_t31_qa.py::test_real_investment_dst_rate` | 168,005(62,093) — 5개 연도 합 | R7 |
+| `tests/resolve/test_t31_qa.py::test_real_same_person_indistinct_by_year` | `KeyError: 'ev:1c0c355f94602002'` — 테스트가 FY2022·FY2025 근거만 읽는 가정 | R7 |
+| `tests/eval/test_extraction_gold_qa.py::test_no_real_gold_dir_created` | `eval/extraction_gold/` 있음(17:15 생성) | T-74 |
+
+- 1차(R2 직후, 17:26)에는 위 1~3행과 8행, 4건이었다. R7 승격으로 `tests/resolve/test_t31_qa.py` 4건이 늘었다.
+- 그 밖에서 새로 생긴 실패는 0이다. R7 뒤 이 작업이 데이터를 바꾼 곳은 7687뿐이고, 비DB 테스트는 7687을 읽지 않으므로 제출 시점 실패는 위 목록과 같다고 본다. 10장 8 "실패 0"은 T-86 done 뒤 pm이 재실행해 판정한다.
+- `.venv/Scripts/python -m pytest -q tests/common/test_config_qa.py -p no:cacheprovider` → **56 passed**.
+
+### 남은 일·한계
+
+- **R12 2건(CQ-01_1·CQ-02_1)**: 골든 기대값이 M1(FY2022·FY2025 두 해) 기준이다. 확장 연도에서 `as_of` 2024-06-30의 답이 FY2023 관계로 바뀐다. 갱신할지는 pm 판정, 고칠 경우 골든 yaml은 architect 몫이다.
+- **확장 연도 열린 관계**: FY2021 359 · FY2022 252 · FY2023 384 · FY2024 503(수치만 보고). `classify_open_relations` 재분류는 범위 밖이다(D-153 (b)).
+- **미해소 엔터티 표시 속성**: `name_ko` 61개·별칭 45개가 7687에서 바뀌었다. 상한 안이다(D-271).
+- **T-86**: 위 8건(실데이터 고정값 7건 + 정답 폴더 1건)의 기대값 갱신.
+- **오케스트레이터 알림**: SendMessage 도구가 없어 R8 시작 시각을 따로 알리지 못했다(알림 파일 시작 줄 17:51:21로 갈음).
+- 되돌리기가 필요하면 `backup_fy2025_ykn/`(R2)와 `backup_m1_resolved/`(R3, `dart_directory` 포함)로 파일을 복원할 수 있다. 다만 7687을 M1 상태로 되돌리려면 reset이 필요하므로 그때 사용자 확인을 받아야 한다.
 
 ### 생성·변경 파일
 
-- 추적 변경: `docs/specs/T-54.md`(11장만), `tests/e2e/test_m1_demo.py`, `tests/e2e/test_p1_pages.py`, `README.md`(R13 ② 표 1곳), 새 `docs/reports/t54_report.md`.
-- `data/`(git 제외): 공식 FY2025 원천 6종 교체(R2), `data/work/t54/`(백업 2종·md5 목록 6개·스테이징 `normalized/`·`compare_m1.py`·`compare_m1.json`·`logs/`).
-- `src/`·`config/`·`ontology/` 변경 0. 커밋 없음. 다른 작업 파일(`docs/specs/T-74.md`, T-74 미추적 파일)은 건드리지 않음.
+- 추적 변경:
+  - `docs/specs/T-54.md`(11장만)
+  - `tests/e2e/test_m1_demo.py`, `tests/e2e/test_p1_pages.py`
+  - `README.md`(R13 네 곳)
+  - `docs/reports/t54_report.md`(이 파일)
+  - 새 파일 `docs/claude_gpt/2026-12-10_T-54_claude.md`(알림 시작·종료 줄)
+- `data/`(git 제외):
+  - 공식 FY2025 원천 6종 교체(R2)
+  - 해소 산출물 승격(R7)
+  - `data/work/t54/`: 백업 2종, md5 목록(`backup_*`·`official_fy2025_*`·`work_fy2025e`·`staging`·`staging_r2`·`promoted_r7`), 1차·2차 스테이징, `compare_m1.py`, `compare_m1.json`, `compare_m1_r2.json`, `logs/`(해소·적재·7687 전후·데모 3·e2e·골든·pytest)
+- `src/`·`config/`·`ontology/`·골든 yaml 변경 0, 커밋 0. `eval/extraction_gold/**`·T-74 파일·`tests/**`(e2e 2개 외)는 건드리지 않았다.

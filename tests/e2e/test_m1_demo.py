@@ -2,6 +2,7 @@
 
 import json
 import os
+from pathlib import Path
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 from urllib.request import urlopen
 
@@ -17,6 +18,9 @@ TAEYOUNG = "태영건설"
 # Listed endpoints of the verified direct path in eval/cq_golden/CQ-04_1.yaml.
 PATH_SRC = "00351427"
 PATH_DST = "00104856"
+# Files loaded into 7687 by `python -m kgraph.store.load --all` (default input).
+NORMALIZED = Path(__file__).resolve().parents[2] / "data" / "normalized"
+LISTED_MARKETS = {"KOSPI", "KOSDAQ", "KONEX"}
 
 
 def get(path, **params):
@@ -65,11 +69,31 @@ def historical_exposure(taeyoung_id):
     return get(f"/entities/{quote(taeyoung_id, safe='')}/exposure", max_hops=3, as_of=HISTORICAL_DATE)
 
 
+def expected_coverage():
+    """Expected coverage computed from the loaded normalized files (C-5: no fixed counts)."""
+    master = NORMALIZED / "entities" / "dart_master.jsonl"
+    relation_files = sorted((NORMALIZED / "relations").glob("ownership_*.jsonl"))
+    if not master.is_file() or not relation_files:
+        pytest.skip(f"normalized files missing: {master} or {NORMALIZED / 'relations'}/ownership_*.jsonl")
+    with master.open(encoding="utf-8") as f:
+        listed = sum(1 for line in f if line.strip() and json.loads(line).get("market") in LISTED_MARKETS)
+    relations = 0
+    years = set()
+    for path in relation_files:
+        with path.open(encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    relations += 1
+                    years.add(json.loads(line)["basis_date"][:4])
+    return listed, relations, years
+
+
 def test_demo_1_coverage():
+    listed, relations, years = expected_coverage()
     coverage = get("/meta/coverage")
-    assert coverage["entities"]["listed"] == 2_770
-    assert coverage["relations"]["by_type"]["HOLDS_SHARES"] == 98_912
-    assert {"2022", "2025"} <= coverage["relations"]["by_year"].keys()
+    assert coverage["entities"]["listed"] == listed
+    assert coverage["relations"]["by_type"]["HOLDS_SHARES"] == relations
+    assert years <= coverage["relations"]["by_year"].keys()
 
 
 def test_demo_2_search(search_results, taeyoung_id):
