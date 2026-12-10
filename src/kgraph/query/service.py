@@ -4,6 +4,7 @@
 - `$as_of` 는 항상 DATE: None 은 `date.today()` 로 바꿔 넘긴다(datetime 이 오면 date 로 자른다).
 - 스냅샷 선택(CR-04): (rel_type, src, dst, share_class | 'UNSPECIFIED') 그룹마다
   basis_date DESC, disclosed_at DESC, confidence DESC, relation_id ASC 첫 건. 평행 출처는 키가 달라 둘 다 나온다.
+- M2는 같은 유형·방향·공시 출처에서 최신 보고서에 속한 관계를 모두 반환한다(CR-17).
 - 반환 PathEdge.props: 저장명 `share_count` 를 0.4절 이름 `shares` 로 되돌린다(CR-07). 값이 없는 일반 속성은 넣지 않는다.
   basis_date / disclosed_at / valid_to 는 PathEdge 필드에 없으므로 props 에 `datetime.date` 로 항상 담는다(D-73; 열린 관계의 valid_to 는 None).
 - 집계(최소 홉, 대표 경로 등)는 하지 않는다(D-32, F-12 몫).
@@ -19,7 +20,10 @@ from neo4j import GraphDatabase, NotificationDisabledClassification
 from neo4j.exceptions import Neo4jError
 
 from kgraph.common.config import Settings, get_settings
-from kgraph.common.models import Entity, Event, EventType, Evidence, FinancialFact, PathEdge, RelType
+from kgraph.common.models import (
+    AmountBasis, Entity, Event, EventType, Evidence, ExposureRatio, ExtractionActivity,
+    FinancialFact, PathEdge, RelType,
+)
 
 log = logging.getLogger(__name__)
 
@@ -44,9 +48,26 @@ _SNAPSHOT = (
     "WITH t, s, e, sc, from_holder_report, collect(r)[0] AS r "
     "WHERE r.confidence >= $min_confidence "
 )
+_MIXED_SNAPSHOT = (
+    "WITH startNode(r) AS s, endNode(r) AS e, type(r) AS t, r "
+    "OPTIONAL MATCH (ev:Evidence {evidence_id: r.evidence_ids[0]}) WHERE t <> 'HOLDS_SHARES' "
+    "WITH t, s, e, r, "
+    "CASE WHEN t = 'HOLDS_SHARES' THEN coalesce(r.share_class, 'UNSPECIFIED') END AS sc, "
+    "CASE WHEN t = 'HOLDS_SHARES' THEN r.holder_role IS NOT NULL END AS from_holder_report, "
+    "CASE WHEN t <> 'HOLDS_SHARES' THEN coalesce(ev.filer_id, ev.source_type) END AS source_key "
+    "ORDER BY r.basis_date DESC, r.disclosed_at DESC, r.confidence DESC, r.relation_id ASC "
+    "WITH t, s, e, sc, from_holder_report, source_key, collect(r) AS relations "
+    "UNWIND CASE WHEN t = 'HOLDS_SHARES' THEN [relations[0]] ELSE "
+    "[item IN relations WHERE item.basis_date = relations[0].basis_date "
+    "AND item.disclosed_at = relations[0].disclosed_at] END AS r "
+    "WITH t, s, e, sc, r WHERE r.confidence >= $min_confidence "
+)
 _EDGE_RETURN = (
     "RETURN t AS rel_type, s.entity_id AS src_id, e.entity_id AS dst_id, properties(r) AS props "
     "ORDER BY rel_type, src_id, dst_id, sc, r.relation_id "
+)
+_FINANCIAL_PREFERENCE = (
+    "CASE f.fs_div WHEN 'CFS' THEN 0 ELSE 1 END, f.disclosed_at DESC, f.fact_id ASC"
 )
 
 
@@ -214,9 +235,11 @@ class GraphService:
             raise ValueError(f"direction must be OUT/IN/BOTH: {direction!r}")
         types = self._check_rel_types(rel_types)
         pat = {"OUT": f"(a)-[r:{types}]->(b)", "IN": f"(a)<-[r:{types}]-(b)", "BOTH": f"(a)-[r:{types}]-(b)"}[direction]
+        match = f"MATCH (a:Entity {{entity_id: $id}}) MATCH {pat} WHERE b:Entity AND {_VISIBLE} "
+        selection = (f"{_SNAPSHOT}{_EDGE_RETURN}" if types == "HOLDS_SHARES"
+                     else f"{_MIXED_SNAPSHOT}{_EDGE_RETURN}")
         rows = self._run(
-            f"MATCH (a:Entity {{entity_id: $id}}) MATCH {pat} WHERE b:Entity AND {_VISIBLE} "
-            f"{_SNAPSHOT}{_EDGE_RETURN} LIMIT $limit",
+            f"{match}{selection} LIMIT $limit",
             id=entity_id, as_of=_as_date(as_of), min_confidence=float(min_confidence), limit=int(limit))
         return [self._edge(r, "FORWARD" if r["src_id"] == entity_id else "BACKWARD") for r in rows]
 
@@ -237,7 +260,7 @@ class GraphService:
                          ids=ids)
         rows = self._run(
             f"MATCH (a:Entity)-[r:{_REL_UNION}]->(b:Entity) WHERE a.entity_id IN $ids AND b.entity_id IN $ids "
-            f"AND {_VISIBLE} {_SNAPSHOT}{_EDGE_RETURN}",
+            f"AND {_VISIBLE} {_MIXED_SNAPSHOT}{_EDGE_RETURN}",
             ids=ids, as_of=_as_date(as_of), min_confidence=0.0)
         return [self._entity(r["p"]) for r in ents], [self._edge(r) for r in rows]
 
@@ -256,13 +279,70 @@ class GraphService:
                 out.append(Evidence(**{k: _py(p.get(k)) for k in Evidence.model_fields}))
         return out
 
-    def get_financials(self, entity_id: str, years: list[int] | None = None) -> list[FinancialFact]:
-        """M1 적재분이 없으면 빈 리스트. fiscal_year, account, fs_div 순."""
+    def get_financials(self, entity_id: str, years: list[int] | None = None,
+                       as_of: date | None = None) -> list[FinancialFact]:
+        """조회 시점에 공개된 연도·계정별 재무 사실. 연결재무제표를 우선한다."""
         rows = self._run(
-            "MATCH (f:FinancialFact {entity_id: $id}) WHERE $years IS NULL OR f.fiscal_year IN $years "
-            "RETURN properties(f) AS p ORDER BY f.fiscal_year, f.account, f.fs_div",
-            id=entity_id, years=list(years) if years is not None else None)
+            "MATCH (f:FinancialFact {entity_id: $id}) "
+            "WHERE f.disclosed_at <= $as_of AND ($years IS NULL OR f.fiscal_year IN $years) "
+            "WITH f.fiscal_year AS fiscal_year, f.account AS account, f "
+            f"ORDER BY {_FINANCIAL_PREFERENCE} "
+            "WITH fiscal_year, account, head(collect(f)) AS f "
+            "RETURN properties(f) AS p ORDER BY fiscal_year, account",
+            id=entity_id, years=list(years) if years is not None else None, as_of=_as_date(as_of))
         return [FinancialFact(**{k: _py(r["p"].get(k)) for k in FinancialFact.model_fields}) for r in rows]
+
+    def get_extraction_activity(self, extraction_id: str) -> ExtractionActivity | None:
+        rows = self._run("MATCH (a:ExtractionActivity {extraction_id: $id}) RETURN properties(a) AS p",
+                         id=extraction_id)
+        return ExtractionActivity.model_validate(rows[0]["p"]) if rows else None
+
+    def get_exposure_ratio(self, entity_id: str, counterparty_id: str,
+                           as_of: date | None = None) -> ExposureRatio:
+        rows = self._run(
+            "MATCH (x:Entity {entity_id: $id}), (z:Entity {entity_id: $target}) "
+            "CALL (x, z) { "
+            "MATCH (x)-[r:HOLDS_SHARES]->(z) WHERE r.holder_role IS NULL AND r.book_value_krw IS NOT NULL "
+            f"AND {_VISIBLE} {_SNAPSHOT}"
+            "RETURN coalesce(sum(r.book_value_krw), 0) AS book_value_krw "
+            "} "
+            "CALL (x, z) { "
+            "MATCH (x)-[r:GUARANTEES]->(z) "
+            f"WHERE {_VISIBLE} AND r.amount_orig IS NOT NULL "
+            "MATCH (ev:Evidence {evidence_id: r.evidence_ids[0]}) WHERE ev.filer_id = $id "
+            "WITH r ORDER BY r.basis_date DESC, r.disclosed_at DESC "
+            "WITH collect(r) AS guarantees "
+            "RETURN [r IN guarantees WHERE r.basis_date = guarantees[0].basis_date "
+            "AND r.disclosed_at = guarantees[0].disclosed_at | "
+            "{amount_krw: r.amount_krw, amount_basis: r.amount_basis}] AS latest "
+            "} "
+            "CALL (x) { "
+            "MATCH (x)<-[:FACT_OF]-(f:FinancialFact {account: 'TOTAL_EQUITY'}) WHERE f.disclosed_at <= $as_of "
+            f"WITH f ORDER BY f.fiscal_year DESC, {_FINANCIAL_PREFERENCE} "
+            "WITH head(collect(f)) AS f RETURN f.value_krw AS equity_krw, f.fiscal_year AS equity_fiscal_year "
+            "} "
+            "RETURN book_value_krw, latest, equity_krw, equity_fiscal_year",
+            id=entity_id, target=counterparty_id, as_of=_as_date(as_of), min_confidence=0.0,
+        )
+        row = rows[0] if rows else {}
+        by_basis: dict[AmountBasis, int] = {"LIMIT": 0, "BALANCE": 0, "UNSPECIFIED": 0}
+        foreign = 0
+        for guarantee in row.get("latest", []):
+            amount = guarantee["amount_krw"]
+            if amount is None:
+                foreign += 1
+                continue
+            basis = guarantee["amount_basis"] or "UNSPECIFIED"
+            by_basis[basis] += amount
+        book_value = row.get("book_value_krw", 0)
+        guarantee_total = sum(by_basis.values())
+        exposure = book_value + guarantee_total
+        equity = row.get("equity_krw")
+        return ExposureRatio(book_value_krw=book_value, guarantee_krw=guarantee_total,
+                             guarantee_krw_by_basis=by_basis, exposure_krw=exposure,
+                             equity_krw=equity, equity_fiscal_year=row.get("equity_fiscal_year"),
+                             ratio=exposure / equity if equity is not None and equity > 0 else None,
+                             foreign_guarantee_count=foreign)
 
     def get_events(self, entity_id: str | None = None, since: date | None = None,
                    types: list[EventType] | None = None) -> list[Event]:

@@ -283,3 +283,4 @@
 - [2026-12-10] [pm 대행 Codex] [확정] D-276 **T-87 done** — README 4단계 1줄, 독립 재현 93초·종료 0·승격본 MD5 12/12 일치·변경 0, 설정 검증 56 passed, 제출 비DB 1,368 passed·실패 0. QA PASS·반려 0. M2 30/42(71%). 다음 QA T-78 → T-67. 근거 docs/qa/T-87.md.
 - [2026-12-10] [pm 대행 Codex] [확정] D-277 **T-78 done** — 독립 QA PASS·반려 0, 손계산 경계 검증 포함 집중 89 passed, 비DB 전체 1,375 passed·실패 0. M2 31/42 done(74%). 다음은 T-67 독립 QA 판정. 근거 docs/qa/T-78.md.
 - [2026-12-10] [pm 대행 Codex] [확정] D-278 **T-67 done** — 독립 QA PASS·반려 0, 7688 M2·M1 53 passed·1 xfailed, CQ-17-1의 비율 정밀도 차이 재현, 근거 15개 확인, 비DB 1,375 passed·실패 0. M2 32/42 done(76%). 다음은 T-68 캔버스 확인과 T-74 시범 판단. 근거 docs/qa/T-67.md.
+- [2026-12-10] [pm 대행 Codex] [확정] D-279 **T-68 done** — GraphService M2 스냅샷·재무 시점·추출 활동·노출 비율, T-67 정밀도 피드백 유지. 7688 통합 70 passed와 평행 공시 독립 QA 1 passed, 비DB 단독 전체 1,383 passed·실패 0, 반려 0, 7688 반납. REST 노출은 U-10 범위. M2 33/42(79%). 근거 docs/qa/T-68.md.

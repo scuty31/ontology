@@ -116,6 +116,17 @@ class ExtractionActivity(BaseModel):
     pipeline_version: str
 
 
+class ExposureRatio(BaseModel):
+    book_value_krw: int
+    guarantee_krw: int
+    guarantee_krw_by_basis: dict[AmountBasis, int]
+    exposure_krw: int
+    equity_krw: int | None
+    equity_fiscal_year: int | None
+    ratio: float | None
+    foreign_guarantee_count: int
+
+
 # ---- 질의 결과 모델 (F-11~F-13, F-17, F-22 공용) ----
 class PathEdge(BaseModel):
     relation_id: str
