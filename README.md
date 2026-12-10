@@ -235,7 +235,7 @@ curl -s -D - "http://127.0.0.1:8010/api/v1/paths?src=00351427&dst=00104856&max_h
 | 3-1 | F-03 확장 수집 FY2024 | `.venv/Scripts/python -m kgraph.ingest.dart.ownership --year 2024 --daily-cap 16092` | 실측 6,929회(`network_calls`) | `docs/reports/t53_report.md` |
 | 3-2 | F-03 확장 수집 FY2023 | `.venv/Scripts/python -m kgraph.ingest.dart.ownership --year 2023 --daily-cap 16092` | 실측 6,845회(`network_calls`) | `docs/reports/t53_report.md` |
 | 3-3 | F-03 확장 수집 FY2021 | `.venv/Scripts/python -m kgraph.ingest.dart.ownership --year 2021 --daily-cap 10552` | 실측 6,663회(`network_calls`) | `docs/reports/t53_report.md` |
-| 4 | F-08 엔터티 해소 | `.venv/Scripts/python -m kgraph.resolve --in data/normalized/raw_relations --out data/normalized` | 0회 | `docs/reports/t30_report.md`, `docs/reports/t33_report.md` |
+| 4 | F-08 엔터티 해소 | `.venv/Scripts/python -m kgraph.resolve --in data/normalized/raw_relations/ownership_2022.jsonl --in data/normalized/raw_relations/ownership_2025.jsonl --in data/normalized/raw_relations/ownership_2021.jsonl --in data/normalized/raw_relations/ownership_2023.jsonl --in data/normalized/raw_relations/ownership_2024.jsonl --out data/normalized` | 0회 | `docs/reports/t30_report.md`, `docs/reports/t33_report.md`, `docs/reports/t54_report.md` (D-271. 같은 ID의 엔터티는 처음 본 표시 이름을 유지하므로 입력 순서를 고정한다.) |
 | 5 | F-09 적재 | `.venv/Scripts/python -m kgraph.store.load --all` | 0회 (약 1분) | `docs/reports/t45_report.md`, `docs/reports/t44_report.md` |
 
 - 1단계 `--listed-only`는 실행 기록에 명령 원문이 없어, 산출물(종목코드 보유 법인 4,023개 Entity)과 기능 명세의 CLI로 맞춘 인자다.
