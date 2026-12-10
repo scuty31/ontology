@@ -35,7 +35,7 @@ COLUMNS = (
     "row_type", "doc_key", "gold_id", "decision", "doc_done", "rcept_no", "corp_code", "corp_name",
     "stratum", "fiscal_year", "chunk_id", "section_id", "section_title", "rel_type", "subject_name",
     "object_name", "is_anonymous", "creditor_name", "amount", "amount_unit_raw", "currency",
-    "amount_basis", "ratio_pct", "enhancement_type", "start_date", "end_date", "basis_date",
+    "amount_basis", "ratio_pct", "product", "enhancement_type", "start_date", "end_date", "basis_date",
     "confidence", "evidence_text", "review_note",
 )
 LOCKED = KEY_CELLS | {"row_type", "doc_key", "gold_id", "corp_name", "stratum", "fiscal_year", "section_title"}
@@ -278,6 +278,9 @@ def _validate_records(root: Path, docs, groups, report, *, docs_dir=None, rcept_
             if signature in duplicates:
                 report.add(path, "DUPLICATE", "repeated relationship candidate", severity="warning", **location)
             duplicates.add(signature)
+            if rel.rel_type != "SUPPLIES_TO" and rel.product is not None:
+                report.add(path, "PRODUCT_NOT_SUPPLY", "product is only used for SUPPLIES_TO rows",
+                           severity="warning", **location)
             if source is not None and not _source_match(rel, source):
                 report.add(path, "EVIDENCE_NOT_FOUND", "evidence absent from the selected source", **location)
 

@@ -11,7 +11,7 @@ from typing import Annotated, Literal
 from uuid import uuid4
 
 import anthropic
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model, field_validator
 
 from kgraph.common.config import Settings
 from kgraph.extract.budget import Ledger, Pricing, Usage, ZERO, load_pricing, write_json
@@ -38,12 +38,18 @@ class _RelationFields(BaseModel):
     currency: Currency | None
     amount_basis: Literal["LIMIT", "BALANCE", "UNSPECIFIED"] | None
     ratio_pct: float | None = Field(ge=0, le=100)
+    product: str | None = None
     enhancement_type: Literal["채무보증", "채무인수", "자금보충", "책임준공", "기타"] | None
     start_date: DateText | None
     end_date: DateText | None
     basis_date: DateText | None
     evidence_text: str = Field(min_length=1)
     confidence: float = Field(ge=0, le=1)
+
+    @field_validator("product", mode="before")
+    @classmethod
+    def _blank_product_is_none(cls, value):
+        return None if isinstance(value, str) and not value.strip() else value
 
 
 def _tool_model(allow_member_of_group: bool) -> type[BaseModel]:
