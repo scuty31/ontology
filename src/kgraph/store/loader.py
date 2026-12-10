@@ -7,9 +7,12 @@
 """
 from __future__ import annotations
 
+import json
 import logging
+import math
+import re
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from datetime import date
 from pathlib import Path
 from typing import Any, TypeVar
@@ -18,7 +21,7 @@ from neo4j import Driver, GraphDatabase
 from pydantic import BaseModel
 
 from kgraph.common.config import Settings
-from kgraph.common.models import Entity, Event, Evidence, FinancialFact, Relation
+from kgraph.common.models import Entity, Event, Evidence, ExtractionActivity, FinancialFact, Relation
 
 from . import schema
 
@@ -41,6 +44,11 @@ RESERVED_RELATION_PROPS = {
 SHARE_CLASSES = frozenset({"COMMON", "PREFERRED", "OTHER"})
 HOLDER_ROLES = frozenset({"LARGEST_SHAREHOLDER", "RELATED_PARTY"})
 MAX_REJECT_EXAMPLES = 5
+EXTRACTION_ID = re.compile(r"ext:[0-9a-f]{16}")
+ENHANCEMENT_TYPES = {"DEBT_ASSUMPTION", "FUNDING_SUPPLEMENT", "COMPLETION_GUARANTEE", "OTHER"}
+M2_DATE_PROPS = {"start_date", "end_date"}
+M2_FLOAT_PROPS = {"amount_orig", "sales_ratio", "purchase_ratio"}
+M2_STRING_PROPS = {"currency", "amount_basis", "creditor_name", "enhancement_type", "product", "extraction_id"}
 
 T = TypeVar("T")
 
@@ -57,6 +65,42 @@ class ValidToStats(BaseModel):
     closed: int = 0       # 새로 값이 정해졌거나 값이 바뀐 수
     opened: int = 0       # 이전 값이 지워진 수
     unchanged: int = 0
+
+
+def load_ftc_completeness(path: Path) -> dict[str, dict[str, bool]]:
+    """Summarize completeness by endpoint and designation month."""
+    completeness: dict[str, dict[str, bool]] = {}
+    with path.open(encoding="utf-8") as stream:
+        for line in stream:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            months = completeness.setdefault(row["endpoint"], {})
+            month = row["presentn_ym"]
+            months[month] = months.get(month, True) and row["status"] in {"OK", "EMPTY"}
+    return completeness
+
+
+def _ftc_valid_to(basis: date, months: Mapping[str, bool]) -> date | None:
+    current = f"{basis.year:04d}{basis.month:02d}"
+    following = min((month for month in months if month > current), default=None)
+    if following is None or months[following] is not True:
+        return None
+    return date(int(following[:4]), int(following[4:]), 1)
+
+
+def _m2_reject_reason(relation: Relation, activities: set[str]) -> str | None:
+    props = relation.props
+    extraction_id = props.get("extraction_id")
+    if (relation.method == "LLM") != (extraction_id is not None):
+        return "extraction_id_rule"
+    if extraction_id is not None and str(extraction_id) not in activities:
+        return "extraction_not_found"
+    if props.get("amount_krw") is not None and props.get("currency") != "KRW":
+        return "amount_krw_non_krw"
+    if relation.rel_type == "CREDIT_ENHANCEMENT" and props.get("enhancement_type") not in ENHANCEMENT_TYPES:
+        return "missing_enhancement_type"
+    return None
 
 
 class _Rejects:
@@ -204,7 +248,7 @@ class GraphLoader:
     @staticmethod
     def entity_props(e: Entity) -> dict[str, Any]:
         search_text = " ".join(p for p in [e.name_ko, e.name_en, *e.aliases] if p)
-        return {
+        props = {
             "kind": e.kind,
             "name_ko": e.name_ko,
             "name_en": e.name_en,
@@ -219,6 +263,11 @@ class GraphLoader:
             "is_resolved": e.is_resolved,
             "evidence_ids": list(e.evidence_ids),
         }
+        props.update(
+            controlling_person_name=e.controlling_person_name if e.kind == "GROUP" else None,
+            group_category=e.group_category if e.kind == "GROUP" else None,
+        )
+        return props
 
     def load_entities(self, items: Iterable[Entity]) -> LoadStats:
         rej = _Rejects()
@@ -284,6 +333,39 @@ class GraphLoader:
         return rej.stats(inserted, updated)
 
     # ------------------------------------------------------------------ 관계
+    def load_extraction_activities(self, items: Iterable[ExtractionActivity]) -> LoadStats:
+        rejected = _Rejects()
+        grouped: dict[str, list[ExtractionActivity]] = defaultdict(list)
+        for item in items:
+            grouped[item.extraction_id].append(item)
+        accepted = []
+        for ident, group in grouped.items():
+            item = group[0]
+            if any(other != item for other in group):
+                for _ in group:
+                    rejected.add("duplicate_extraction_id", ident)
+            elif not EXTRACTION_ID.fullmatch(ident):
+                rejected.add("invalid_extraction_id", ident)
+            elif not all(value.strip() for value in (item.model_id, item.prompt_version, item.pipeline_version)):
+                rejected.add("invalid_props", ident)
+            else:
+                accepted.append(item)
+        inserted = updated = 0
+        for batch in _batches(accepted):
+            existing = self._existing(
+                "MATCH (n:ExtractionActivity) WHERE n.extraction_id IN $ids RETURN n.extraction_id AS id",
+                [item.extraction_id for item in batch],
+            )
+            self._run(
+                "UNWIND $rows AS row MERGE (n:ExtractionActivity {extraction_id: row.extraction_id}) "
+                "SET n.model_id = row.model_id, n.prompt_version = row.prompt_version, "
+                "n.pipeline_version = row.pipeline_version",
+                rows=[item.model_dump() for item in batch],
+            )
+            updated += len(existing)
+            inserted += len(batch) - len(existing)
+        return rejected.stats(inserted, updated)
+
     @staticmethod
     def relation_props(r: Relation) -> dict[str, Any]:
         """Relation.props -> Neo4j 속성(이름·타입 변환). 부적합하면 ValueError(메시지 = 거부 사유 코드)."""
@@ -320,11 +402,28 @@ class GraphLoader:
         for k, v in src.items():
             if k in ("share_ratio", "share_count", "book_value_krw") and r.rel_type == "HOLDS_SHARES" and v is None:
                 continue
-            if isinstance(v, str) and k.endswith("_date"):  # M2: start_date/end_date -> DATE
+            if r.rel_type == "HOLDS_SHARES":
+                if isinstance(v, str) and k.endswith("_date"):
+                    try:
+                        v = date.fromisoformat(v)
+                    except ValueError as error:
+                        raise ValueError("invalid_props") from error
+            elif v is not None:
                 try:
-                    v = date.fromisoformat(v)
-                except ValueError as e:
-                    raise ValueError("invalid_props") from e
+                    if k in M2_DATE_PROPS:
+                        v = date.fromisoformat(v)
+                    elif k == "amount_krw":
+                        v = _to_int(v)
+                        if not -(2**63) <= v < 2**63:
+                            raise ValueError("amount_krw outside Neo4j INTEGER range")
+                    elif k in M2_FLOAT_PROPS:
+                        v = float(v)
+                        if not math.isfinite(v):
+                            raise ValueError("non-finite float")
+                    elif k in M2_STRING_PROPS:
+                        v = str(v)
+                except (ValueError, TypeError, OverflowError) as error:
+                    raise ValueError("invalid_props") from error
             out[k] = v
         return out
 
@@ -340,6 +439,12 @@ class GraphLoader:
                 "MATCH (n:Evidence) WHERE n.evidence_id IN $ids RETURN n.evidence_id AS id", ev_ids)
             have_ent = self._existing(
                 "MATCH (n:Entity) WHERE n.entity_id IN $ids RETURN n.entity_id AS id", ent_ids)
+            extraction_ids = sorted({str(r.props["extraction_id"]) for r in batch
+                                     if r.method == "LLM" and r.props.get("extraction_id") is not None})
+            have_extractions = self._existing(
+                "MATCH (n:ExtractionActivity) WHERE n.extraction_id IN $ids RETURN n.extraction_id AS id",
+                extraction_ids,
+            ) if extraction_ids else set()
             by_type: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
             for r in batch:
                 if not r.relation_id:
@@ -359,6 +464,8 @@ class GraphLoader:
                     rej.add("src_not_found", r.relation_id)
                 elif r.dst_id not in have_ent:
                     rej.add("dst_not_found", r.relation_id)
+                elif reason := _m2_reject_reason(r, have_extractions):
+                    rej.add(reason, r.relation_id)
                 else:
                     try:
                         props = self.relation_props(r)
@@ -386,13 +493,13 @@ class GraphLoader:
         return rej.stats(inserted, updated)
 
     # ------------------------------------------------------------------ valid_to (CR-03, neo4j_mapping 6장)
-    def compute_valid_to(self) -> ValidToStats:
+    def compute_valid_to(self, *, ftc_completeness: Mapping[str, Mapping[str, bool]] | None = None) -> ValidToStats:
         """전체 관계의 valid_to 재계산(멱등, 스키마 v0.1.3 규칙).
 
         범위 키 (filer_id, api_endpoint, rel_type)는 관계의 primary evidence(evidence_ids[0])에서 얻는다.
         범위 키 안 (basis_date, rcept_no) 쌍을 정렬해 바로 다음 쌍 N이 있으면
         valid_to = max(N.rcept_dt, r.disclosed_at), 없으면 valid_to 없음(`next_valid_to` 참조).
-        M1은 STRUCTURED_API 관계만 대상(그 외는 valid_to를 건드리지 않는다).
+        FTC uses the next designation month in the supplied completeness summary.
         """
         rows = self._run(
             "MATCH (:Entity)-[r]->(:Entity) WHERE type(r) IN $types "
@@ -400,26 +507,44 @@ class GraphLoader:
             "RETURN type(r) AS rel_type, r.relation_id AS rid, r.method AS method, r.basis_date AS basis_date, "
             "r.disclosed_at AS disclosed_at, "
             "r.valid_to AS valid_to, e.filer_id AS filer_id, e.api_endpoint AS api_endpoint, "
-            "e.rcept_dt AS rcept_dt, e.rcept_no AS rcept_no",
+            "e.rcept_dt AS rcept_dt, e.rcept_no AS rcept_no, e.source_type AS source_type",
             types=list(REL_TYPES),
         )
         items: list[tuple[str, tuple, date, str, date, date]] = []
         meta: dict[str, tuple[str, date | None]] = {}
+        computed: dict[str, date | None] = {}
+        ftc_skipped = False
         for r in rows:
-            if r["method"] != "STRUCTURED_API":
+            source = r["source_type"]
+            basis = _native_date(r["basis_date"])
+            if source == "FTC_API":
+                if ftc_completeness is None:
+                    ftc_skipped = True
+                elif basis and r["api_endpoint"]:
+                    computed[r["rid"]] = _ftc_valid_to(basis, ftc_completeness.get(r["api_endpoint"], {}))
+                    meta[r["rid"]] = (r["rel_type"], _native_date(r["valid_to"]))
                 continue
-            basis, rcept = _native_date(r["basis_date"]), _native_date(r["rcept_dt"])
+            if source == "DART_DOC":
+                endpoint = "DART_DOC"
+            elif source == "DART_API" and r["method"] == "STRUCTURED_API":
+                endpoint = r["api_endpoint"]
+            else:
+                continue
+            rcept = _native_date(r["rcept_dt"])
             disclosed = _native_date(r["disclosed_at"])
-            if not (r["filer_id"] and r["api_endpoint"] and r["rcept_no"] and basis and rcept and disclosed):
+            if not (r["filer_id"] and endpoint and r["rcept_no"] and basis and rcept and disclosed):
                 continue
-            key = (r["filer_id"], r["api_endpoint"], r["rel_type"])
+            key = (r["filer_id"], endpoint, r["rel_type"])
             items.append((r["rid"], key, basis, r["rcept_no"], rcept, disclosed))
             meta[r["rid"]] = (r["rel_type"], _native_date(r["valid_to"]))
 
+        if ftc_skipped:
+            log.warning("FTC valid_to unchanged because no completeness summary was supplied")
+        computed.update(next_valid_to(items))
         stats = ValidToStats()
         set_rows: dict[str, list[dict[str, Any]]] = defaultdict(list)
         clear_rows: dict[str, list[str]] = defaultdict(list)
-        for rid, new in next_valid_to(items).items():
+        for rid, new in computed.items():
             rel_type, old = meta[rid]
             if new == old:
                 stats.unchanged += 1

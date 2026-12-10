@@ -7,7 +7,7 @@ import pytest
 
 from kgraph.common.config import Settings
 from kgraph.common.io import read_jsonl
-from kgraph.common.models import Entity, Event, Evidence, FinancialFact, Relation
+from kgraph.common.models import Entity, Event, Evidence, ExtractionActivity, FinancialFact, Relation
 from kgraph.store.loader import GraphLoader
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,6 +21,7 @@ def mini() -> dict:
     return {
         "entities": list(read_jsonl(FIXTURE_DIR / "entities.jsonl", Entity)),
         "evidence": list(read_jsonl(FIXTURE_DIR / "evidence.jsonl", Evidence)),
+        "extraction_activities": list(read_jsonl(FIXTURE_DIR / "extraction_activities.jsonl", ExtractionActivity)),
         "relations": list(read_jsonl(FIXTURE_DIR / "relations.jsonl", Relation)),
         "events": list(read_jsonl(FIXTURE_DIR / "events.jsonl", Event)),
         "financials": list(read_jsonl(FIXTURE_DIR / "financials.jsonl", FinancialFact)),
@@ -53,6 +54,7 @@ def loaded(loader, mini):
     loader.ensure_schema()
     loader.load_entities(mini["entities"])
     loader.load_evidence(mini["evidence"])
+    loader.load_extraction_activities(mini["extraction_activities"])
     loader.load_relations(mini["relations"])
     loader.compute_valid_to()
     return loader

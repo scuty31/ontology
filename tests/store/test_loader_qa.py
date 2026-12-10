@@ -120,11 +120,33 @@ def test_evidence_without_rcept_dt_is_ignored_not_crash(base, neo4j_driver):
     assert vt_map(neo4j_driver) == {"rel:b22": None, "rel:b25": None}
 
 
-def test_non_structured_relation_valid_to_untouched(loaded, neo4j_driver):
+def test_dart_doc_relation_valid_to_recomputed(loaded, neo4j_driver):
+    before = vt_map(neo4j_driver)
+    expected = {
+        "rel:0508202260000001": date(2026, 3, 25),
+        "rel:0508202560000001": None,
+        "rel:0511202560000001": None,
+        "rel:0207202560000001": None,
+    }
+    assert {row["id"] for row in q(neo4j_driver, "MATCH ()-[r:GUARANTEES]->() RETURN r.relation_id AS id")} == set(expected)
     q(neo4j_driver, "MATCH ()-[r:GUARANTEES]->() SET r.valid_to = date('2030-01-01')")
     s = loaded.compute_valid_to()
-    assert s.opened == 0 and s.closed == 0
-    assert q(neo4j_driver, "MATCH ()-[r:GUARANTEES]->() RETURN r.valid_to AS v")[0]["v"].to_native() == date(2030, 1, 1)
+    assert (s.closed, s.opened) == (1, 3)
+    after = vt_map(neo4j_driver)
+    assert {key: after[key] for key in expected} == expected
+    assert {k: v for k, v in after.items() if k not in expected} == {k: v for k, v in before.items() if k not in expected}
+
+
+def test_non_structured_relation_valid_to_untouched(loaded, neo4j_driver):
+    before = vt_map(neo4j_driver)
+    ids = ["rel:01c1202540000001", "rel:01c1202640000001", "rel:02c1202540000001",
+           "rel:02c1202640000001", "rel:ac11202640000001"]
+    q(neo4j_driver, "MATCH ()-[r]->() WHERE r.relation_id IN $ids SET r.valid_to = date('2030-01-01')", ids=ids)
+    stats = loaded.compute_valid_to()
+    assert (stats.closed, stats.opened) == (0, 0)
+    after = vt_map(neo4j_driver)
+    assert {key: after[key] for key in ids} == dict.fromkeys(ids, date(2030, 1, 1))
+    assert {k: v for k, v in after.items() if k not in ids} == {k: v for k, v in before.items() if k not in ids}
 
 
 def test_props_valid_to_corrected_by_recompute(base, neo4j_driver):

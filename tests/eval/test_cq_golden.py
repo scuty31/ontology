@@ -6,7 +6,7 @@ import pytest
 from eval.cq_golden import run
 from kgraph.common.config import Settings
 from kgraph.common.io import read_jsonl
-from kgraph.common.models import Entity, Evidence, Relation
+from kgraph.common.models import Entity, Evidence, ExtractionActivity, Relation
 from kgraph.query.service import GraphService
 from kgraph.store.loader import GraphLoader
 
@@ -50,6 +50,7 @@ def test_fixture_cli(neo4j_empty_db, neo4j_settings, monkeypatch, tmp_path):
         loader.ensure_schema(include_m2=True)
         loader.load_entities(read_jsonl(fixture / "entities.jsonl", Entity))
         loader.load_evidence(read_jsonl(fixture / "evidence.jsonl", Evidence))
+        loader.load_extraction_activities(read_jsonl(fixture / "extraction_activities.jsonl", ExtractionActivity))
         loader.load_relations(read_jsonl(fixture / "relations.jsonl", Relation))
         loader.compute_valid_to()
     monkeypatch.setattr(run, "GraphService", lambda: GraphService(settings))

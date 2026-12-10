@@ -54,6 +54,7 @@ def test_idempotent_double_load(loader, mini, neo4j_driver):
     loader.ensure_schema()
 
     def load_all():
+        loader.load_extraction_activities(mini["extraction_activities"])
         return (loader.load_entities(mini["entities"]), loader.load_evidence(mini["evidence"]),
                 loader.load_relations(mini["relations"]), loader.load_events(mini["events"]),
                 loader.load_financials(mini["financials"]))
@@ -189,7 +190,9 @@ def test_valid_to_matches_examples_ttl(loaded, neo4j_driver, examples_ttl):
     assert len(expected) == 7
     actual = _valid_to_map(neo4j_driver)
     assert len(actual) == 33
-    assert {k: v for k, v in actual.items() if v is not None} == expected
+    assert {k: v for k, v in actual.items() if v is not None} == {
+        **expected, "rel:0508202260000001": date(2026, 3, 25),
+    }
     # 최신 스냅샷(FY2025)은 비어 있다
     latest = q(neo4j_driver, "MATCH ()-[r:HOLDS_SHARES]->() WHERE r.basis_date = date('2025-12-31') AND r.valid_to IS NOT NULL RETURN r")
     assert latest == []
@@ -201,11 +204,12 @@ def test_compute_valid_to_stats_and_idempotent(loader, mini, neo4j_driver):
     loader.ensure_schema()
     loader.load_entities(mini["entities"])
     loader.load_evidence(mini["evidence"])
+    loader.load_extraction_activities(mini["extraction_activities"])
     loader.load_relations(mini["relations"])
     s1 = loader.compute_valid_to()
-    assert (s1.closed, s1.opened) == (7, 0)
+    assert (s1.closed, s1.opened) == (8, 0)
     s2 = loader.compute_valid_to()
-    assert (s2.closed, s2.opened) == (0, 0) and s2.unchanged == s1.unchanged + 7
+    assert (s2.closed, s2.opened) == (0, 0) and s2.unchanged == s1.unchanged + 8
     # 이전 값이 지워진 경우 opened
     q(neo4j_driver, "MATCH ()-[r {relation_id:'rel:0102202510000001'}]->() SET r.valid_to = date('2030-01-01')")
     s3 = loader.compute_valid_to()
@@ -220,6 +224,7 @@ def test_next_report_013_does_not_close(loader, mini, neo4j_driver):
     loader.load_entities(mini["entities"])
     loader.load_evidence(mini["evidence"])
     fy22 = [r for r in mini["relations"] if r.basis_date.year == 2022]
+    loader.load_extraction_activities(mini["extraction_activities"])
     loader.load_relations(fy22)
     ghost = Evidence(evidence_id="ev:ghost-013", source_type="DART_API", rcept_no="20260330990999",
                      report_name="사업보고서 (2025.12)", rcept_dt=date(2026, 3, 30), bsns_year=2025,
@@ -234,6 +239,7 @@ def test_year_split_equals_bulk(loader, mini, neo4j_driver, neo4j_clear):
     loader.ensure_schema()
     loader.load_entities(mini["entities"])
     loader.load_evidence(mini["evidence"])
+    loader.load_extraction_activities(mini["extraction_activities"])
     loader.load_relations([r for r in mini["relations"] if r.basis_date.year == 2022])
     s = loader.compute_valid_to()
     assert s.closed == 0 and all(v is None for v in _valid_to_map(neo4j_driver).values())
@@ -244,10 +250,11 @@ def test_year_split_equals_bulk(loader, mini, neo4j_driver, neo4j_clear):
     neo4j_clear(neo4j_driver)  # 데이터만 비우고(스키마 유지) 일괄 적재
     loader.load_entities(mini["entities"])
     loader.load_evidence(mini["evidence"])
+    loader.load_extraction_activities(mini["extraction_activities"])
     loader.load_relations(mini["relations"])
     loader.compute_valid_to()
     assert _valid_to_map(neo4j_driver) == split
-    assert sum(v is not None for v in split.values()) == 7
+    assert sum(v is not None for v in split.values()) == 8
 
 
 def test_input_valid_to_ignored(loader, mini, neo4j_driver):
@@ -285,7 +292,7 @@ def test_coverage_shape(loaded):
     assert cov["relations"]["by_method"]["HOLDS_SHARES/STRUCTURED_API"] == 18
     assert cov["relations"]["by_method"]["GUARANTEES/LLM"] == 4
     assert cov["relations"]["by_year"]["2022"] == 8 and cov["relations"]["by_year"]["2025"] == 22
-    assert cov["relations"]["valid_to"] == {"closed": 7, "open": 26}
+    assert cov["relations"]["valid_to"] == {"closed": 8, "open": 25}
     assert cov["evidence"] == 32
 
 
@@ -294,13 +301,15 @@ def test_cli_run_all_on_fixture(loader, fixture_dir, examples_ttl, neo4j_driver,
     hub.write_text("hubs:\n  - '99990001'\n", encoding="utf-8")
     out = run_all(loader, fixture_dir, hub)
     assert out["entities"]["inserted"] == 18 and out["relations"]["inserted"] == 33
-    assert out["valid_to"]["closed"] == 7
+    assert out["valid_to"]["closed"] == 8
     assert out["events"]["inserted"] == 2 and out["financials"]["inserted"] == 18
     assert out["hubs"] == {"hubs": 1, "missing": []}
     again = run_all(loader, fixture_dir, hub)
     assert again["entities"]["inserted"] == 0 and again["valid_to"]["closed"] == 0
     assert again["coverage"] == out["coverage"]
-    assert {k: v for k, v in _valid_to_map(neo4j_driver).items() if v} == _ttl_valid_to(examples_ttl)
+    assert {k: v for k, v in _valid_to_map(neo4j_driver).items() if v} == {
+        **_ttl_valid_to(examples_ttl), "rel:0508202260000001": date(2026, 3, 25),
+    }
     json.dumps(out, default=str)
 
 
