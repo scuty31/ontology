@@ -1,0 +1,10 @@
+{
+  "rcept_no": "20260331000001",
+  "report_nm": "사업보고서 (2025.12)",
+  "sections": [
+    {"section_id": "XI", "title": "그 밖에 투자자 보호를 위하여 필요한 사항", "level": 1, "text": "", "tables": [], "char_offset": 0},
+    {"section_id": "XI.2", "title": "우발부채 등에 관한 사항", "level": 2, "text": "공시 본문 발췌\n[TABLE:0]", "tables": [[["가상 회사", "금액"], ["가상 공급사", "200"]]], "char_offset": 0},
+    {"section_id": "0", "title": "폴백", "level": 0, "text": "공시 본문 발췌", "tables": [], "char_offset": 0}
+  ],
+  "plain_text_sha1": ""
+}
