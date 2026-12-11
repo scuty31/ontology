@@ -24,7 +24,7 @@ from kgraph.ingest.dart.filings import FilingMeta, annual_report_period
 from kgraph.ingest.dart.ownership import EntityRef
 from kgraph.resolve.resolver import Resolver
 
-PIPELINE_VERSION = "f16-0.1.0"
+PIPELINE_VERSION = "f16-0.1.1"
 DEFAULT_POLICY = Path("config/extract_policy.yaml")
 REVIEW_REASONS = ("LOW_CONFIDENCE", "UNKNOWN_UNIT", "CURRENCY_CONFLICT", "RELATION_ID_CONFLICT")
 ENHANCEMENTS = {
@@ -43,6 +43,7 @@ class ExtractPolicy(BaseModel):
     allow_member_of_group: bool = False
     review_reasons: tuple[str, ...] = REVIEW_REASONS
     units: dict[str, tuple[str, PositiveInt]]
+    row_currency_units: dict[str, dict[str, PositiveInt]] = Field(default_factory=dict)
 
     @field_validator("pipeline_version")
     @classmethod
@@ -127,12 +128,17 @@ def _amount(fields: CandidateFields, policy: ExtractPolicy) -> dict:
     if fields.amount is None:
         return {}
     unit = _normalize(fields.amount_unit_raw or "").replace(" ", "")
-    if unit not in policy.units:
-        raise _Drop("UNKNOWN_UNIT", unit)
-    unit_currency, multiplier = policy.units[unit]
-    currency = fields.currency or unit_currency
-    if currency != unit_currency:
-        raise _Drop("CURRENCY_CONFLICT", f"{currency} / {unit_currency}")
+    if unit in policy.units:
+        unit_currency, multiplier = policy.units[unit]
+        currency = fields.currency or unit_currency
+        if currency != unit_currency:
+            raise _Drop("CURRENCY_CONFLICT", f"{currency} / {unit_currency}")
+    else:
+        currency = fields.currency
+        multiplier = policy.row_currency_units.get(unit, {}).get(currency) if currency else None
+        if multiplier is None:
+            detail = f"{unit} / {currency or 'missing currency'}" if unit in policy.row_currency_units else unit
+            raise _Drop("UNKNOWN_UNIT", detail)
     amount = Decimal(str(fields.amount)) * multiplier
     amount_orig = float(amount)
     if not math.isfinite(amount_orig):

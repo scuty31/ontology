@@ -41,8 +41,39 @@ def run(sample, *rows, filing=None):
 
 
 def test_version_constants():
-    assert pp.PIPELINE_VERSION == "f16-0.1.0"
-    assert pp.load_policy().pipeline_version == "f16-0.1.0"
+    assert pp.PIPELINE_VERSION == "f16-0.1.1"
+    assert pp.load_policy().pipeline_version == "f16-0.1.1"
+
+
+@pytest.mark.parametrize(("unit", "currency", "expected_currency", "multiplier"), [
+    ("천 USD", None, "USD", 1000),
+    ("백만IDR", "IDR", "IDR", 1000000),
+    ("VND", "VND", "VND", 1),
+    ("천외화", "USD", "USD", 1000),
+    ("천외화", "INR", "INR", 1000),
+    ("천외화", "MYR", "MYR", 1000),
+    ("천외화", "EUR", "EUR", 1000),
+])
+def test_extended_foreign_units(sample, unit, currency, expected_currency, multiplier):
+    raw = {**sample[0], "amount": 12.5, "amount_unit_raw": unit, "currency": currency}
+    out = run(sample, raw)
+    assert not out.dropped
+    props = out.relations[0].props
+    assert props["amount_orig"] == 12.5 * multiplier
+    assert props["currency"] == expected_currency
+    assert "amount_krw" not in props
+
+
+@pytest.mark.parametrize(("unit", "currency", "reason"), [
+    ("천외화", None, "UNKNOWN_UNIT"),
+    ("천외화", "KRW", "UNKNOWN_UNIT"),
+    ("천USD", "EUR", "CURRENCY_CONFLICT"),
+])
+def test_extended_unit_errors_reach_review_queue(sample, unit, currency, reason):
+    raw = {**sample[0], "amount": 12.5, "amount_unit_raw": unit, "currency": currency}
+    out = run(sample, raw)
+    assert out.dropped[0]["reason"] == reason
+    assert pp.review_queue_items(out)[0]["reason"] == reason
 
 
 @pytest.mark.parametrize("bad", [0, 100, 0.0, 100.0])

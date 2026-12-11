@@ -1,4 +1,4 @@
-pipeline_version: f16-0.1.0
+pipeline_version: f16-0.1.1
 min_confidence: 0.6
 allow_member_of_group: false
 review_reasons: [LOW_CONFIDENCE, UNKNOWN_UNIT, CURRENCY_CONFLICT, RELATION_ID_CONFLICT]
@@ -19,3 +19,12 @@ units:
   CNY: [CNY, 1]
   유로: [EUR, 1]
   EUR: [EUR, 1]
+  천USD: [USD, 1000]
+  백만IDR: [IDR, 1000000]
+  VND: [VND, 1]
+row_currency_units:
+  천외화:
+    USD: 1000
+    INR: 1000
+    MYR: 1000
+    EUR: 1000
