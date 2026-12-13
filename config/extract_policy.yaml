@@ -1,4 +1,4 @@
-pipeline_version: f16-0.1.2
+pipeline_version: f16-0.1.3
 min_confidence: 0.6
 allow_member_of_group: false
 review_reasons: [LOW_CONFIDENCE, UNKNOWN_UNIT, CURRENCY_CONFLICT, RELATION_ID_CONFLICT]
@@ -34,3 +34,11 @@ row_currency_units:
     AUD: 1000
     SAR: 1000
     BRL: 1000
+  백만외화:
+    USD: 1000000
+    INR: 1000000
+    CNY: 1000000
+    EUR: 1000000
+    PLN: 1000000
+    IDR: 1000000
+    GBP: 1000000

@@ -208,7 +208,7 @@ C-1~C-3은 파일 기준으로 두 작업에 나눈다(D-156). T-46과 T-47은 �
 | T-88 | F-28 | **M1 골든 CQ-01_1·CQ-02_1 `as_of` 이동**(T-54 R12 18/20): 기대 행·근거 접수번호는 그대로 두고 `as_of`만 FY2022 관계 유효 구간 안으로 옮겨 SC-04 20/20 회복. FY2023 케이스 추가는 T-82 후보 | ontology-architect(Claude, 12일차) → QA qa-tester | opus | done | T-54 done | 7687 읽기 | 무관 | `eval/cq_golden/CQ-01_1.yaml`·`CQ-02_1.yaml` `as_of` 1줄씩, `docs/reports/t88_report.md` | [캔버스](specs/T-88.md)(D-273) · pm 2026-12-13(D-292): done |
 | T-89 | F-16 | T-77 후속 금액 단위 확장(천USD·백만IDR·VND·천외화 및 행 통화 USD·INR·MYR·EUR) | Codex → Claude 교차 QA | Codex | done | T-77 done | 없음 | 무관 | 정책·후처리·회귀 | [캔버스](specs/T-89.md), pm 2026-12-11(D-287) done |
 | T-90 | F-16 | B′ 추가 외화 단위 INR·천JPY·RUB 및 천외화×AUD·SAR·BRL 지원 | Codex | Codex | done | T-89 done | 없음 | 무관 | 정책·회귀 | [명세](specs/T-90.md), pm 2026-12-11(D-288) done · Claude 교차 QA PASS 2026-12-13(D-293, 반려 0) |
-| T-91 | F-16 | D47 백만 단위 외화 보증 33건: `백만외화`×행 통화(USD·INR·CNY·EUR·PLN·IDR·GBP) ×1,000,000, `f16-0.1.3` | Codex → Claude 교차 QA | Codex | review | T-90 교차 QA PASS·커밋(D-291) | 없음 | 무관 | 정책·버전 상수·회귀 | [캔버스](specs/T-91.md)(D-290·D-291, 수정 1 D-295) · Codex review 요청 `claude_gpt/2026-12-13_T-91_gpt_r2.md`(미커밋, Claude 교차 QA 대기) |
+| T-91 | F-16 | D47 백만 단위 외화 보증 33건: `백만외화`×행 통화(USD·INR·CNY·EUR·PLN·IDR·GBP) ×1,000,000, `f16-0.1.3` | Codex → Claude 교차 QA | Codex | done | T-90 교차 QA PASS·커밋(D-291) | 없음 | 무관 | 정책·버전 상수·회귀 | [캔버스](specs/T-91.md)(D-290·D-291, 수정 1 D-295) · pm 2026-12-13(D-296): done |
 
 **배치(D-188, 착수 순서 — 의존이 풀리는 대로)**
 - **Claude 레인**: 12-07 **T-62**(오늘) → 12-08 T-53 2일차(DART) → T-70(DART 승인 뒤, T-53 뒤) → T-64(T-63 뒤) → T-65 → T-71 → (사용자 T-75 동안 대기) → T-79 → T-80. pm은 T-62 review 뒤 Q7 판정·T-63 캔버스.

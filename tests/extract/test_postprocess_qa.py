@@ -41,8 +41,8 @@ def run(sample, *rows, filing=None):
 
 
 def test_version_constants():
-    assert pp.PIPELINE_VERSION == "f16-0.1.2"
-    assert pp.load_policy().pipeline_version == "f16-0.1.2"
+    assert pp.PIPELINE_VERSION == "f16-0.1.3"
+    assert pp.load_policy().pipeline_version == "f16-0.1.3"
 
 
 @pytest.mark.parametrize(("unit", "currency", "expected_currency", "multiplier"), [
@@ -59,6 +59,14 @@ def test_version_constants():
     ("천외화", "AUD", "AUD", 1000),
     ("천외화", "SAR", "SAR", 1000),
     ("천외화", "BRL", "BRL", 1000),
+    ("백만외화", "USD", "USD", 1000000),
+    ("백만외화", "INR", "INR", 1000000),
+    ("백만외화", "CNY", "CNY", 1000000),
+    ("백만외화", "EUR", "EUR", 1000000),
+    ("백만외화", "PLN", "PLN", 1000000),
+    ("백만외화", "IDR", "IDR", 1000000),
+    ("백만외화", "GBP", "GBP", 1000000),
+    ("백만 외화", "USD", "USD", 1000000),
 ])
 def test_extended_foreign_units(sample, unit, currency, expected_currency, multiplier):
     raw = {**sample[0], "amount": 12.5, "amount_unit_raw": unit, "currency": currency}
@@ -73,6 +81,9 @@ def test_extended_foreign_units(sample, unit, currency, expected_currency, multi
 @pytest.mark.parametrize(("unit", "currency", "reason"), [
     ("천외화", None, "UNKNOWN_UNIT"),
     ("천외화", "KRW", "UNKNOWN_UNIT"),
+    ("백만외화", None, "UNKNOWN_UNIT"),
+    ("백만외화", "KRW", "UNKNOWN_UNIT"),
+    ("백만외화", "JPY", "UNKNOWN_UNIT"),
     ("천USD", "EUR", "CURRENCY_CONFLICT"),
     ("천JPY", "USD", "CURRENCY_CONFLICT"),
 ])
@@ -81,6 +92,14 @@ def test_extended_unit_errors_reach_review_queue(sample, unit, currency, reason)
     out = run(sample, raw)
     assert out.dropped[0]["reason"] == reason
     assert pp.review_queue_items(out)[0]["reason"] == reason
+
+
+def test_million_unit_lowercase_currency_preserves_schema_error(sample):
+    raw = {**sample[0], "amount": 12.5, "amount_unit_raw": "백만외화", "currency": "usd"}
+    out = run(sample, raw)
+    assert not out.relations
+    assert out.dropped[0]["reason"] == "SCHEMA_ERROR"
+    assert not pp.review_queue_items(out)
 
 
 @pytest.mark.parametrize("bad", [0, 100, 0.0, 100.0])

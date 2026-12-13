@@ -88,7 +88,7 @@ def test_row_currency_unsupported(sample, cur):
     assert cur in out.dropped[0]["detail"]
 
 
-@pytest.mark.parametrize("unit", ["천통화", "백만외화", "외화", "", None])
+@pytest.mark.parametrize("unit", ["천통화", "외화", "", None])
 def test_unknown_units_still_rejected(sample, unit):
     out = run(sample, unit, "USD")
     assert out.dropped[0]["reason"] == "UNKNOWN_UNIT"
@@ -117,7 +117,7 @@ def test_existing_foreign_units_no_krw(sample, unit, cur, mult):
 
 
 def test_version_consistency_and_rejection(tmp_path):
-    assert pp.PIPELINE_VERSION == "f16-0.1.2"
+    assert pp.PIPELINE_VERSION == "f16-0.1.3"
     assert pp.load_policy().pipeline_version == pp.PIPELINE_VERSION
     text = pp.DEFAULT_POLICY.read_text(encoding="utf-8")
     bad = tmp_path / "p.yaml"
@@ -132,7 +132,8 @@ def test_policy_multipliers_positive_and_scoped():
     assert pol.units["백만IDR"] == ("IDR", 10**6)
     assert pol.units["VND"] == ("VND", 1)
     assert pol.row_currency_units == {
-        "천외화": {c: 1000 for c in ("USD", "INR", "MYR", "EUR", "AUD", "SAR", "BRL")}
+        "천외화": {c: 1000 for c in ("USD", "INR", "MYR", "EUR", "AUD", "SAR", "BRL")},
+        "백만외화": {c: 1000000 for c in ("USD", "INR", "CNY", "EUR", "PLN", "IDR", "GBP")},
     }
 
 

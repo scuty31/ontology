@@ -5,12 +5,11 @@
 2. `docs/decisions.md` D-289~D-295 · `docs/status.md` 맨 위 줄
 3. Codex 회신이 있으면: `docs/claude_gpt/2026-12-13_T-91_gpt_r2.md`(또는 `2026-12-14_T-91_gpt.md`), `2026-12-13_T-74_gpt.md`(또는 `2026-12-14_T-74_gpt.md`)
 
-## 작업 상태 (M2 37/45 done, 82%)
+## 작업 상태 (M2 38/45 done, 84% — T-91 done D-296 반영)
 
 | 구분 | 작업 | 다음 행동 |
 |---|---|---|
-| doing | T-74(Codex) | 395블록 대조 진행 중(`docs/claude_gpt/2026-12-13_day11_codex_plan.md`). review 요청이 오면 qa-tester 형식·절차 QA → pm이 D-286 재판정 확인. 공식 JSONL·T-75 CSV는 T-91 done과 전수 대조 뒤 별도 요청 |
-| review | T-91(Codex) | D-295 답 뒤 Codex 구현·review 요청(`docs/claude_gpt/2026-12-13_T-91_gpt_r2.md`, 정책·버전·회귀 3파일 **미커밋**, 회귀 미실행). qa-tester 교차 QA(`qa-verdict`, 캔버스 `docs/specs/T-91.md`, `.venv/Scripts/python.exe`로 기준선·변경 뒤 회귀 재실행) → pm `done-verdict` → 커밋 |
+| doing | T-74(Codex) | **T-91 done(D-296) → D47 33건을 작업 사본에 `백만외화`로 반영 가능.** 395블록 대조 진행 중(`docs/claude_gpt/2026-12-13_day11_codex_plan.md`). review 요청이 오면 qa-tester 형식·절차 QA → pm이 D-286 재판정 확인. 공식 JSONL·T-75 CSV는 T-91 done과 전수 대조 뒤 별도 요청 |
 | todo 대기 | T-75(사용자, T-74 done 뒤) → T-79 → T-80 → T-81 → T-82 | 주 경로. T-79 Anthropic 실호출은 별도 승인 |
 | todo 대기 | T-56(DART 소량) | 사용자가 DART 사용을 원할 때만 |
 | blocked | 없음 | — |
@@ -21,7 +20,7 @@
 - 마감 뒤 origin보다 11커밋 앞. **푸시는 사용자 확인 대기.**
 
 ## Codex 대기 작업
-- [13일차 Codex 인계](../../claude_gpt/2026-12-14_handover_gpt.md): ① T-91 구현 ② T-74 395블록 대조(33건 반영은 T-91 done 뒤)
+- [13일차 Codex 인계](../../claude_gpt/2026-12-14_handover_gpt.md): T-74 395블록 대조 + D47 33건 반영(T-91 done D-296으로 지금 가능)
 
 ## 사용자 작업·확인
 - 푸시 여부(U3)
@@ -30,7 +29,7 @@
 
 ## 내일 순서
 1. 아침 확인: `git status`, 열린 사용 알림, 포트, Codex 회신
-2. **T-91 qa-tester** 교차 QA → pm done → 커밋
+2. (T-91은 12-13 done·커밋 완료)
 3. T-74 review면 qa-tester QA → pm 재판정. D-286 멈춤 조건(원문 모호 25%·R4 12시간)에 걸리면 사용자에게 올림
 4. 여유가 있으면 architect: CQ-17-1 정밀도 판정, T-67·T-78·T-87 사후 QA(D-282 pm 재량)
 
@@ -39,6 +38,6 @@
 
 ## 알아 둘 사실
 - 비DB 기준선: `.venv/Scripts/python.exe -m pytest -q -m "not neo4j and not live" -p no:cacheprovider` → **1,489 passed·11 skipped·330 deselected·실패 0**(12-13 pm 마감 실행)
-- 금액 정책 `f16-0.1.2`(T-90 `f3a5946`). T-91 뒤 `f16-0.1.3`
+- 금액 정책 `f16-0.1.3`(T-91 done D-296). 비DB 기준선 갱신: 1,538 passed·11 skipped·330 deselected(T-91 QA 실행)
 - T-74 사본 50문서 546후보·원문 모호 87건(15.93%)·R4 461.25분(D47 33건 미포함, 395블록 미대조)
 - DART 마지막 기록 2026-12-09 1,827회(12-13 사용 0). 8010·Anthropic 0
