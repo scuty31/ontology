@@ -41,18 +41,24 @@ def run(sample, *rows, filing=None):
 
 
 def test_version_constants():
-    assert pp.PIPELINE_VERSION == "f16-0.1.1"
-    assert pp.load_policy().pipeline_version == "f16-0.1.1"
+    assert pp.PIPELINE_VERSION == "f16-0.1.2"
+    assert pp.load_policy().pipeline_version == "f16-0.1.2"
 
 
 @pytest.mark.parametrize(("unit", "currency", "expected_currency", "multiplier"), [
     ("천 USD", None, "USD", 1000),
     ("백만IDR", "IDR", "IDR", 1000000),
     ("VND", "VND", "VND", 1),
+    ("INR", "INR", "INR", 1),
+    ("천 JPY", "JPY", "JPY", 1000),
+    ("RUB", None, "RUB", 1),
     ("천외화", "USD", "USD", 1000),
     ("천외화", "INR", "INR", 1000),
     ("천외화", "MYR", "MYR", 1000),
     ("천외화", "EUR", "EUR", 1000),
+    ("천외화", "AUD", "AUD", 1000),
+    ("천외화", "SAR", "SAR", 1000),
+    ("천외화", "BRL", "BRL", 1000),
 ])
 def test_extended_foreign_units(sample, unit, currency, expected_currency, multiplier):
     raw = {**sample[0], "amount": 12.5, "amount_unit_raw": unit, "currency": currency}
@@ -68,6 +74,7 @@ def test_extended_foreign_units(sample, unit, currency, expected_currency, multi
     ("천외화", None, "UNKNOWN_UNIT"),
     ("천외화", "KRW", "UNKNOWN_UNIT"),
     ("천USD", "EUR", "CURRENCY_CONFLICT"),
+    ("천JPY", "USD", "CURRENCY_CONFLICT"),
 ])
 def test_extended_unit_errors_reach_review_queue(sample, unit, currency, reason):
     raw = {**sample[0], "amount": 12.5, "amount_unit_raw": unit, "currency": currency}

@@ -117,11 +117,11 @@ def test_existing_foreign_units_no_krw(sample, unit, cur, mult):
 
 
 def test_version_consistency_and_rejection(tmp_path):
-    assert pp.PIPELINE_VERSION == "f16-0.1.1"
+    assert pp.PIPELINE_VERSION == "f16-0.1.2"
     assert pp.load_policy().pipeline_version == pp.PIPELINE_VERSION
     text = pp.DEFAULT_POLICY.read_text(encoding="utf-8")
     bad = tmp_path / "p.yaml"
-    bad.write_text(text.replace("f16-0.1.1", "f16-0.1.0"), encoding="utf-8")
+    bad.write_text(text.replace(pp.PIPELINE_VERSION, "f16-0.1.1"), encoding="utf-8")
     with pytest.raises(ValueError):
         pp.load_policy(bad)
 
@@ -131,7 +131,9 @@ def test_policy_multipliers_positive_and_scoped():
     assert pol.units["천USD"] == ("USD", 1000)
     assert pol.units["백만IDR"] == ("IDR", 10**6)
     assert pol.units["VND"] == ("VND", 1)
-    assert pol.row_currency_units == {"천외화": {c: 1000 for c in ("USD", "INR", "MYR", "EUR")}}
+    assert pol.row_currency_units == {
+        "천외화": {c: 1000 for c in ("USD", "INR", "MYR", "EUR", "AUD", "SAR", "BRL")}
+    }
 
 
 def test_lowercase_currency_rejected_by_schema(sample):

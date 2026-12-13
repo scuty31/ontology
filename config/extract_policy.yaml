@@ -1,4 +1,4 @@
-pipeline_version: f16-0.1.1
+pipeline_version: f16-0.1.2
 min_confidence: 0.6
 allow_member_of_group: false
 review_reasons: [LOW_CONFIDENCE, UNKNOWN_UNIT, CURRENCY_CONFLICT, RELATION_ID_CONFLICT]
@@ -22,9 +22,15 @@ units:
   천USD: [USD, 1000]
   백만IDR: [IDR, 1000000]
   VND: [VND, 1]
+  INR: [INR, 1]
+  천JPY: [JPY, 1000]
+  RUB: [RUB, 1]
 row_currency_units:
   천외화:
     USD: 1000
     INR: 1000
     MYR: 1000
     EUR: 1000
+    AUD: 1000
+    SAR: 1000
+    BRL: 1000

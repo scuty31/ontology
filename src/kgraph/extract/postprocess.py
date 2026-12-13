@@ -24,7 +24,7 @@ from kgraph.ingest.dart.filings import FilingMeta, annual_report_period
 from kgraph.ingest.dart.ownership import EntityRef
 from kgraph.resolve.resolver import Resolver
 
-PIPELINE_VERSION = "f16-0.1.1"
+PIPELINE_VERSION = "f16-0.1.2"
 DEFAULT_POLICY = Path("config/extract_policy.yaml")
 REVIEW_REASONS = ("LOW_CONFIDENCE", "UNKNOWN_UNIT", "CURRENCY_CONFLICT", "RELATION_ID_CONFLICT")
 ENHANCEMENTS = {
