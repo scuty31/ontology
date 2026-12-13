@@ -13,6 +13,8 @@
 | T-74 단계 A | 코드·인덱스·0바이트 정답 50개 커밋 `0ccf3df`(done 아님, doing) | D-291 |
 | T-91 | 캔버스 수정 1 뒤 Codex 구현 → Claude 교차 QA PASS(반려 0) → **done** | D-295·D-296, `docs/qa/T-91.md` |
 
+> **갱신(pm, 2026-12-13 D-299)**: T-74 done. 공식 초안 50문서·T-75 CSV 3개·안내서가 생성됐고 교차 QA PASS. **Codex 진행 작업 없음.** 다음 Codex 몫은 T-82(T-81 done 뒤). T-75 사용자 검수 중에는 `eval/extraction_gold/`를 건드리지 않는다.
+
 ## 2. 13일차 Codex 할 일 (우선순위)
 
 | 순 | 작업 | 시작 조건 | 요청 글·캔버스 |

@@ -5,12 +5,12 @@
 2. `docs/decisions.md` D-289~D-295 · `docs/status.md` 맨 위 줄
 3. Codex 회신이 있으면: `docs/claude_gpt/2026-12-13_T-91_gpt_r2.md`(또는 `2026-12-14_T-91_gpt.md`), `2026-12-13_T-74_gpt.md`(또는 `2026-12-14_T-74_gpt.md`)
 
-## 작업 상태 (M2 38/45 done, 84% — T-91 done D-296 반영)
+## 작업 상태 (M2 39/45 done, 87% — T-91 done D-296, T-74 done D-299 반영)
 
 | 구분 | 작업 | 다음 행동 |
 |---|---|---|
-| doing | T-74(Codex) | **T-91 done(D-296) → D47 33건을 작업 사본에 `백만외화`로 반영 가능.** 395블록 대조 진행 중(`docs/claude_gpt/2026-12-13_day11_codex_plan.md`). review 요청이 오면 qa-tester 형식·절차 QA → pm이 D-286 재판정 확인. 공식 JSONL·T-75 CSV는 T-91 done과 전수 대조 뒤 별도 요청 |
-| todo 대기 | T-75(사용자, T-74 done 뒤) → T-79 → T-80 → T-81 → T-82 | 주 경로. T-79 Anthropic 실호출은 별도 승인 |
+| todo 사용자 | **T-75 사용자 검수(착수 가능)** | CSV 3개 `eval/extraction_gold/review/t75_review_{1,2,3}.csv`(2.55·3.10·2.97시간), 안내서 `eval/extraction_gold/REVIEW_GUIDE.md`. 회차별 저장 후 알리면 오케스트레이터가 `import-csv`(가져오기 전 `eval/extraction_gold/` 커밋 상태 확인). 일정 사용자 확인 |
+| todo 대기 | T-79 → T-80 → T-81 → T-82 | T-75 뒤. T-79 Anthropic 실호출은 별도 승인 |
 | todo 대기 | T-56(DART 소량) | 사용자가 DART 사용을 원할 때만 |
 | blocked | 없음 | — |
 
@@ -20,17 +20,17 @@
 - 마감 뒤 origin보다 11커밋 앞. **푸시는 사용자 확인 대기.**
 
 ## Codex 대기 작업
-- [13일차 Codex 인계](../../claude_gpt/2026-12-14_handover_gpt.md): T-74 395블록 대조 + D47 33건 반영(T-91 done D-296으로 지금 가능)
+- [13일차 Codex 인계](../../claude_gpt/2026-12-14_handover_gpt.md): T-74 done으로 Codex 대기 작업 없음(T-82는 T-81 뒤)
 
 ## 사용자 작업·확인
 - 푸시 여부(U3)
-- T-75 검수 일정(T-74 done 뒤 회당 3~4시간 2~3회)은 T-74 재판정 결과가 나오면 다시 묻는다
+- **T-75 검수 일정(사용자 확인 필요)**: 3회차, 약 2.6·3.1·3.0시간. 회차별로 CSV를 저장해 알려 주면 가져온다
 - CQ-17-1 정밀도 계약은 architect 판정 대기(`docs/reports/cq_cypher_feedback.md` #1). 사용자 확인 대상은 아니다
 
 ## 내일 순서
 1. 아침 확인: `git status`, 열린 사용 알림, 포트, Codex 회신
 2. (T-91은 12-13 done·커밋 완료)
-3. T-74 review면 qa-tester QA → pm 재판정. D-286 멈춤 조건(원문 모호 25%·R4 12시간)에 걸리면 사용자에게 올림
+3. (T-74는 12-13 done D-299.) 사용자에게 T-75 일정 확인 → 회차별 CSV 가져오기
 4. 여유가 있으면 architect: CQ-17-1 정밀도 판정, T-67·T-78·T-87 사후 QA(D-282 pm 재량)
 
 ## Neo4j 사용 순서
@@ -39,5 +39,5 @@
 ## 알아 둘 사실
 - 비DB 기준선: `.venv/Scripts/python.exe -m pytest -q -m "not neo4j and not live" -p no:cacheprovider` → **1,489 passed·11 skipped·330 deselected·실패 0**(12-13 pm 마감 실행)
 - 금액 정책 `f16-0.1.3`(T-91 done D-296). 비DB 기준선 갱신: 1,538 passed·11 skipped·330 deselected(T-91 QA 실행)
-- T-74 사본 50문서 546후보·원문 모호 87건(15.93%)·R4 461.25분(D47 33건 미포함, 395블록 미대조)
+- T-74 공식 초안 50문서 770관계, 원문 모호 15.32%, R4 517.25분, validate 경고 D24 6건(허용, D-297)
 - DART 마지막 기록 2026-12-09 1,827회(12-13 사용 0). 8010·Anthropic 0

@@ -1,5 +1,7 @@
 # 상태 보고 (status)
 
+**최신 점검: 2026-12-13 pm — T-74 done(D-299)** — M2 **39/45 done(87%)**, doing 0, review 0, todo 6(T-56·**T-75 사용자 검수 착수 가능**·T-79·T-80·T-81·T-82), blocked 0. 공식 정답 초안 50문서 770관계, 검수 CSV 3개(2.55·3.10·2.97시간), 안내서 `eval/extraction_gold/REVIEW_GUIDE.md`. **사용자 확인 필요: T-75 검수 일정(3회차, 약 8.6시간).** 검수 CSV를 저장해 알려 주면 오케스트레이터가 회차별로 가져온다.
+
 **최신 점검: 2026-12-13 pm — T-74 공식 초안·T-75 CSV 생성 허가(D-298), D24·D28 판정(D-297)** — M2 **38/45 done(84%)**, doing 1(T-74 Codex 생성 단계). 사본 770후보·원문 모호 15.32%·R4 517.25분(Claude 사전 점검 `docs/qa/T-74_precheck.md` 재현). 다음: Codex 생성(`docs/claude_gpt/2026-12-14_T-74_claude.md`) → review → qa-tester → T-74 done. **사용자 확인 필요: T-75 검수 일정(약 8.6시간, CSV 3개).**
 
 **최신 점검: 2026-12-13 pm — T-91 done(D-296)** — M2 **38/45 done(84%)**, doing 1(T-74), review 0, todo 6(T-56·T-75·T-79·T-80·T-81·T-82), blocked 0. 금액 정책 `f16-0.1.3`(`백만외화` 7통화). Claude 교차 QA PASS(반려 0), pm 재실행 184+38 passed, 비DB 1,538 passed·실패 0(QA). 다음: Codex T-74 — 395블록 대조 마무리와 D47 33건 작업 사본 반영 → validate·T-78 정규화 → D-286 재판정.
