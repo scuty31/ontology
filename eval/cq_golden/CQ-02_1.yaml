@@ -1,7 +1,7 @@
 cq: CQ-02
 input:
   entity_id: '00103015'
-  as_of: '2024-06-30'
+  as_of: '2023-12-31'
 expect:
   type: rows
   must_include_relation_evidence:
