@@ -1,5 +1,7 @@
 # 상태 보고 (status)
 
+**12일차 마감: 2026-12-13 pm** — M2 **37/45 done(82%)**, doing 1(T-74 Codex 395블록 대조), review 1(T-91 Codex 구현 완료·Claude 교차 QA 대기, 미커밋), todo 6(T-56·T-75·T-79·T-80·T-81·T-82), blocked 0. 오늘 done T-88(D-292). 교차 QA PASS: T-90(D-293), T-68·T-69(D-294, 경미 3건은 F-11 API 노출 때 문서화). T-91 캔버스 수정 1(D-295) 뒤 Codex가 구현하고 review 요청(33행 대조 PASS, 회귀는 Codex 환경 미실행 → QA 재실행). 비DB 1,489 passed·11 skipped·330 deselected·실패 0. 7687 읽기·7688 QA는 반납했고 8010·DART·Anthropic은 0. **사용자 확인 필요: 푸시(origin보다 앞선 커밋).** [마감 기록](reports/daily/2026-12-13.md) · [13일차 인계](reports/daily/2026-12-14_handover_from_day12.md)
+
 **최신 점검: 2026-12-13 12일차 pm — T-88 done(D-292), T-90 교차 QA PASS(D-293), T-91 추가(D-290·D-291)** — M2 **37/45 done(82%)**(분모 +1 = T-91). doing 1(T-74), review 0, todo 7(T-56·T-75·T-79·T-80·T-81·T-82·T-91), blocked 0. M1 골든 20/20 회복(QA 하네스 rc 0). T-90은 done 유지(교차 QA 29+144 passed, 실후보 금액 294행 오류 0). 다음: T-90 묶음 커밋 → Codex T-91(`docs/specs/T-91.md`) ∥ Codex T-74 395블록 대조(`docs/claude_gpt/2026-12-13_T-74_claude.md`), Claude T-68 → T-69 사후 QA(D-282, 7688 알림 열림).
 
 **최신 점검: 2026-12-11 [Codex 대행] — T-90 done(D-288), T-74 최종 대조 진행** — M2 **36/44 done**. T-74 사본 50문서 546후보, 원문 모호 87건(15.93%), R4 461.25분. D47 백만 단위 보증 33건의 단위·중복 대조가 추가로 남아 있다. 공식 정답 확정·T-75 CSV는 대기.
