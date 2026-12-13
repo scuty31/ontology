@@ -1,5 +1,7 @@
 # 상태 보고 (status)
 
+**최신 점검: 2026-12-13 pm — T-74 공식 초안·T-75 CSV 생성 허가(D-298), D24·D28 판정(D-297)** — M2 **38/45 done(84%)**, doing 1(T-74 Codex 생성 단계). 사본 770후보·원문 모호 15.32%·R4 517.25분(Claude 사전 점검 `docs/qa/T-74_precheck.md` 재현). 다음: Codex 생성(`docs/claude_gpt/2026-12-14_T-74_claude.md`) → review → qa-tester → T-74 done. **사용자 확인 필요: T-75 검수 일정(약 8.6시간, CSV 3개).**
+
 **최신 점검: 2026-12-13 pm — T-91 done(D-296)** — M2 **38/45 done(84%)**, doing 1(T-74), review 0, todo 6(T-56·T-75·T-79·T-80·T-81·T-82), blocked 0. 금액 정책 `f16-0.1.3`(`백만외화` 7통화). Claude 교차 QA PASS(반려 0), pm 재실행 184+38 passed, 비DB 1,538 passed·실패 0(QA). 다음: Codex T-74 — 395블록 대조 마무리와 D47 33건 작업 사본 반영 → validate·T-78 정규화 → D-286 재판정.
 
 **12일차 마감: 2026-12-13 pm** — M2 **37/45 done(82%)**, doing 1(T-74 Codex 395블록 대조), review 1(T-91 Codex 구현 완료·Claude 교차 QA 대기, 미커밋), todo 6(T-56·T-75·T-79·T-80·T-81·T-82), blocked 0. 오늘 done T-88(D-292). 교차 QA PASS: T-90(D-293), T-68·T-69(D-294, 경미 3건은 F-11 API 노출 때 문서화). T-91 캔버스 수정 1(D-295) 뒤 Codex가 구현하고 review 요청(33행 대조 PASS, 회귀는 Codex 환경 미실행 → QA 재실행). 비DB 1,489 passed·11 skipped·330 deselected·실패 0. 7687 읽기·7688 QA는 반납했고 8010·DART·Anthropic은 0. **사용자 확인 필요: 푸시(origin보다 앞선 커밋).** [마감 기록](reports/daily/2026-12-13.md) · [13일차 인계](reports/daily/2026-12-14_handover_from_day12.md)
