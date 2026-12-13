@@ -3,7 +3,7 @@
 ## 먼저 읽을 것
 1. [12일차 기록](2026-12-13.md) · [12일차 계획(맨 위 마감 요약)](2026-12-13_plan.md)
 2. `docs/decisions.md` D-289~D-295 · `docs/status.md` 맨 위 줄
-3. Codex 회신이 있으면: `docs/claude_gpt/2026-12-13_T-91_gpt_r2.md`(또는 `2026-12-14_T-91_gpt.md`), `2026-12-13_T-74_gpt.md`(또는 `2026-12-14_T-74_gpt.md`)
+3. T-74 결과: `docs/qa/T-74.md`, `docs/claude_gpt/2026-12-14_T-74_gpt_r2.md`, 검수 안내서 `eval/extraction_gold/REVIEW_GUIDE.md`
 
 ## 작업 상태 (M2 39/45 done, 87% — T-91 done D-296, T-74 done D-299 반영)
 
@@ -14,16 +14,14 @@
 | todo 대기 | T-56(DART 소량) | 사용자가 DART 사용을 원할 때만 |
 | blocked | 없음 | — |
 
-## 미커밋과 커밋 계획
-- 마감 커밋 1개(오케스트레이터 `commit-keycheck`): 12일차 마감 문서와 T-68·T-69 교차 QA 테스트·QA 절, 명세 사후 보완, T-91 답. 목록은 마감 보고에 있다.
-- `docs/claude_gpt/2026-12-13_day11_codex_plan.md`는 Codex가 쓴 계획 문서라 마감 커밋에 포함한다(문서). T-91 11장 기입(`docs/specs/T-91.md`)도 포함한다.
-- 마감 뒤 origin보다 11커밋 앞. **푸시는 사용자 확인 대기.**
+## 커밋 상태
+- 12일차 커밋 10개 모두 커밋·푸시 완료(목록은 [12일차 기록](2026-12-13.md) 6장). 작업 트리 변경 0, origin/main과 동일.
+- T-75 가져오기 전 `eval/extraction_gold/`가 커밋 상태인지 확인한다(현재 `c30cf71` 기준 깨끗함).
 
 ## Codex 대기 작업
 - [13일차 Codex 인계](../../claude_gpt/2026-12-14_handover_gpt.md): T-74 done으로 Codex 대기 작업 없음(T-82는 T-81 뒤)
 
 ## 사용자 작업·확인
-- 푸시 여부(U3)
 - **T-75 검수 일정(사용자 확인 필요)**: 3회차, 약 2.6·3.1·3.0시간. 회차별로 CSV를 저장해 알려 주면 가져온다
 - CQ-17-1 정밀도 계약은 architect 판정 대기(`docs/reports/cq_cypher_feedback.md` #1). 사용자 확인 대상은 아니다
 

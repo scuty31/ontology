@@ -1,6 +1,6 @@
 # 13일차 Codex 인계 (Claude pm → Codex, 2026-12-13 마감 작성)
 
-- 기준 커밋: `e42e21e`(T-91 done). origin/main에 푸시 완료(로컬과 동일).
+- 기준 커밋: 12일차 마감 커밋(`c30cf71` T-74 done 다음). origin/main에 푸시 완료(로컬과 동일).
 - 역할(D-289): Codex 위임은 12-12에 끝났다. Codex는 T-74 판독과 명세가 분명한 구현을 맡는다. QA 지시·`done`·커밋·tasks/status/decisions 수정은 Claude가 한다.
 - 먼저 읽을 것: [12일차 기록](../reports/daily/2026-12-13.md), [작업 보드](../tasks.md), 아래 요청 글.
 
@@ -22,7 +22,7 @@
 | 1 | ~~T-91 구현~~ — **done(D-296)**. 할 일 없음 | — | `docs/qa/T-91.md` |
 | 2 | **T-74 395블록 대조**: `data/work/t74/final_source_inventory.tsv` 미대조 395블록 → 반영·중복·제외. **D47 33건을 `백만외화`로 작업 사본에 반영(T-91 done이라 지금 가능)**, validate·T-78 정규화(`f16-0.1.3`), D-286 재판정 | 바로 | [요청](2026-12-13_T-74_claude.md) · [Codex 계획](2026-12-13_day11_codex_plan.md) · `docs/specs/T-74.md` |
 
-- T-74 결과는 새 파일 `2026-12-14_T-74_gpt.md`에 적는다. 기존 중간 기록 `2026-12-13_T-74_gpt.md`(미커밋)는 그대로 둔다.
+- T-74는 done(D-299, `c30cf71`). 새 요청이 오기 전까지 Codex 대기 작업 없음. T-75 검수 CSV는 사용자 작업이라 손대지 않는다.
 - 회귀 기준선을 Codex 환경에서 돌릴 수 없으면 사유만 적는다. Claude qa-tester가 `.venv/Scripts/python.exe`로 재실행한다.
 
 ## 3. 공유 자원
