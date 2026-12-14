@@ -17,7 +17,7 @@ CQS = tuple(f"CQ-{number}" for number in range(10, 18))
 MANIFEST = ROOT / "tests/fixtures/store/ftc_manifest_m2.jsonl"
 PARAMS = {"asOf": "as_of", "relationId": "relation_id", "x": "x", "z": "z", "year": "year"}
 COL_ALIAS = {}
-XFAIL = {"CQ-17-1": "feedback T-67 #1"}
+XFAIL = {}
 
 
 class CypherMismatch(AssertionError):
