@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
-from urllib.parse import quote, quote_plus
+from urllib.parse import quote, quote_plus, urlsplit
 
 import httpx
 
@@ -31,6 +31,7 @@ from kgraph.ingest.dart.errors import (
     DartApiError,
     DartAuthError,
     DartRateLimitError,
+    DartRedirectError,
 )
 
 logger = logging.getLogger(__name__)
@@ -299,11 +300,21 @@ class DartClient:
             self._attempts += 1
             logger.debug("DART GET %s params=%s attempt=%d", url, clean, attempt + 1)
             try:
-                resp = self._http.get(url, params={**clean, KEY_PARAM: self._key})
+                resp = self._http.get(url, params={**clean, KEY_PARAM: self._key}, follow_redirects=False)
             except httpx.TransportError as exc:  # 타임아웃·연결 오류
                 last_reason = type(exc).__name__
                 logger.warning("DART %s transport error: %s (attempt %d)", path, last_reason, attempt + 1)
                 continue
+            if 300 <= resp.status_code < 400:
+                try:
+                    location = urlsplit(resp.headers.get("Location", ""))
+                    destination = (location.hostname or "") + location.path
+                except ValueError:
+                    destination = ""
+                message = f"{path}: HTTP {resp.status_code}"
+                if destination:
+                    message += f" to {destination}"
+                raise DartRedirectError(_mask(message, self._key), resp.status_code)
             if resp.status_code >= 500:
                 last_reason = f"HTTP {resp.status_code}"
                 logger.warning("DART %s %s (attempt %d)", path, last_reason, attempt + 1)

@@ -12,7 +12,7 @@ import respx
 
 from kgraph.common.config import MissingSettingError, Settings
 from kgraph.ingest.dart.client import DartClient
-from kgraph.ingest.dart.errors import DartApiError, DartAuthError, DartRateLimitError
+from kgraph.ingest.dart.errors import DartApiError, DartAuthError, DartRateLimitError, DartRedirectError
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures" / "dart" / "_client"
 KEY = "SECRETKEY-abc123-do-not-leak"
@@ -71,6 +71,24 @@ def test_status_000_returns_dict(client):
 def test_status_013_returns_empty_list(client):
     respx.get(URL).mock(return_value=httpx.Response(200, text=_read("status_013.json")))
     assert client.get_json("company", {"corp_code": "1"}) == {"status": "013", "list": []}
+
+
+@pytest.mark.parametrize(("location", "destination"), [
+    (f"https://opendart.fss.or.kr/error1.html?crtfc_key={KEY}", "opendart.fss.or.kr/error1.html"),
+    (f"/error1.html?key={KEY}", "/error1.html"),
+    (None, ""),
+])
+@respx.mock
+def test_redirect_is_counted_without_retries_or_cache(client, caplog, sleeps, location, destination):
+    headers = {"Location": location} if location else {}
+    route = respx.get(URL).mock(return_value=httpx.Response(302, headers=headers))
+    with caplog.at_level(logging.DEBUG), pytest.raises(DartRedirectError) as error:
+        client.get_json("company", {"corp_code": "1"})
+    assert str(error.value) == "company.json: HTTP 302" + (f" to {destination}" if destination else "")
+    assert error.value.http_status == 302 and isinstance(error.value, DartApiError)
+    assert KEY not in caplog.text
+    assert route.call_count == client.usage_today() == client.last_call.attempts == 1
+    assert not sleeps and not list(client.cache_dir.rglob("*.json"))
 
 
 @respx.mock

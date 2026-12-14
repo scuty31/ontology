@@ -1,0 +1,6 @@
+REVENUE: [매출액, 수익(매출액), 영업수익]
+OPERATING_INCOME: [영업이익, 영업이익(손실)]
+NET_INCOME: [당기순이익, 당기순이익(손실)]
+TOTAL_ASSETS: [자산총계]
+TOTAL_LIABILITIES: [부채총계]
+TOTAL_EQUITY: [자본총계]

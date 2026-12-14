@@ -1,0 +1,20 @@
+{
+  "status": "000",
+  "list": [
+    {"corp_code":"99000001","rcept_no":"20260301000001","fs_div":"CFS","sj_div":"BS","account_nm":"자산총계","thstrm_amount":"9,999","currency":"KRW"},
+    {"corp_code":"99000001","rcept_no":"20260401000001","fs_div":"CFS","sj_div":"BS","account_nm":"자산 총계","thstrm_amount":"1,000","thstrm_dt":"2024.07.01 ~ 2025.06.30","currency":"KRW"},
+    {"corp_code":"99000001","rcept_no":"20260401000001","fs_div":"CFS","sj_div":"BS","account_nm":"부채총계","thstrm_amount":"400"},
+    {"corp_code":"99000001","rcept_no":"20260401000001","fs_div":"CFS","sj_div":"BS","account_nm":"자본총계","thstrm_amount":"599","currency":"KRW"},
+    {"corp_code":"99000001","rcept_no":"20260401000001","fs_div":"CFS","sj_div":"IS","account_nm":"수익(매출액)","thstrm_amount":"200","currency":"KRW"},
+    {"corp_code":"99000001","rcept_no":"20260401000001","fs_div":"CFS","sj_div":"IS","account_nm":"매출액","thstrm_amount":"0","frmtrm_amount":"444","bfefrmtrm_amount":"555","currency":"KRW"},
+    {"corp_code":"99000001","rcept_no":"20260401000001","fs_div":"CFS","sj_div":"IS","account_nm":"당기순이익","thstrm_amount":"(10)","currency":"KRW"},
+    {"corp_code":"99000001","rcept_no":"20260401000001","fs_div":"CFS","sj_div":"CIS","account_nm":"당기순이익","thstrm_amount":"-10","currency":"KRW"},
+    {"corp_code":"99000001","rcept_no":"20260401000001","fs_div":"OFS","sj_div":"IS","account_nm":"영업이익","thstrm_amount":"77","currency":"KRW"},
+    {"stock_code":"999992","rcept_no":"20260402000002","fs_div":"CFS","sj_div":"IS","account_nm":"매출액","thstrm_amount":"-","frmtrm_amount":"999","currency":"KRW"},
+    {"stock_code":"999992","rcept_no":"20260402000002","fs_div":"OFS","sj_div":"IS","account_nm":"영업수익","thstrm_amount":"300","currency":"KRW"},
+    {"stock_code":"999992","rcept_no":"20260402000002","fs_div":"OFS","sj_div":"IS","account_nm":"이자수익","thstrm_amount":"111","currency":"KRW"},
+    {"stock_code":"999992","rcept_no":"20260402000002","fs_div":"OFS","sj_div":"IS","account_nm":"영업이익","thstrm_amount":"20","currency":"KRW"},
+    {"stock_code":"999992","rcept_no":"20260402000002","fs_div":"OFS","sj_div":"CIS","account_nm":"영업이익","thstrm_amount":"21","currency":"KRW"},
+    {"stock_code":"999992","rcept_no":"20260402000002","fs_div":"OFS","sj_div":"IS","account_nm":"당기순이익","thstrm_amount":"15","currency":"USD"}
+  ]
+}

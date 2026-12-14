@@ -13,6 +13,14 @@ class DartError(RuntimeError):
 class DartApiError(DartError):
     """기타 DART 상태코드, 비정상 HTTP 응답, 재시도 소진한 5xx·타임아웃."""
 
+class DartRedirectError(DartApiError):
+    """An HTTP redirect returned by DART without following Location."""
+
+    def __init__(self, message: str, http_status: int):
+        super().__init__(message, status=str(http_status))
+        self.http_status = http_status
+
+
 
 class DartAuthError(DartError):
     """status 010/011/012 (등록되지 않은 키, 사용할 수 없는 키, 접근 불가 IP)."""
