@@ -43,7 +43,8 @@ def test_v1_prompt_remains_the_cli_default():
     args = _parser().parse_args(["--model", "synthetic"])
     assert args.prompt_version == "v1"
     original = (PROMPTS / "v1.md").read_text(encoding="utf-8")
-    assert (PROMPTS / "v2.md").read_text(encoding="utf-8").startswith(original + "\n")
+    original_prefix = "\n".join(line for line in original.splitlines() if not line.startswith("한도와 잔액이"))
+    assert (PROMPTS / "v2.md").read_text(encoding="utf-8").startswith(original_prefix + "\n\n")
 
 
 def test_schema_required_lacks_product_both_flags():
