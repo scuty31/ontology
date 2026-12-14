@@ -3,6 +3,7 @@ import pytest
 from pydantic import ValidationError
 
 from kgraph.extract.llm import PROMPTS, _RelationFields, _tool_model, tool_schema
+from kgraph.extract.run import _parser
 
 
 def base(**extra):
@@ -38,8 +39,11 @@ def test_extra_key_still_forbidden_and_leading_space_preserved():
     assert _RelationFields.model_validate(base(product="  양극재 ")).product == "  양극재 "
 
 
-def test_prompt_file_unchanged_name_and_no_v2():
-    assert (PROMPTS / "v1.md").exists() and not (PROMPTS / "v2.md").exists()
+def test_v1_prompt_remains_the_cli_default():
+    args = _parser().parse_args(["--model", "synthetic"])
+    assert args.prompt_version == "v1"
+    original = (PROMPTS / "v1.md").read_text(encoding="utf-8")
+    assert (PROMPTS / "v2.md").read_text(encoding="utf-8").startswith(original + "\n")
 
 
 def test_schema_required_lacks_product_both_flags():

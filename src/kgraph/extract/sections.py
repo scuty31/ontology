@@ -20,6 +20,8 @@ from kgraph.ingest.dart.document import ParsedDoc, Section, plain_text
 
 logger = logging.getLogger(__name__)
 CONFIG = Path(__file__).resolve().parents[3] / "config" / "extract_sections.yaml"
+DEFAULT_RULES_VERSION = "v1"
+RULES_CONFIG = {"v1": CONFIG, "v2": CONFIG.with_name("extract_sections_v2.yaml")}
 _TABLE = re.compile(r"\[TABLE:([0-9]+)\]")
 _PREFIX = re.compile(
     r"^\s*(?:\([0-9]+\)|[0-9]+(?:[.-][0-9]+)*[.)]|[IVXLCDM]+[.)]|[가-힣][.)]|[0-9]+\s+)",
@@ -55,6 +57,7 @@ class SectionRule(BaseModel):
     enabled: bool = True
     note_blocks: list[str] | None = None
     fallback_for: str | None = None
+    min_untabled_chars: int | None = Field(default=None, ge=1)
     target_rel_types: list[RelType] = Field(min_length=1)
 
     def matches(self, section: Section, parent: str) -> bool:
@@ -62,7 +65,9 @@ class SectionRule(BaseModel):
         return (self.enabled and section.level == self.level
                 and (self.parent is None or normalize_title(self.parent) in parent)
                 and any(normalize_title(key) in title for key in self.include)
-                and not any(normalize_title(key) in title for key in self.exclude))
+                and not any(normalize_title(key) in title for key in self.exclude)
+                and (self.min_untabled_chars is None or bool(section.tables)
+                     or len(section.text.strip()) >= self.min_untabled_chars))
 
 
 def normalize_title(title: str) -> str:
@@ -89,6 +94,13 @@ def load_rules(path: Path = CONFIG) -> list[SectionRule]:
     ):
         raise ValueError("Invalid section rule name, keyword, fallback or relation type.")
     return rules
+
+
+def _rules_for_version(version: str | None) -> list[SectionRule]:
+    version = DEFAULT_RULES_VERSION if version is None else version
+    if version not in RULES_CONFIG:
+        raise ValueError(f"Unknown extraction section rules version: {version!r}")
+    return load_rules() if version == "v1" else load_rules(RULES_CONFIG[version])
 
 
 def serialize_table(table: list[list[str]]) -> str:
@@ -202,23 +214,27 @@ def _prepare(doc: ParsedDoc, rules: list[SectionRule], max_chars: int, only_id: 
     return output, selected, without_notes
 
 
-def select_chunks(doc: ParsedDoc, max_chars: int = 12000) -> list[Chunk]:
+def select_chunks(doc: ParsedDoc, max_chars: int = 12000, *,
+                  rules_version: str | None = None) -> list[Chunk]:
     """Select by title and return chunks in section and source order."""
-    output, _, _ = _prepare(doc, load_rules(), max_chars)
+    output, _, _ = _prepare(doc, _rules_for_version(rules_version), max_chars)
     return [chunk for chunk, _ in output]
 
 
-def rebuild_section_chunks(doc: ParsedDoc, section_id: str, max_chars: int = 12000) -> list[Chunk]:
+def rebuild_section_chunks(doc: ParsedDoc, section_id: str, max_chars: int = 12000, *,
+                           rules_version: str | None = None) -> list[Chunk]:
     """Regenerate just the selected chunks for one section of the document."""
-    output, _, _ = _prepare(doc, load_rules(), max_chars, only_id=section_id)
+    output, _, _ = _prepare(doc, _rules_for_version(rules_version), max_chars, only_id=section_id)
     return [chunk for chunk, _ in output]
 
 
-def measure_document(doc: ParsedDoc, max_chars: int = 12000) -> dict:
-    planned, selected, missing_blocks = _prepare(doc, load_rules(), max_chars)
+def measure_document(doc: ParsedDoc, max_chars: int = 12000, *,
+                     rules_version: str | None = None) -> dict:
+    planned, selected, missing_blocks = _prepare(doc, _rules_for_version(rules_version), max_chars)
     chunks = [chunk for chunk, _ in planned]
-    repeated = select_chunks(doc, max_chars)
-    rebuilt = [chunk for item in selected for chunk in rebuild_section_chunks(doc, item["section_id"], max_chars)]
+    repeated = select_chunks(doc, max_chars, rules_version=rules_version)
+    rebuilt = [chunk for item in selected
+               for chunk in rebuild_section_chunks(doc, item["section_id"], max_chars, rules_version=rules_version)]
     if chunks != repeated or chunks != rebuilt:
         raise ValueError(f"{doc.rcept_no}: non-deterministic chunk generation")
     section_by_id = {section.section_id: section for section in doc.sections}
@@ -258,12 +274,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--docs", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--max-chars", type=int, default=12000)
+    parser.add_argument("--rules", choices=RULES_CONFIG, help=f"Section rules version (default: {DEFAULT_RULES_VERSION}).")
     args = parser.parse_args(argv)
     docs = sorted(args.docs.glob("*.json"))
     if not docs or args.max_chars < 1:
         parser.error("Provide a directory with ParsedDoc JSON files and a positive --max-chars.")
     measurements = [
-        measure_document(ParsedDoc.model_validate_json(path.read_bytes()), args.max_chars)
+        measure_document(ParsedDoc.model_validate_json(path.read_bytes()), args.max_chars, rules_version=args.rules)
         for path in docs
     ]
     valid = [row for row in measurements if row["ratio"] is not None]
