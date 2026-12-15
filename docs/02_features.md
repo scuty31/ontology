@@ -760,6 +760,7 @@ class ImpactResult(BaseModel):
     - `disclosed_at`(필수) = 그 사업연도 보고서 접수일. 근거 Evidence는 DART_API(`api_endpoint` = 실제 호출 엔드포인트, `rcept_no`·`filer_id` 채움).
     - CFS·OFS는 fact_id가 달라 둘 다 저장해도 된다. 질의는 CFS 우선(0.5). 둘 다 수집할지 CFS만(없으면 OFS) 수집할지는 F-04 캔버스에서 정한다.
     - 같은 입력 2회 실행 시 같은 fact_id 집합(결정론). 정정 공시로 값이 바뀌면 같은 fact_id를 덮어쓴다(point-in-time 재현 안 함 — 한계 기록).
+  - [D-320] **한계**: DART 주요계정 API는 KONEX 회사와 2021·2022년 금융업 회사 대부분의 값을 주지 않는다. 정정 공시가 있으면 원본과 정정본 중 하나만 온다. 값이 없는 연도는 0이 아니라 "자료 없음"으로 답한다.
 - **완료 조건**:
   - [ ] [v0.2.9, CR-15] 출력 FinancialFact 전부 `fact_id`가 `make_fact_id` 값과 같고 출력 안 중복 0건, 전기·전전기 값으로 만든 레코드 0건(응답 픽스처 테스트), `disclosed_at`·`evidence_ids` 전부 존재
   - [ ] 매핑되지 않은 계정명 목록을 리포트로 출력
