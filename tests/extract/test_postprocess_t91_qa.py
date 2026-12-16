@@ -41,7 +41,7 @@ def test_missing_currency_detail():
     assert str(e.value) == "백만외화 / missing currency"
 
 
-@pytest.mark.parametrize("unit", ["백만", "PLN", "GBP", "백만PLN", "백만GBP"])
+@pytest.mark.parametrize("unit", ["백만", "PLN", "백만PLN", "백만GBP"])
 def test_no_bare_or_fixed_keys(unit):
     pol = pp.load_policy()
     assert unit not in pol.units and unit not in pol.row_currency_units
@@ -52,11 +52,11 @@ def test_no_bare_or_fixed_keys(unit):
 
 def test_policy_shape_and_regression():
     pol = pp.load_policy()
-    assert pol.pipeline_version == pp.PIPELINE_VERSION == "f16-0.1.3"
+    assert pol.pipeline_version == pp.PIPELINE_VERSION == "f16-0.1.4"
     assert set(pol.row_currency_units) == {"천외화", "백만외화"}
     assert pol.row_currency_units["백만외화"] == {c: 1_000_000 for c in CURS}
     assert pol.row_currency_units["천외화"] == {c: 1000 for c in ("USD", "INR", "MYR", "EUR", "AUD", "SAR", "BRL")}
-    assert len(pol.units) == 22
+    assert len(pol.units) == 26
     assert amt(2, "천외화", "USD")["amount_orig"] == 2000
     assert amt(2, "천USD", "USD")["amount_orig"] == 2000
     assert amt(2, "백만원", "KRW")["amount_krw"] == 2_000_000
@@ -71,7 +71,7 @@ def test_conflict_and_lowercase_kept():
 def test_old_version_rejected(tmp_path):
     text = pp.DEFAULT_POLICY.read_text(encoding="utf-8")
     bad = tmp_path / "p.yaml"
-    bad.write_text(text.replace("f16-0.1.3", "f16-0.1.2"), encoding="utf-8")
+    bad.write_text(text.replace("f16-0.1.4", "f16-0.1.3"), encoding="utf-8")
     with pytest.raises(ValueError):
         pp.load_policy(bad)
 

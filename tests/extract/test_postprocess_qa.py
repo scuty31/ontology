@@ -41,8 +41,8 @@ def run(sample, *rows, filing=None):
 
 
 def test_version_constants():
-    assert pp.PIPELINE_VERSION == "f16-0.1.3"
-    assert pp.load_policy().pipeline_version == "f16-0.1.3"
+    assert pp.PIPELINE_VERSION == "f16-0.1.4"
+    assert pp.load_policy().pipeline_version == "f16-0.1.4"
 
 
 @pytest.mark.parametrize(("unit", "currency", "expected_currency", "multiplier"), [
