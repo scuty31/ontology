@@ -2,7 +2,6 @@ from unittest.mock import Mock
 
 import pytest
 from fastapi import Response
-from fastapi.testclient import TestClient
 
 from kgraph.api.main import create_app, set_path_headers
 
@@ -31,10 +30,10 @@ def test_header_mapping(info, expected):
     assert response.headers["X-KGraph-Result-Limit"] == "10"
 
 
-def test_same_entity_and_missing_entity():
+def test_same_entity_and_missing_entity(open_client):
     app = create_app()
     app.state.graph = Mock()
-    client = TestClient(app)
+    client = open_client(app)
     params = {"src": "same", "dst": "same"}
     result = client.get("/api/v1/paths", params=params)
     assert result.status_code == 200 and result.json() == []

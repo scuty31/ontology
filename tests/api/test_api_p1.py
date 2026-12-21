@@ -1,18 +1,17 @@
 from unittest.mock import Mock
 
 import pytest
-from fastapi.testclient import TestClient
 
 from kgraph.api import main
 
 
-def test_exposure_pagination_headers_and_cors(monkeypatch):
+def test_exposure_pagination_headers_and_cors(monkeypatch, open_client):
     app = main.create_app()
     app.state.graph = Mock()
     finder = Mock(last_query_info={"result_candidates": 7, "result_limited": True})
     finder.exposure.return_value = []
     monkeypatch.setattr(main, "PathFinder", lambda graph: finder)
-    client = TestClient(app)
+    client = open_client(app)
     url = "/api/v1/entities/company/exposure"
     origin = "http://localhost:5173"
     result = client.get(url, params={"sides": "UPSTREAM", "min_share_ratio": 5, "offset": 2, "limit": 3},
@@ -33,8 +32,8 @@ def test_exposure_pagination_headers_and_cors(monkeypatch):
     {"limit": 0}, {"limit": 501}, {"offset": -1}, {"offset": 20001},
     {"min_share_ratio": -1}, {"min_share_ratio": 101}, {"sides": "OUT"},
 ])
-def test_invalid_exposure_parameters(params):
-    response = TestClient(main.create_app()).get("/api/v1/entities/company/exposure", params=params)
+def test_invalid_exposure_parameters(params, open_client):
+    response = open_client(main.create_app()).get("/api/v1/entities/company/exposure", params=params)
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "INVALID_ARG"
     assert "X-KGraph-Result-Total" not in response.headers

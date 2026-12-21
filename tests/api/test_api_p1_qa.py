@@ -2,7 +2,6 @@
 from unittest.mock import Mock
 
 import pytest
-from fastapi.testclient import TestClient
 
 from kgraph.api import main
 
@@ -10,7 +9,7 @@ URL = "/api/v1/entities/company/exposure"
 PURL = "/api/v1/paths"
 
 
-def _client(monkeypatch, info, ret=None):
+def _client(monkeypatch, open_client, info, ret=None):
     app = main.create_app()
     app.state.graph = Mock()
     finder = Mock(last_query_info=info)
@@ -18,11 +17,11 @@ def _client(monkeypatch, info, ret=None):
     finder.find_paths.return_value = ret or []
     monkeypatch.setattr(main, "PathFinder", lambda graph: finder)
     monkeypatch.setattr(main, "get_entity_or_404", lambda g, i: None)
-    return TestClient(app), finder
+    return open_client(app), finder
 
 
-def test_openapi_headers_params_text():
-    spec = TestClient(main.create_app()).get("/openapi.json").json()
+def test_openapi_headers_params_text(open_client):
+    spec = open_client(main.create_app()).get("/openapi.json").json()
     for path in ("/api/v1/paths", "/api/v1/entities/{id}/exposure"):
         op = spec["paths"][path]["get"]
         h = op["responses"]["200"]["headers"]
@@ -39,15 +38,15 @@ def test_openapi_headers_params_text():
     assert "웹 UI 기본 숨김" in msr["description"] and "'-'" in msr["description"]
 
 
-def test_total_header_fallback_to_body_length(monkeypatch):
-    c, _ = _client(monkeypatch, {"rows": 0, "truncated": False})
+def test_total_header_fallback_to_body_length(monkeypatch, open_client):
+    c, _ = _client(monkeypatch, open_client, {"rows": 0, "truncated": False})
     r = c.get(URL)
     assert r.headers["X-KGraph-Result-Total"] == "0" and r.headers["X-KGraph-Result-Limit"] == "100"
     assert r.headers["X-KGraph-Result-Limited"] == "false"
 
 
-def test_limit_header_equals_finder_limit(monkeypatch):
-    c, f = _client(monkeypatch, {"result_candidates": 3, "result_limited": False, "rows": 1, "truncated": False})
+def test_limit_header_equals_finder_limit(monkeypatch, open_client):
+    c, f = _client(monkeypatch, open_client, {"result_candidates": 3, "result_limited": False, "rows": 1, "truncated": False})
     r = c.get(URL, params={"limit": 250})
     assert r.headers["X-KGraph-Result-Limit"] == "250" and f.exposure.call_args.kwargs["limit"] == 250
     r = c.get(PURL, params={"src": "a", "dst": "b", "limit": 7, "offset": 4})
@@ -63,15 +62,15 @@ def test_limit_header_equals_finder_limit(monkeypatch):
     (PURL, {"src": "a", "dst": "b", "offset": -1}), (PURL, {"src": "a", "dst": "b", "offset": 20001}),
     (URL, {"limit": "x"}), (URL, {"min_share_ratio": "nan"}),
 ])
-def test_invalid_args_422_no_new_headers(monkeypatch, url, params):
-    c, _ = _client(monkeypatch, {})
+def test_invalid_args_422_no_new_headers(monkeypatch, open_client, url, params):
+    c, _ = _client(monkeypatch, open_client, {})
     r = c.get(url, params=params)
     assert r.status_code == 422 and r.json()["error"]["code"] == "INVALID_ARG"
     assert not any(k.lower().startswith("x-kgraph-") for k in r.headers)
 
 
-def test_cors_allowed_both_origins_and_denied(monkeypatch):
-    c, _ = _client(monkeypatch, {"result_candidates": 0})
+def test_cors_allowed_both_origins_and_denied(monkeypatch, open_client):
+    c, _ = _client(monkeypatch, open_client, {"result_candidates": 0})
     for o in ("http://localhost:5173", "http://127.0.0.1:5173"):
         r = c.get(URL, headers={"Origin": o})
         assert r.headers["Access-Control-Allow-Origin"] == o
