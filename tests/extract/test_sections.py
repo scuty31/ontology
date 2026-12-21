@@ -73,7 +73,7 @@ def test_parent_scope_and_duplicate_rule_union(monkeypatch):
     doc = load_doc()
     rules = load_rules()
     rules.append(rules[0].model_copy(update={"name": "second", "target_rel_types": ["GUARANTEES"]}))
-    monkeypatch.setattr(sections, "load_rules", lambda: rules)
+    monkeypatch.setattr(sections, "load_rules", lambda path=sections.CONFIG: rules)
     sales = rebuild_section_chunks(doc, "II.4")
     assert len(sales) == 1 and sales[0].target_rel_types == ["GUARANTEES", "SUPPLIES_TO"]
     doc.sections[1].title = "동일 길이 제목"

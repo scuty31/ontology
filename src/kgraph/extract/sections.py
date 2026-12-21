@@ -20,7 +20,7 @@ from kgraph.ingest.dart.document import ParsedDoc, Section, plain_text
 
 logger = logging.getLogger(__name__)
 CONFIG = Path(__file__).resolve().parents[3] / "config" / "extract_sections.yaml"
-DEFAULT_RULES_VERSION = "v1"
+DEFAULT_RULES_VERSION = "v2"
 RULES_CONFIG = {"v1": CONFIG, "v2": CONFIG.with_name("extract_sections_v2.yaml")}
 _TABLE = re.compile(r"\[TABLE:([0-9]+)\]")
 _PREFIX = re.compile(

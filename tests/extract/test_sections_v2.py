@@ -25,7 +25,8 @@ def filing(consolidated="", tables=(), investor_title="XI. 그 밖에 투자자 
 
 def test_supply_rule_is_opt_in_and_scoped_to_parent():
     doc = filing()
-    assert select_chunks(doc) == select_chunks(doc, rules_version="v1") == []
+    assert select_chunks(doc, rules_version="v1") == []
+    assert select_chunks(doc) == select_chunks(doc, rules_version="v2")
     chunks = rebuild_section_chunks(doc, "XI.1", rules_version="v2")
     assert len(chunks) == 1
     assert chunks[0].target_rel_types == ["SUPPLIES_TO"]
@@ -38,7 +39,7 @@ def test_standalone_fallback_boundary(length, has_table, use_standalone):
     prefix = "1. 지급보증\n" + ("[TABLE:0]\n" if has_table else "")
     consolidated = "  \n" + prefix + "가" * (length - len(prefix)) + "  "
     doc = filing(consolidated, [[["항목", "금액"], ["보증", "1"]]] if has_table else [])
-    assert rebuild_section_chunks(doc, "III.5") == []
+    assert rebuild_section_chunks(doc, "III.5", rules_version="v1") == []
     assert bool(rebuild_section_chunks(doc, "III.5", rules_version="v2")) == use_standalone
     assert bool(rebuild_section_chunks(doc, "III.3", rules_version="v2")) != use_standalone
 

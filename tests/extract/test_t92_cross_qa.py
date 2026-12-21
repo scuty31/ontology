@@ -15,8 +15,8 @@ def _rules(name):
     return yaml.safe_load((ROOT / "config" / name).read_text(encoding="utf-8"))
 
 
-def test_default_version_is_v1_and_v1_config_has_no_new_keys():
-    assert sections.DEFAULT_RULES_VERSION == "v1"
+def test_default_version_is_v2_and_v1_config_has_no_new_keys():
+    assert sections.DEFAULT_RULES_VERSION == "v2"
     v1 = _rules("extract_sections.yaml")
     assert all("min_untabled_chars" not in rule for rule in v1)
     assert "disclosed_supply_contracts" not in {rule["name"] for rule in v1}
