@@ -39,7 +39,7 @@ def test_a2_missing_currency_uses_unit_currency(unit):
 
 def test_a3_policy_shape():
     pol = pp.load_policy()
-    assert len(pol.units) == 26
+    assert len(pol.units) == 27
     for k, (c, m) in NEW.items():
         assert pol.units[k] == (c, m) or tuple(pol.units[k]) == (c, m)
     assert set(pol.row_currency_units) == {"천외화", "백만외화"}
@@ -56,8 +56,8 @@ def test_a3_still_unknown(unit):
 
 
 def test_a4_version(tmp_path):
-    assert pp.PIPELINE_VERSION == "f16-0.1.4" == pp.load_policy().pipeline_version
+    assert pp.PIPELINE_VERSION == "f16-0.1.5" == pp.load_policy().pipeline_version
     bad = tmp_path / "p.yaml"
-    bad.write_text(pp.DEFAULT_POLICY.read_text(encoding="utf-8").replace("f16-0.1.4", "f16-0.1.3"), encoding="utf-8")
+    bad.write_text(pp.DEFAULT_POLICY.read_text(encoding="utf-8").replace("f16-0.1.5", "f16-0.1.4"), encoding="utf-8")
     with pytest.raises(ValueError):
         pp.load_policy(bad)

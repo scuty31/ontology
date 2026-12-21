@@ -14,7 +14,7 @@ def test_new_four_exact_and_old_subset_kept():
     pol = pp.load_policy()
     for k, v in {**OLD22, **NEW4}.items():
         assert tuple(pol.units[k]) == v
-    assert len(pol.units) == 26 and set(NEW4) <= set(pol.units)
+    assert len(pol.units) == 27 and set(NEW4) <= set(pol.units)
 
 
 def test_krw_units_unchanged_and_no_new_foreign_krw():

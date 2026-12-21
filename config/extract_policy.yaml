@@ -1,4 +1,4 @@
-pipeline_version: f16-0.1.4
+pipeline_version: f16-0.1.5
 min_confidence: 0.6
 allow_member_of_group: false
 review_reasons: [LOW_CONFIDENCE, UNKNOWN_UNIT, CURRENCY_CONFLICT, RELATION_ID_CONFLICT]
@@ -29,6 +29,7 @@ units:
   천EUR: [EUR, 1000]
   GBP: [GBP, 1]
   천BRL: [BRL, 1000]
+  CAD: [CAD, 1]
 row_currency_units:
   천외화:
     USD: 1000

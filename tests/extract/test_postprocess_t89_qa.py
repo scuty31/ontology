@@ -117,7 +117,7 @@ def test_existing_foreign_units_no_krw(sample, unit, cur, mult):
 
 
 def test_version_consistency_and_rejection(tmp_path):
-    assert pp.PIPELINE_VERSION == "f16-0.1.4"
+    assert pp.PIPELINE_VERSION == "f16-0.1.5"
     assert pp.load_policy().pipeline_version == pp.PIPELINE_VERSION
     text = pp.DEFAULT_POLICY.read_text(encoding="utf-8")
     bad = tmp_path / "p.yaml"
