@@ -75,7 +75,7 @@ pm이 사용자에게 올릴 항목이다. 3d 사본에서 확장 규칙 2가 �
 
 ## 8. B4 (D-e)
 
-- 코드·정책: `git archive HEAD src eval config`를 임시 폴더에 풀어 import. 커밋 `732bbac7bbf7ac7b966ba923c9b72ab9cba678db`, 정책 `f16-0.1.4`(T-95 미커밋이라 기본 정책에 CAD 없음). 작업 트리의 `config/`·`src/`는 쓰지 않았고 import 경로가 임시 폴더임을 코드로 확인(`assert`)했다.
+- 코드·정책: `git archive HEAD src eval config`를 임시 폴더에 풀어 import. 커밋 `732bbac`, 정책 `f16-0.1.4`(T-95 미커밋이라 기본 정책에 CAD 없음). 작업 트리의 `config/`·`src/`는 쓰지 않았고 import 경로가 임시 폴더임을 코드로 확인(`assert`)했다.
 - 검증 사본: 공식 정답 `c7300bd` + T-92 보충 + `stage3d_supplement/`(3b 방식, 모델 열만, 대체 행 제외).
 - ① `validate_gold` 오류 **0**, 경고 6(3b와 같음). ② 채권자 포함 새 중복 **0**. ③ `normalize_gold` 기본 정책: `GOLD_DROPPED` 1(D22 `G-20240326000383-011` CAD, `UNKNOWN_UNIT`, 4행과 무관), CAD 검증 전용 보완 시 **0**.
 

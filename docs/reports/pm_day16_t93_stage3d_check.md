@@ -9,7 +9,7 @@
 | 항목 | 결과 |
 |---|---|
 | 백업 | 산출 3종(`stage3d_overrides.csv`·`stage3d_checks.json`·`stage3d_supplement/`)을 scratchpad `t93_3d_backup/`에 복사한 뒤 재실행 |
-| 실행 | `PYTHONDONTWRITEBYTECODE=1 .venv/Scripts/python.exe -B data/work/t93_claude/stage3d_scripts/build3d.py`, 종료 코드 0, 3분 57초. HEAD `732bbac7bbf7ac7b966ba923c9b72ab9cba678db`(스크립트는 `git archive HEAD src eval config`를 임시 폴더에 풀어 씀, 작업 트리 `config/`·`src/` 미사용) |
+| 실행 | `PYTHONDONTWRITEBYTECODE=1 .venv/Scripts/python.exe -B data/work/t93_claude/stage3d_scripts/build3d.py`, 종료 코드 0, 3분 57초. HEAD `732bbac`(스크립트는 `git archive HEAD src eval config`를 임시 폴더에 풀어 씀, 작업 트리 `config/`·`src/` 미사용) |
 | 산출 SHA256 | overrides `5fe2acb104325ba2e4fbc1c727abbb1867e807164a5affb4ec212f89e5a1c1aa` / `cat stage3d_supplement/*.jsonl`(45개) `d9b1fd81021c658bc99d8eb9e7df276a1875c6dbfb3160bd2a12cfc86b4d5396` / checks `d2a3d521c39554908008733c59858c4663fc19b4286111d70e1ed0fe88000ec9` — **재실행 전·보고서 값과 모두 같음**. `diff -r` 백업 대 재실행 사본: 차이 없음 |
 | 입력 3b SHA256 5개(재실행 전·후) | 사본 cat `a8d97026…f826` / `stage3b_overrides.csv` `a1d44e24…e7a74` / `stage3b_table_review.csv` `4ab0c6a4…6e24` / `stage3b_sentence_review.csv` `add2ac71…b466` / `stage3b_checks.json` `3416804b…9499` — 모두 2.3d 값과 같음 |
 | Codex 보충 | `data/work/t93/supplement/index.jsonl` `4e757af9…b7b86`, `cat supplement/*.jsonl` `02dc8cd1…97529` — 같음 |
