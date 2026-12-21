@@ -75,3 +75,10 @@
   3. **T-96** programmer(sonnet) → 새 qa-tester → pm — 2와 소유 파일이 겹치지 않아 병렬 가능, 6병렬 실행은 2의 전체 테스트와 시간을 겹치지 않게.
   4. 교차 QA PASS → 오케스트레이터 C6·C9 한 커밋(Codex 미커밋 파일 포함) → 사용자 결과 확인 → T-92·T-75 done → T-79 캔버스·비용 승인.
 - 결정 기록 다음 번호 **D-349**.
+
+## 마감 뒤 추가 2 — T-96 소켓 조사 중단, 재부팅 필요 (2026-12-21 밤, 오케스트레이터)
+- T-96 1차(재시도 1회)·2차(재시도 3회 + 50·100·200ms) 모두 완료 조건 1 미충족(D-349). 오류 위치는 항상 `socket.socketpair()` 안 bind 직후 `listen()` → WinError 10014. 몰려서 난다(한 회차 재시도 28회).
+- 원인 후보였던 nProtect Online Security(`nossvc`)를 사용자가 **제거**했다. 그 직후 `tests/api` 20회 반복은 실패가 3 → 19건으로 늘었고, 이어서 **이 PC의 127.0.0.1 TCP bind·listen이 100% 실패**한다(3.11.2·3.11.15, 샌드박스 안팎 모두). 제거 뒤 네트워크 필터가 불완전하게 남은 것으로 추정 → **재부팅 필요**. 로그: 스크래치 `nonos/r1~r20.log`(세션 임시 폴더, 재부팅 뒤 사라질 수 있음).
+- 결론 보류: nProtect가 원인인지 아직 모른다. 재부팅 뒤 첫 일: ① 스크래치 없이 `.venv/Scripts/python.exe -c "import socket;[socket.socketpair() for _ in range(2000)];print('ok')"`로 로컬 소켓 정상 확인 ② `tests/api` 단독 20회(현재 conftest의 재시도 요약 줄로 N·M 기록) ③ 결과로 pm이 T-96 판정·D 기록. nProtect 없이 0에 가까우면 원인 확정(은행 사이트 재접속 시 재설치되니 개발 중 주의를 기록).
+- **미커밋(T-96, 그대로 둠)**: `tests/api/conftest.py`(새), `tests/api/test_api_c1.py`·`test_api_p1.py`·`test_api_p1_qa.py`, `docs/specs/T-96.md`, `docs/reports/t96_report.md`(새), `docs/decisions.md`(D-349), `docs/status.md`, `docs/tasks.md`(T-96 doing). Codex T-92 단계 C 미커밋 5개도 그대로. 다음 결정 번호 D-350.
+- 로컬 소켓이 고장난 동안은 Neo4j·API·테스트 전부 영향을 받는다. 재부팅 전에는 어떤 실행도 하지 않는다.
