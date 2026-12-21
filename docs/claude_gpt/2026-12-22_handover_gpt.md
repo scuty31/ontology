@@ -47,6 +47,7 @@
 - Neo4j 7687·7688, 8010, DART, 외부 LLM API 사용 0. **7688 사용 계획 없음.** 테스트 명령에는 반드시 `-m "not neo4j and not live"`를 붙인다. `.env`는 열지 않는다.
 - **수정 금지**(요청서 4장): `eval/extraction_gold/`와 검수 CSV(`review/` 포함), 작업 트리 `src/kgraph/extract/sections.py` 기본값과 기존 테스트(전환은 패치로만), `eval/extraction/`의 기존 파일, `config/`, `ontology/`, `prompts/`, `data/work/t92/supplement/`·`precheck_b2.csv`, `data/work/t93/`, `data/work/t93_claude/`, `docs/qa/`, `docs/specs/`(11장 Codex 칸 제외), `docs/tasks.md`·`status.md`·`decisions.md`, `docs/02_features.md`, `tests/**/test_*cross_qa.py`, `.venv/`.
 - 공식 정답 쓰기·패치 적용·`t75_review_4.csv` 생성, `done` 판정과 커밋은 Claude가 한다.
+- **공유 환경(`.venv`·`pyproject.toml`·전역 설치 등) 변경은 먼저 묻고 pm 결정 뒤에 한다**(D-348).
 
 ## 5. 사용자 일정
 
@@ -59,3 +60,9 @@
 - 그다음: 상태(review 요청·질문 있음·중단), 변경 파일, 명령·종료 코드·수치, 요청서 5장 완료 조건 표, 미확인 사항.
 - **문서에 40자 커밋 해시 전체를 쓰지 않는다**(짧은 해시만). 비밀값 문자열 검사 테스트가 40자 16진 문자열을 잡는다.
 - 비DB 기준선: **1,798 passed·11 skipped·330 deselected·1 xfailed·실패 0**(2026-12-21, `.venv`). 새 테스트만큼 passed가 늘어야 한다.
+
+## 7. 마감 뒤 추가 (2026-12-21 밤, D-348) — 3장보다 이 절이 우선
+
+- **`.venv` = CPython 3.11.15로 확정**했다(사용자 사후 승인). 3장의 갈래 가·나·다는 쓰지 않는다. 3.11.2로 되돌리지 않는다. 결정 전에 공유 환경을 바꾼 것은 절차 위반으로 기록했으나 반려로 세지 않는다. 다음부터는 4장대로 먼저 묻는다.
+- 회신 질문("3.11.2·소켓 환경 복구 뒤 다시 돌릴 것인가")의 답: **Codex는 다시 돌리지 않는다.** 단계 C 산출(`gold_rechunk.py`, 테스트, `data/work/t92/stage_c/`)은 Claude qa-tester가 `.venv`(3.11.15)로 교차 QA한다. `tests/api` WinError 10014는 T-92 결함이 아닌 환경 문제로 보고 Claude 작업 T-96이 다룬다. 멈춘 것은 절차대로다(반려 아님).
+- 교차 QA 결과가 나올 때까지 단계 C 파일을 고치지 않는다. 수정이 필요하면 Claude가 요청서를 보낸다.

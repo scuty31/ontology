@@ -63,3 +63,15 @@
 - **DART** 12-15 이후 사용 0, 마지막 기록 12-14 227회. **Anthropic** 실호출 0.
 - **Codex 열람 제한은 해제**(D-346). 쓰기 금지는 유지, Codex는 일일 문서·pm 보고를 지시로 쓰지 않는다.
 - 결정 기록 다음 번호 **D-348**.
+
+## 마감 뒤 추가 (2026-12-21 밤, D-348) — 위 내용보다 이 절이 우선
+- **D-347 종결**: 사용자가 `.venv` = 휴대용 **CPython 3.11.15**(`.venv/python-runtime/…`)를 기준 환경으로 확정했다(D-348). 위 "알아 둘 사실"의 "`.venv` = Python 3.11.2"와 "사용자 작업 1. D-347 선택"은 더 쓰지 않는다. Codex의 사전 변경은 절차 위반 기록만(반려 아님).
+- **Codex는 이미 단계 C를 진행했다**(미커밋, 고치지 말 것): `eval/extraction/gold_rechunk.py`, `tests/eval/test_gold_rechunk.py`, `docs/reports/t92_report.md`·`docs/specs/T-92.md`·`docs/claude_gpt/2026-12-21_T-92_gpt.md`, `data/work/t92/stage_c/`. 회신 완료 조건 1·2·3·6 PASS, 4·5는 `tests/api` WinError 10014만 실패. 마감 뒤 pm 문서 묶음 커밋에서 이 파일들은 뺀다.
+- 작업 트리 비DB 기대값: Codex 테스트 5개가 있어 **1,803 passed**·11 skipped·330 deselected·1 xfailed.
+- **T-96 신설**(todo, M2 **43/50**): [캔버스](../../specs/T-96.md). `tests/api` 세 파일 TestClient 정리 + WinError 10014만 1회 재시도.
+- **다음 작업일 순서(갱신)**:
+  1. `git status`로 Codex 미커밋 5개 파일이 그대로인지 확인, 열린 사용 알림 확인.
+  2. **Claude qa-tester(새 호출) T-92 단계 C 교차 QA** — `.claude/skills/qa-verdict/SKILL.md`, 요청서 `docs/claude_gpt/2026-12-21_T-92_claude.md` 5장 완료 조건 1~6을 **`.venv`(3.11.15)** 로 다시 돌린다(새 테스트, 사본 왕복, 패치 적용 임시 사본 비DB 전체, 작업 트리 비DB 전체). `tests/api` 실패가 나면 D-343 규칙(HEAD 사본 비교, 재실행 통과)을 쓰되 T-96 done 뒤면 실패 0을 요구한다.
+  3. **T-96** programmer(sonnet) → 새 qa-tester → pm — 2와 소유 파일이 겹치지 않아 병렬 가능, 6병렬 실행은 2의 전체 테스트와 시간을 겹치지 않게.
+  4. 교차 QA PASS → 오케스트레이터 C6·C9 한 커밋(Codex 미커밋 파일 포함) → 사용자 결과 확인 → T-92·T-75 done → T-79 캔버스·비용 승인.
+- 결정 기록 다음 번호 **D-349**.
