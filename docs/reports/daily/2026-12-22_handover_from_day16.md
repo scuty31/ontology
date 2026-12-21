@@ -83,3 +83,10 @@
 - **미커밋(T-96, 그대로 둠)**: `tests/api/conftest.py`(새), `tests/api/test_api_c1.py`·`test_api_p1.py`·`test_api_p1_qa.py`, `docs/specs/T-96.md`, `docs/reports/t96_report.md`(새), `docs/decisions.md`(D-349), `docs/status.md`, `docs/tasks.md`(T-96 doing). Codex T-92 단계 C 미커밋 5개도 그대로. 다음 결정 번호 D-350.
 - 로컬 소켓이 고장난 동안은 Neo4j·API·테스트 전부 영향을 받는다. 재부팅 전에는 어떤 실행도 하지 않는다.
 - **결과(재부팅 뒤, pm D-350)**: nProtect 없이 재부팅한 뒤 `socket.socketpair()` 2,000회 실패 0, `tests/api` 단독 20회(오케스트레이터·QA 각각) 재시도 0, 6병렬×3회 18/18, 비DB 전체 1,803 passed·11 skipped·330 deselected·1 xfailed·실패 0(Codex 테스트 5개 포함). QA 1차 PASS·반려 0(`docs/qa/T-96.md`) → **T-96 done(조건 붙음)**, M2 **44/50(88%)**. 조건: nProtect 환경에서 재시도가 몰린 실패를 흡수하는지는 미입증(완화로만 인정). 원인 nProtect Online Security(`nossvc`) [추정, 강한 정황]. 재시도 완화(R1·R2)는 다른 PC·재설치 대비로 유지, 횟수는 늘리지 않는다. **주의**: 은행·공공 사이트 접속 시 nProtect가 자동 재설치될 수 있고, 그러면 이 오류가 다시 날 수 있다 → 서비스(`nossvc`) 중지 뒤 테스트. T-92 교차 QA는 이제 `tests/api` 포함 실패 0을 요구한다. 다음 결정 번호 **D-351**.
+
+## 마감 뒤 추가 3 — T-92 단계 C 반영까지, C7 전 멈춤 (2026-12-21 밤, 오케스트레이터)
+- 재부팅 뒤 T-96 done(D-350, M2 44/50). 푸시 완료(`13bbab8`까지).
+- T-92 단계 C: Codex 산출 Claude 교차 QA **PASS, 반려 0**(`docs/qa/T-92.md`) → `d37e0b2`(직전 상태 커밋) → 오케스트레이터 C6/C9 실행 `ab06b8e`: 패치 적용(기본값 v2), `gold_rechunk`로 공식 정답 재부여 + 보충 합치기(770 + 942 = 1,712), `eval/extraction_gold/review/t75_review_4.csv` 생성. validate 오류 0·경고 8, 비DB 전체 1,803 passed·실패 0(소켓 재시도 0). **`d37e0b2`·`ab06b8e`는 미푸시.**
+- **멈춘 이유(첫 일)**: T-93 보충분의 "대체" 행 26개(기존 공식 정답 14행을 대신함)가 처리 없이 합쳐졌다. `gold_rechunk.py`에 대체 처리가 없고 보충 행에 대체 표시 열도 없어, **대체된 원래 14행이 공식 정답에 O로 남아 이중 집계될 수 있다**(QA·validate는 금액·이름이 달라 못 잡음). 마감 시점에 pm이 확인 중(대체 원행 14개 gold_id, 처리 규칙, X로 바꾸는 방법, C7 사용자 확인 요약, D-351). pm 결과가 파일로 남아 있으면(`docs/decisions.md` D-351, `docs/tasks.md`, `docs/status.md` 미커밋) 그것부터 읽고, 없으면 같은 확인을 pm에 다시 맡긴다.
+- 그다음: 대체 처리 → C7 사용자 확인(보충 942: O 934·M 8 + 대체 원행 처리 + doc_done 50) → `import-csv` → `validate --require-reviewed` 오류 0 → pm T-92·T-75 done → T-79 캔버스 확정·비용 승인 요청.
+- 다음 결정 번호: pm이 D-351을 썼으면 D-352.
