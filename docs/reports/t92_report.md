@@ -46,3 +46,33 @@ II.4 건별 수주현황 표는 새 프롬프트의 공급관계 출력 범위�
 pm 승인 범위 161건을 7문서의 사본에 썼다. D13의 ‘비에스 한양 외 1’에서는 비에스 한양을 상대방으로 기록하고 금액을 비웠다. 당기 금액이 있는 160건 중 D14는 억원, 나머지는 백만원이다. D08 5건과 D13 3건에서 판정표보다 긴 계약명을 원문 그대로 복원했다.
 
 원문 검증에서 보충 사본 오류 0·경고 0, 공식 정답과 합친 임시 사본 오류 0·기존 중복 경고 5건이었다. 정규화 161건, `GOLD_DROPPED` 0건이다. v1 검증 경로를 유지하도록 보충 초안의 `chunk_id`는 비워 두었으며 161개 근거 모두 v2 XI.1 청크에서 확인했다. [단계 B2 검토 요청](../claude_gpt/2026-12-14_T-92_gpt_r3.md)
+
+## 단계 C — 전환 도구 및 사본 리허설
+
+`eval/extraction/gold_rechunk.py`는 `--gold`로 지정한 사본에서 `--docs-dir`의 정규화 문서를 v2 규칙으로 선택하고, 근거가 같은 섹션의 첫 청크에 있을 때 해당 ID를 기록한다. 근거가 청크 밖이면 null을 기록한다. `--supplement`를 보충 폴더별로 전달하고 `--review-csv`를 지정하면 모델 열만 가져와 검수 CSV를 만든다. 검수 CSV에는 새 관계와 문서 전체 행을 넣는다. 기존 관계 값과 공식 문서 메타데이터를 보존하며 미결정 행이 추가된 REVIEWED 문서는 DRAFT로 되돌린다. ID 충돌 및 채권자 포함 중복 발견 시 쓰기 전 중단한다.
+
+```powershell
+.venv/Scripts/python.exe -m eval.extraction.gold_rechunk --gold data/work/t92/stage_c/gold --docs-dir data/normalized/docs --supplement data/work/t92/supplement --supplement data/work/t93_claude/stage4_supplement --review-csv data/work/t92/stage_c/supplement_review.csv
+```
+
+실행 전 공식 정답 JSONL 51개를 빈 사본 폴더에 복사한다. `rehearse.py`는 해당 초기 사본에서 B2 수정 8건을 반영해 검수 CSV를 작성하고, 패치를 적용한 임시 작업 사본의 Python 모듈 경로로 실행하여 import 및 validate를 재현한다. `default_v2.patch`는 기본값 한 줄과 연동된 테스트 기대값을 포함한다. 공식 기본값 및 공식 정답은 그대로 유지했다.
+
+입력 SHA256 6개 일치, 원문 목록 MD5 `9b5b64cd` 일치. 시작 validate 오류 0, D24 중복 경고 5. 기존 770행, T-92 161행, T-93 781행을 합친 1,712행. ID 충돌 0, 채권자 포함 신규 중복 0, 사용자 추가 행 중복 제외 0. 원래 검수 CSV에는 보충 관계 942행과 문서 50행, 리허설에서는 O 934·M 8 및 문서 50개 Y를 기록했다. `import-csv`/`validate --require-reviewed` 오류 0, 최종 경고 8(기존 5와 채권자 미포함 시그니처 경고 3). 기존 770행의 `chunk_id` 외 변경 0, 보충 행의 승인된 8개 날짜 수정 외 값 변경 0.
+
+| 범위 | 전환 전 null | 전환 후 null |
+|---|---:|---:|
+| 기존 770행 | 277 | 168 |
+| 전체 1,712행 | 517 | 247 |
+
+D47 LS XI.2 기존 보증 33행의 null ID를 모두 채웠다. 유형별 재현율 상한은 동일한 최종 채택 관계(O/M/A 1,631건)의 근거가 같은 섹션의 선택 청크에 있는 비율이다. 섹션 재현율은 채택 관계가 있는 고유 문서·섹션 중 선택된 비율이다.
+
+| 유형 | v1 | v2 |
+|---|---:|---:|
+| CREDIT_ENHANCEMENT | 274/375 (73.07%) | 274/375 (73.07%) |
+| GUARANTEES | 539/586 (91.98%) | 541/586 (92.32%) |
+| SUPPLIES_TO | 370/670 (55.22%) | 603/670 (90.00%) |
+| 섹션 | 127/169 (75.15%) | 143/169 (84.62%) |
+
+리허설 수치는 `data/work/t92/stage_c/roundtrip_result.json`, 입력 해시는 `input_hashes.json`에 보존했다. 실제 공식 전환과 CSV 반입은 Claude QA 이후 C9의 오케스트레이터가 수행한다.
+
+전용 회귀 5건 통과. 패치를 적용한 임시 사본의 전체 비DB 테스트 재시도 종료 1, 1,801 passed·11 skipped·330 deselected·1 xfailed·2 failed. 작업 트리 전체 비DB 테스트 권한 승격 재시도 종료 1, 1,802 passed·11 skipped·330 deselected·1 xfailed·1 failed. 모든 잔여 실패는 API 모의 테스트의 Windows `socket.listen()` WinError 10014로, 전환 기대값과 실데이터 사본 의존성은 해결했다. 반복 실패 중단 규칙에 따라 전체 회귀 실패 0 조건은 미충족 상태로 인계한다. 종료 입력 SHA256 6/6 일치 및 공식 정답 변경 없음.
