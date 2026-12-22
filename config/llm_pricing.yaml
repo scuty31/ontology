@@ -9,14 +9,14 @@ large_chunk_max_tokens: 8192
 retry_max_tokens: 16384
 models:
   - family: Haiku 5.5
-    model_id: null
+    model_id: claude-haiku-5-5
     input_per_mtok: 0.10
     output_per_mtok: 0.50
     batch_discount: 0.5
-    source: "05 보고서 2.0"
-    checked_at: "2026-12-06"
-    max_output_tokens: null
-    context_tokens: null
+    source: "Claude Code 내장 claude-api 공식 참조 shared/models.md·model-migration.md (캐시 기준일 2026-11-03), D-355"
+    checked_at: "2026-12-22"
+    max_output_tokens: 128000
+    context_tokens: 1000000
     price_tier_max_input_tokens: 100000
   - family: Sonnet 5.5
     model_id: null

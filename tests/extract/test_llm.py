@@ -77,7 +77,10 @@ def test_t6_credit_stops(harness, client, chunk_factory, reply, api_error, statu
 
 def test_t9_unconfigured_model_rejected(harness, fake_pricing):
     shipping = load_pricing()
-    assert all(item.model_id is item.context_tokens is item.max_output_tokens is None for item in shipping.models)
+    haiku, *others = shipping.models
+    assert (haiku.family, haiku.model_id, haiku.context_tokens, haiku.max_output_tokens) == (
+        "Haiku 5.5", "claude-haiku-5-5", 1000000, 128000)
+    assert others and all(item.model_id is item.context_tokens is item.max_output_tokens is None for item in others)
     assert shipping.models[0].price_tier_max_input_tokens == 100000
     with pytest.raises(ValueError):
         harness(pricing=shipping)
