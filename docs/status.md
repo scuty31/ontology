@@ -1,6 +1,8 @@
 # 상태 보고 (status)
 
-**최신 점검: 2026-12-22 17일차 pm — T-92 done(D-352), T-75 done(D-353)** — **M2 46/50 done(92%)**, doing 0, review 0, todo 4(T-79·T-80·T-81·T-82), blocked 0. 사용자 C7 승인 뒤 오케스트레이터 가져오기(오류 0·경고 8 DUPLICATE). pm 재실행: `validate --require-reviewed` 종료 0·오류 0, 정답 1,712행 = O 1,525·M 106·X 81·A 0, 50문서 REVIEWED, 기존 770행 변경 0, 리허설 정답과 차이 0, `tests/eval` 216 passed, 섹션 테스트 23 passed(비DB 전체는 오케스트레이터 실측 1,803 passed·실패 0으로 대신). C8 고정: 청크 규칙 v2·정답 1,712행·`f16-0.1.5`가 T-79 기준선. 재현율 상한 SUPPLIES_TO 90.00%·GUARANTEES 92.32%·CREDIT_ENHANCEMENT 73.07%, 섹션 84.62%. **사용자 확인 필요**: 푸시(미푸시 커밋 + 오늘 커밋), T-79 Anthropic 비용 승인(pm 요청서 뒤). 다음: ① 오케스트레이터 정답 가져오기 + pm 판정 커밋 ② pm T-79 캔버스 확정·비용 요청서 ③ 사용자 비용 승인 → T-79 실측. Neo4j·DART·Anthropic 0.
+**최신 점검: 2026-12-22 17일차 pm — T-79 캔버스 확정·비용 승인 요청서(D-354)** — **M2 46/50 done(92%)** 그대로, doing 0, review 0, todo 4(T-79·T-80·T-81·T-82), blocked 0. 정답 커밋 `335fce8`, pm 판정 커밋 `1657462`(미푸시). T-79 캔버스: 입력 정답 1,712행(채택 SUPPLIES_TO 670·GUARANTEES 586·CREDIT_ENHANCEMENT 375)·규칙 v2 405청크·프롬프트 v2·`f16-0.1.5`, R14 CREDIT_ENHANCEMENT 상한 73.07% 원인 분석, 8.1 한계(AI 대조·같은 계열 모델). dry-run(호출 0): 1회 동기 상단 $1.37·Batch 상단 $0.69, 5회 동기 상단 $6.85. **착수 조건 남음**: 0장 3 모델 값(`model_id`·최대 출력·컨텍스트 null, 단가 공식 확인) — 오케스트레이터 확인, 0장 4 사용자 비용 승인. **사용자 확인 필요**: 비용 승인 가 $10(권장)/나 $5/다 보류 + 콘솔 잔액, 푸시. Neo4j·DART·Anthropic 0.
+
+이전 점검: **2026-12-22 17일차 pm — T-92 done(D-352), T-75 done(D-353)** — **M2 46/50 done(92%)**, doing 0, review 0, todo 4(T-79·T-80·T-81·T-82), blocked 0. 사용자 C7 승인 뒤 오케스트레이터 가져오기(오류 0·경고 8 DUPLICATE). pm 재실행: `validate --require-reviewed` 종료 0·오류 0, 정답 1,712행 = O 1,525·M 106·X 81·A 0, 50문서 REVIEWED, 기존 770행 변경 0, 리허설 정답과 차이 0, `tests/eval` 216 passed, 섹션 테스트 23 passed(비DB 전체는 오케스트레이터 실측 1,803 passed·실패 0으로 대신). C8 고정: 청크 규칙 v2·정답 1,712행·`f16-0.1.5`가 T-79 기준선. 재현율 상한 SUPPLIES_TO 90.00%·GUARANTEES 92.32%·CREDIT_ENHANCEMENT 73.07%, 섹션 84.62%. **사용자 확인 필요**: 푸시(미푸시 커밋 + 오늘 커밋), T-79 Anthropic 비용 승인(pm 요청서 뒤). 다음: ① 오케스트레이터 정답 가져오기 + pm 판정 커밋 ② pm T-79 캔버스 확정·비용 요청서 ③ 사용자 비용 승인 → T-79 실측. Neo4j·DART·Anthropic 0.
 
 이전 점검: **2026-12-21 16일차 마감 뒤 추가 pm — T-92 단계 C7 준비(D-351)** — **M2 44/50 done(88%)** 그대로, doing 2(T-75·T-92), review 0, todo 4(T-79·T-80·T-81·T-82), blocked 0. T-92 단계 C: Claude 교차 QA PASS(`d37e0b2`, 반려 0) → 오케스트레이터 C6/C9 실행(`ab06b8e`: 기본값 v2, `chunk_id` 재부여, 보충 942 합침, 정답 1,712행 = O 591·M 98·X 81·미결정 942, `t75_review_4.csv` REL 942 + DOC 50, `validate` 오류 0·경고 8 DUPLICATE, 비DB 1,803 passed·실패 0). **대체 원행 의심 해소**: T-93 대체 26행이 대신하는 기존 14행은 공식 정답에서 이미 X(T-75 검수)라 이중 집계 없음, 처리 불필요. C7 가져오기 예정: 보충 942 = O 934·M 8(B2 fix), DOC 50 `doc_done` Y → 예상 O 1,525·M 106·X 81, 50문서 REVIEWED. 사용자 새 판단 항목 0(D-344·D-316). **사용자 확인 필요**: C7 요약 확인(가져오기 승인). 다음: ① 오케스트레이터 pm 문서 커밋 → 사용자 C7 확인 ② 오케스트레이터 CSV 채움(리허설 `roundtrip_review.csv`와 SHA256 같음 확인) → `import-csv` → `validate --require-reviewed` 오류 0 → 재현율 기록 ③ pm T-92 done 판정. Neo4j·DART·Anthropic 0.
 
@@ -357,6 +359,8 @@
 
 ## 4. 사용자 확인 필요
 
+- **(2026-12-22 D-354) T-79 비용 승인** — 요청서 `reports/pm_day17_t79_cost_request.md`: 가) 승인 상한 $10 **[pm 권장]** / 나) $5 / 다) 보류. 콘솔 잔액·지출 한도를 적어 준다. 단, 오케스트레이터의 공식 단가 확인이 설정 값과 같을 때만 유효하다.
+
 - **(2026-12-22 D-352·D-353)** — 2건: ① **푸시**(미푸시 커밋 + 오늘 정답 가져오기·pm 판정 커밋) ② (예고) **T-79 Anthropic 비용 승인** — 현재 승인액 0. pm이 T-79 캔버스 R1(dry-run 토큰·1회/5회 비용·잔액·`--budget-usd` 제안)을 올린 뒤 따로 묻는다. 캔버스 8장 추정 5회 약 $3.0, 상단 약 $6(개발·평가 배정 $70 안).
 
 - **(2026-12-21 16일차 마감, D-347) Codex `.venv` 실행 실패 처리 — 1건**: 가) Codex가 임시 Python 3.11로 T-92 단계 C를 하고, Claude qa-tester가 `.venv`(3.11.2)로 전부 다시 돌려 판정 **[pm 권고]**(사용자 작업 = 인계서 전달뿐) / 나) 사용자가 Codex 실행 설정에서 기반 Python 폴더 읽기 허용 뒤 `.venv`로 재개(사용자 작업 증가) / 다) 단계 C를 Claude programmer(opus)로 재배정(D-346 분담 변경). 근거 `claude_gpt/2026-12-21_T-92_gpt.md`, D-347. 함께: 마감 커밋 푸시 확인. (예고) T-79 Anthropic 실호출 비용 승인.
@@ -449,6 +453,8 @@
 - **3일차 첫 일**: 운영 규칙 변경안(우아한형제들 방식 3개, `docs/reports/daily/2026-12-02_plan.md` 3b절) 초안 승인.
 
 ## 5. 다음 액션 (우선순위 순)
+
+**D-354 이후(T-79 캔버스 확정)** — ① 오케스트레이터 `commit-keycheck`로 pm 묶음(캔버스·요청서·decisions·tasks·status) 커밋 ② 오케스트레이터가 Anthropic 공식 문서에서 Haiku 5.5 `model_id`·최대 출력·컨텍스트·단가 확인 → pm 기록(0장 3) ③ 사용자 비용 승인(가/나/다 + 잔액) → pm [확정-사용자] 기록 ④ Claude programmer(sonnet) T-79 착수(11장 → 실제 `model_id` dry-run → 기준 실행) ⑤ GPT 교차 QA → pm.
 
 **D-352·D-353 이후(T-92·T-75 done)** — ① 오케스트레이터 `commit-keycheck`로 정답 가져오기 묶음(정답 46문서·`index.jsonl`·`t75_review_4.csv`·`t92_report.md`)과 pm 판정 묶음 커밋, `import_report.json`은 제외, 푸시는 사용자 확인 ② pm T-79 캔버스 확정: [T-92 후] 칸 채움(정답 커밋·유형별 수 SUPPLIES_TO 670·GUARANTEES 586·CREDIT_ENHANCEMENT 375 채택, 규칙 v2 커밋·청크 수 재계산), 0장 1의 중복 경고 허용을 8건(D24 5·D48 3)으로 정정, `llm_pricing.yaml` Haiku 5.5 값 확인 결정, D-307 한계 문구, R1 비용 요청서 ③ 사용자 비용 승인 → Claude programmer(sonnet) T-79 → GPT 교차 QA → pm ④ T-80 → T-81 → T-82.
 
