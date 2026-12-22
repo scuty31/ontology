@@ -76,3 +76,31 @@ D47 LS XI.2 기존 보증 33행의 null ID를 모두 채웠다. 유형별 재현
 리허설 수치는 `data/work/t92/stage_c/roundtrip_result.json`, 입력 해시는 `input_hashes.json`에 보존했다. 실제 공식 전환과 CSV 반입은 Claude QA 이후 C9의 오케스트레이터가 수행한다.
 
 전용 회귀 5건 통과. 패치를 적용한 임시 사본의 전체 비DB 테스트 재시도 종료 1, 1,801 passed·11 skipped·330 deselected·1 xfailed·2 failed. 작업 트리 전체 비DB 테스트 권한 승격 재시도 종료 1, 1,802 passed·11 skipped·330 deselected·1 xfailed·1 failed. 모든 잔여 실패는 API 모의 테스트의 Windows `socket.listen()` WinError 10014로, 전환 기대값과 실데이터 사본 의존성은 해결했다. 반복 실패 중단 규칙에 따라 전체 회귀 실패 0 조건은 미충족 상태로 인계한다. 종료 입력 SHA256 6/6 일치 및 공식 정답 변경 없음.
+
+## 단계 C7 — 공식 정답 가져오기 (2026-12-22, 오케스트레이터)
+
+사용자 승인(2026-12-22 "그렇게 진행해줘") 뒤 D-351 (3)의 방법대로 진행했다.
+
+1. **CSV 채움**: `t75_review_4.csv`의 REL 942행은 decision O로 채웠다. 그중 `precheck_b2.csv`에서 recommend가 M인 8행은 `fix` 값(start_date·end_date)을 넣고 M으로 바꿨다. DOC 50행은 `doc_done`을 Y로 채웠다. 결과는 REL O 934·M 8, DOC Y 50이다. 채운 파일의 SHA256이 Codex 리허설 `roundtrip_review.csv`와 같다(`eaef0f0a…a6809a239`). 앞선 회차 1~3처럼 채운 값을 `eval/extraction_gold/review/t75_review_4.csv`에 그대로 덮어썼다.
+2. **가져오기**: `python -m eval.extraction.gold_tools import-csv --csv eval/extraction_gold/review/t75_review_4.csv --reviewer "jihoon(AI 대조)" --reviewed-at 2026-12-22`를 실행했다. import 보고는 row_count 992, decisions O 934·M 8, 오류 0, 경고 8이다. 경고는 모두 DUPLICATE로, D24 5행·D48 3행이며 C6 때와 같다. 바뀐 문서는 50개다.
+3. **검증**
+   - `validate --require-reviewed`: 오류 0, 경고 8(DUPLICATE).
+   - 정답은 1,712행 = **O 1,525·M 106·X 81·A 0**이고, 문서 50개가 모두 `REVIEWED`다(D-351 (4) 예상과 같다).
+   - 가져오기 전(HEAD)에 판정이 있던 770행은 모든 칸이 바뀌지 않았다(변경 0).
+   - 새 942행 가운데 decision·reviewer·reviewed_at 말고 바뀐 칸이 있는 행은 8개다. 모두 B2 날짜 수정이다.
+   - 리허설 정답 `data/work/t92/stage_c/gold`와 reviewer·reviewed_at만 빼고 비교하면 1,712행 모두 같다(차이 0).
+   - 새 942행의 reviewer는 `jihoon(AI 대조)`, reviewed_at은 2026-12-22다.
+4. **재현율 상한(공식 정답으로 다시 계산)**: 채택된 관계(O/M/A) 1,631건이 대상이다. 리허설 수치와 같다.
+
+| 유형 | v1 | v2 |
+|---|---:|---:|
+| CREDIT_ENHANCEMENT | 274/375 (73.07%) | 274/375 (73.07%) |
+| GUARANTEES | 539/586 (91.98%) | 541/586 (92.32%) |
+| SUPPLIES_TO | 370/670 (55.22%) | 603/670 (90.00%) |
+| 섹션 | 127/169 (75.15%) | 143/169 (84.62%) |
+
+v2 전환으로 SUPPLIES_TO 상한이 34.8%p, 섹션 재현율이 9.5%p 올랐다. CREDIT_ENHANCEMENT 상한 73.07%는 그대로이며, T-79 실측 때 원인을 볼 항목이다.
+
+5. **비DB 전체**(`.venv` 3.11.15, `-m "not neo4j and not live" -p no:cacheprovider`): 1,803 passed·11 skipped·330 deselected·1 xfailed·실패 0, `tests/api` socketpair 재시도 0회. 실행 시간 2시간 25분(평소보다 길다, 원인 미조사).
+
+Neo4j·DART·Anthropic 사용 0.
