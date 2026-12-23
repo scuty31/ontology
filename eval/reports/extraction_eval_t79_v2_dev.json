@@ -1,0 +1,790 @@
+{
+  "draft": false,
+  "gold_documents": 30,
+  "gold_dropped": [],
+  "section_recall": {
+    "selected": 83,
+    "total": 98,
+    "recall": 0.8469,
+    "sections": [
+      {
+        "rcept_no": "20240313001258",
+        "section_id": "II.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240313001258",
+        "section_id": "II.4",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240313001258",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240313001258",
+        "section_id": "III.5",
+        "selected": false
+      },
+      {
+        "rcept_no": "20240313001258",
+        "section_id": "XI.2",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240318000777",
+        "section_id": "II.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240318000777",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240318000777",
+        "section_id": "III.5",
+        "selected": false
+      },
+      {
+        "rcept_no": "20240318000777",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240318000777",
+        "section_id": "XI.2",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240320000260",
+        "section_id": "II.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240320000260",
+        "section_id": "III.5",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240320000260",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240320000651",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240320000651",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240320000651",
+        "section_id": "XI.1",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240321001103",
+        "section_id": "II.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240321001103",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240321001938",
+        "section_id": "II.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240321001938",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240326000383",
+        "section_id": "II.4",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240326000383",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240326000383",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240326000383",
+        "section_id": "XI.2",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240329001908",
+        "section_id": "IV",
+        "selected": false
+      },
+      {
+        "rcept_no": "20240329001908",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240329001908",
+        "section_id": "XI.2",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240329003348",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20240329003348",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250313000916",
+        "section_id": "II.4",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250313000916",
+        "section_id": "III.5",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250313000916",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250317000684",
+        "section_id": "XI.2",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250317000701",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250317000701",
+        "section_id": "XI.2",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250317000836",
+        "section_id": "II.4",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250317000836",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250317000836",
+        "section_id": "III.5",
+        "selected": false
+      },
+      {
+        "rcept_no": "20250317000836",
+        "section_id": "XI.1",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250317000836",
+        "section_id": "XI.2",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250318001023",
+        "section_id": "II.4",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250318001023",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250318001023",
+        "section_id": "III.5",
+        "selected": false
+      },
+      {
+        "rcept_no": "20250318001023",
+        "section_id": "IV",
+        "selected": false
+      },
+      {
+        "rcept_no": "20250318001023",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250325000491",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250325000491",
+        "section_id": "III.5",
+        "selected": false
+      },
+      {
+        "rcept_no": "20250325000491",
+        "section_id": "XI.2",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250409000365",
+        "section_id": "III.5",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250409000365",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250514000974",
+        "section_id": "II.1",
+        "selected": false
+      },
+      {
+        "rcept_no": "20250514000974",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250514000974",
+        "section_id": "XI.1",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250725000806",
+        "section_id": "II.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250725000806",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250725000806",
+        "section_id": "III.5",
+        "selected": false
+      },
+      {
+        "rcept_no": "20250725000806",
+        "section_id": "XI.2",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250808000499",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250808000499",
+        "section_id": "III.5",
+        "selected": false
+      },
+      {
+        "rcept_no": "20250808000499",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250808000499",
+        "section_id": "XI.1",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250808000499",
+        "section_id": "XI.2",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250814003141",
+        "section_id": "II.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250814003141",
+        "section_id": "II.4",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250814003141",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250814003141",
+        "section_id": "XI.1",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250814003141",
+        "section_id": "XI.2",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250814003343",
+        "section_id": "II.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250814003343",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250814003343",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250814003343",
+        "section_id": "XI.1",
+        "selected": true
+      },
+      {
+        "rcept_no": "20250814003343",
+        "section_id": "XI.2",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260312001285",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260312001285",
+        "section_id": "III.5",
+        "selected": false
+      },
+      {
+        "rcept_no": "20260312001285",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260312001285",
+        "section_id": "XI.2",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260318000752",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260318000752",
+        "section_id": "III.5",
+        "selected": false
+      },
+      {
+        "rcept_no": "20260318000752",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260318001173",
+        "section_id": "II.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260318001173",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260318001173",
+        "section_id": "III.5",
+        "selected": false
+      },
+      {
+        "rcept_no": "20260318001173",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260318001427",
+        "section_id": "II.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260318001427",
+        "section_id": "II.4",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260318001427",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260318001427",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260318001427",
+        "section_id": "XI.1",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260318001427",
+        "section_id": "XI.2",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260323001366",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260323001366",
+        "section_id": "XI.2",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260630000672",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260630000672",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260702000424",
+        "section_id": "III.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260702000424",
+        "section_id": "III.5",
+        "selected": false
+      },
+      {
+        "rcept_no": "20260814002211",
+        "section_id": "II.3",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260814002211",
+        "section_id": "X",
+        "selected": true
+      },
+      {
+        "rcept_no": "20260814002240",
+        "section_id": "III.5",
+        "selected": false
+      }
+    ]
+  },
+  "runs": [
+    {
+      "key": [
+        "claude-haiku-5-5",
+        "v2",
+        "f16-0.1.5"
+      ],
+      "by_type": {
+        "GUARANTEES": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 283,
+          "gold_count": 283,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "in_chunk_recall": 0.0
+        },
+        "CREDIT_ENHANCEMENT": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 114,
+          "gold_count": 114,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "in_chunk_recall": 0.0
+        },
+        "SUPPLIES_TO": {
+          "tp": 0,
+          "fp": 6,
+          "fn": 423,
+          "gold_count": 423,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "in_chunk_recall": 0.0
+        }
+      },
+      "by_stratum": {
+        "construction": {
+          "GUARANTEES": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 61,
+            "gold_count": 61,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "in_chunk_recall": 0.0
+          },
+          "CREDIT_ENHANCEMENT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 91,
+            "gold_count": 91,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "in_chunk_recall": 0.0
+          },
+          "SUPPLIES_TO": {
+            "tp": 0,
+            "fp": 6,
+            "fn": 232,
+            "gold_count": 232,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "in_chunk_recall": 0.0
+          }
+        },
+        "battery": {
+          "GUARANTEES": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 31,
+            "gold_count": 31,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "in_chunk_recall": 0.0
+          },
+          "CREDIT_ENHANCEMENT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "gold_count": 2,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "in_chunk_recall": 0.0
+          },
+          "SUPPLIES_TO": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 46,
+            "gold_count": 46,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "in_chunk_recall": 0.0
+          }
+        },
+        "group": {
+          "GUARANTEES": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 191,
+            "gold_count": 191,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "in_chunk_recall": 0.0
+          },
+          "CREDIT_ENHANCEMENT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 21,
+            "gold_count": 21,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "in_chunk_recall": 0.0
+          },
+          "SUPPLIES_TO": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 145,
+            "gold_count": 145,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "in_chunk_recall": 0.0
+          }
+        }
+      },
+      "combined_guarantees": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 397,
+        "gold_count": 397,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0,
+        "in_chunk_recall": 0.0
+      },
+      "fields": {
+        "amount_basis": {
+          "match": 0,
+          "both": 0,
+          "one_side": 0,
+          "agreement": null
+        },
+        "creditor_name": {
+          "match": 0,
+          "both": 0,
+          "one_side": 0,
+          "agreement": null
+        },
+        "start_date": {
+          "match": 0,
+          "both": 0,
+          "one_side": 0,
+          "agreement": null
+        },
+        "end_date": {
+          "match": 0,
+          "both": 0,
+          "one_side": 0,
+          "agreement": null
+        },
+        "enhancement_type": {
+          "match": 0,
+          "both": 0,
+          "one_side": 0,
+          "agreement": null
+        },
+        "ratio": {
+          "match": 0,
+          "both": 0,
+          "one_side": 0,
+          "agreement": null
+        },
+        "product": {
+          "match": 0,
+          "both": 0,
+          "one_side": 0,
+          "agreement": null
+        }
+      },
+      "decisions": {
+        "SC-07": "판정 불가: 정답셋 30건",
+        "SC-08": "판정 불가: 정답셋 30건"
+      },
+      "outside_gold": 0,
+      "prediction_count": 6,
+      "sc09": {
+        "passed": 6,
+        "failed": 0,
+        "unverifiable": 0,
+        "issues": [],
+        "total": 6,
+        "rate": 1.0,
+        "decision": "PASS"
+      }
+    }
+  ],
+  "postprocess_drops": [
+    {
+      "prediction": "data/work/t79/out_dev/relations/llm_t79_v2_dev.jsonl",
+      "no_evidence_match": 4
+    }
+  ],
+  "input_md5": {
+    "C:/Users/jihoo/Documents/jihoon/project/ontology/config/alias_overrides.csv": "16b21d8cfc4df8259353ede7a26dad4f",
+    "config/extract_policy.yaml": "7650b51cfa567c6f7228c1baae25a17d",
+    "data/normalized/docs/20240313001258.json": "d1b1e48d5a94bf6eeeb8b62e6a71b8a3",
+    "data/normalized/docs/20240318000777.json": "fd79bfd0e07171c17fece8f9b153baeb",
+    "data/normalized/docs/20240320000260.json": "74ff764294f198642992b14c91b1e4bc",
+    "data/normalized/docs/20240320000651.json": "d5d9925d2efcf4f04932218b621b45e1",
+    "data/normalized/docs/20240321001103.json": "e5e1699346637f98a73de28ede4c8128",
+    "data/normalized/docs/20240321001938.json": "9c9f3c3c9dd822c4d52d471c7008218d",
+    "data/normalized/docs/20240326000383.json": "1e48d7f4d0d5d5d564c222436ded9a30",
+    "data/normalized/docs/20240329001908.json": "4a2bee96da03dc79a22141b717e9b969",
+    "data/normalized/docs/20240329003348.json": "3f08eeae7267a160fdff2e9f5052b4d9",
+    "data/normalized/docs/20250313000916.json": "59e87a90130a287b6b7a05259ce5a6c2",
+    "data/normalized/docs/20250317000684.json": "ba88213bf0c390e54b9f078daa9a5c07",
+    "data/normalized/docs/20250317000701.json": "e44c5fa4393c0f3cd2b79cab2897e2e6",
+    "data/normalized/docs/20250317000836.json": "770372445be0a54a3e156f93a4b0717b",
+    "data/normalized/docs/20250318001023.json": "9852fbc4e4271b428b93553be56b8492",
+    "data/normalized/docs/20250325000491.json": "c8407ea981325672c5aada57ea15c2f3",
+    "data/normalized/docs/20250409000365.json": "c16613d819e029cae1b18fe9b819125e",
+    "data/normalized/docs/20250514000974.json": "2ffade645c673c3762fe833e275f0135",
+    "data/normalized/docs/20250725000806.json": "aabf1e2ee853ca9851bf5f6581266ff3",
+    "data/normalized/docs/20250808000499.json": "2bb2614ee5c861b071458f4ab49af978",
+    "data/normalized/docs/20250814003141.json": "2af2dde9c0f5fcc7398038fada746da6",
+    "data/normalized/docs/20250814003343.json": "ef1c8343dbad80b6f2055f679a9ccbc3",
+    "data/normalized/docs/20260312001285.json": "3fda0e054c2ec1ec0d3dec5eb0015335",
+    "data/normalized/docs/20260318000752.json": "6c1f45f08052af079fab254937c2d988",
+    "data/normalized/docs/20260318001173.json": "e04b263cbd38fe8b407b25dc0e324ebb",
+    "data/normalized/docs/20260318001427.json": "de68f906f5bd6756c6ee36f7592a3ca9",
+    "data/normalized/docs/20260323001366.json": "fdbeb38d6d5c95f1791aab6dc5c77deb",
+    "data/normalized/docs/20260630000672.json": "c8a958e065ed846e3a905e318943b04b",
+    "data/normalized/docs/20260702000424.json": "d2edef66c50e534cb6ded5a29bc90783",
+    "data/normalized/docs/20260814002211.json": "0aab97406c20b719cd0f027a0e7b2a1c",
+    "data/normalized/docs/20260814002240.json": "77ec8c3bffe44ee9d6ed6ae341f251c9",
+    "data/normalized/entities/dart_master.jsonl": "1ed68c03a4a06a98ca654d98562eb7fd",
+    "data/normalized/manifests/documents_m2.manifest.jsonl": "a1aaaa0b3a60aa00dd76f1e55a72e02a",
+    "data/raw/dart/corpCode/bf21a9e8fbc5a3846fb05b4fa0859e0917b2202f.zip": "df24c309e98b8e03f7078e3c71b7727f",
+    "data/work/t79/dev_rcept_list.txt": "1d415d6e2ab54e8ea4e06c218e346f0b",
+    "data/work/t79/gold_dev/20240313001258.jsonl": "258e46f7320855e569f33fa79b0a2831",
+    "data/work/t79/gold_dev/20240318000777.jsonl": "f76f662cd4534d29eaef64ea14c4c992",
+    "data/work/t79/gold_dev/20240320000260.jsonl": "9d728cd775d9d6f1b45e37b132a41649",
+    "data/work/t79/gold_dev/20240320000651.jsonl": "da8f57876329fd9ad87044fab6a0eaaa",
+    "data/work/t79/gold_dev/20240321001103.jsonl": "d9b0140013dcd2a149eb735e8f5ca3a5",
+    "data/work/t79/gold_dev/20240321001938.jsonl": "9404d855eaef1f68e62f1f4d4fa3fac1",
+    "data/work/t79/gold_dev/20240326000383.jsonl": "6fe7433aacf1b73cb27bf4151a9b6a80",
+    "data/work/t79/gold_dev/20240329001908.jsonl": "db4f3a628f7a51d927188d1fe81672f2",
+    "data/work/t79/gold_dev/20240329003348.jsonl": "1ac06c56575c49df3d64ef6431b2407d",
+    "data/work/t79/gold_dev/20250313000916.jsonl": "115be4dfbe7d6a866c14fecaa04012a3",
+    "data/work/t79/gold_dev/20250317000684.jsonl": "adaf57bd25937cca0df3772c941620ed",
+    "data/work/t79/gold_dev/20250317000701.jsonl": "9ed825f8da91c69e2c1e64313f3fa430",
+    "data/work/t79/gold_dev/20250317000836.jsonl": "fdd75cb97ebd202b1cbe75e25ef939f3",
+    "data/work/t79/gold_dev/20250318001023.jsonl": "4a51da290ca221303e2c2698aec6bb45",
+    "data/work/t79/gold_dev/20250325000491.jsonl": "f8ebfeebc3b6d1d9df99a9f1eca9ae6d",
+    "data/work/t79/gold_dev/20250409000365.jsonl": "a698141edb25f8b6577131c611fad92c",
+    "data/work/t79/gold_dev/20250514000974.jsonl": "b13db8f03d9c20fdb2b24a3b1481b9ef",
+    "data/work/t79/gold_dev/20250725000806.jsonl": "960f253ea1651b1fd895db4bb56840a6",
+    "data/work/t79/gold_dev/20250808000499.jsonl": "4bb74ffd5fb040ea6c84c2aefc8f6b27",
+    "data/work/t79/gold_dev/20250814003141.jsonl": "6e837b36f5537457c6e6d66da95da73e",
+    "data/work/t79/gold_dev/20250814003343.jsonl": "74f7f5a451f5b0772e4e6c6bd038ce4c",
+    "data/work/t79/gold_dev/20260312001285.jsonl": "c6fdbc41914630f316842eef7c777661",
+    "data/work/t79/gold_dev/20260318000752.jsonl": "04f38376b1eb5d6c14fb2ac59bcaad4c",
+    "data/work/t79/gold_dev/20260318001173.jsonl": "52e1e0afa0b17280465b439ce936eb9f",
+    "data/work/t79/gold_dev/20260318001427.jsonl": "f26ca0bd4bf03ebe1908527001cc33b0",
+    "data/work/t79/gold_dev/20260323001366.jsonl": "0aa07dd3598f31078bf86ee75110c815",
+    "data/work/t79/gold_dev/20260630000672.jsonl": "ef9cb574f6c6ee430dad71bbe38053d5",
+    "data/work/t79/gold_dev/20260702000424.jsonl": "a68519d1e36614dc5a0e041e6d4ed039",
+    "data/work/t79/gold_dev/20260814002211.jsonl": "99cd6eec1fdcc4fa77d1a8b3ee8a4833",
+    "data/work/t79/gold_dev/20260814002240.jsonl": "561cae1642d65db303890381827d7b1a",
+    "data/work/t79/gold_dev/index.jsonl": "c4e92f63ac6e0dcd96e35b45a1e2c2f5",
+    "data/work/t79/out_dev/entities/llm_t79_v2_dev.jsonl": "d41d8cd98f00b204e9800998ecf8427e",
+    "data/work/t79/out_dev/evidence/llm_t79_v2_dev.jsonl": "26b5c795ab8f22b93a269de32b740fe0",
+    "data/work/t79/out_dev/extraction_activities/llm_t79_v2_dev.jsonl": "7c9377c8961d2dd478fd4450d1b325ba",
+    "data/work/t79/out_dev/postprocess_report_t79_v2_dev.json": "99e8da083750f7c57e7d66ef137f17f9",
+    "data/work/t79/out_dev/relations/llm_t79_v2_dev.jsonl": "57d02d977cffc8340f8c0e0be363d83b"
+  }
+}
