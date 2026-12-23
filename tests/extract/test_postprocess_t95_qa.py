@@ -16,7 +16,7 @@ def amt(amount, unit, currency):
 
 def test_yaml_cad_line_after_cheonbrl_and_version():
     data = yaml.safe_load(pp.DEFAULT_POLICY.read_text(encoding="utf-8"))
-    assert data["pipeline_version"] == "f16-0.1.5" == pp.PIPELINE_VERSION
+    assert data["pipeline_version"] == "f16-0.2.0" == pp.PIPELINE_VERSION
     keys = list(data["units"])
     assert keys[-3:] == EXPECTED_ORDER_TAIL
     assert data["units"]["CAD"] == ["CAD", 1]

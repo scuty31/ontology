@@ -44,8 +44,8 @@ def test_a3_still_unknown(unit):
 
 
 def test_a4_version(tmp_path):
-    assert pp.PIPELINE_VERSION == "f16-0.1.5" == pp.load_policy().pipeline_version
+    assert pp.PIPELINE_VERSION == "f16-0.2.0" == pp.load_policy().pipeline_version
     bad = tmp_path / "p.yaml"
-    bad.write_text(pp.DEFAULT_POLICY.read_text(encoding="utf-8").replace("f16-0.1.5", "f16-0.1.4"), encoding="utf-8")
+    bad.write_text(pp.DEFAULT_POLICY.read_text(encoding="utf-8").replace("f16-0.2.0", "f16-0.1.4"), encoding="utf-8")
     with pytest.raises(ValueError):
         pp.load_policy(bad)

@@ -24,9 +24,9 @@ from kgraph.ingest.dart.filings import FilingMeta, annual_report_period
 from kgraph.ingest.dart.ownership import EntityRef
 from kgraph.resolve.resolver import Resolver
 
-PIPELINE_VERSION = "f16-0.1.5"
+PIPELINE_VERSION = "f16-0.2.0"
 DEFAULT_POLICY = Path("config/extract_policy.yaml")
-REVIEW_REASONS = ("LOW_CONFIDENCE", "UNKNOWN_UNIT", "CURRENCY_CONFLICT", "RELATION_ID_CONFLICT")
+REVIEW_REASONS = ("LOW_CONFIDENCE", "UNKNOWN_UNIT", "CURRENCY_CONFLICT", "RELATION_ID_CONFLICT", "SELF_REFERENCE")
 ENHANCEMENTS = {
     "채무인수": "DEBT_ASSUMPTION",
     "자금보충": "FUNDING_SUPPLEMENT",
@@ -44,6 +44,7 @@ class ExtractPolicy(BaseModel):
     review_reasons: tuple[str, ...] = REVIEW_REASONS
     units: dict[str, tuple[str, PositiveInt]]
     row_currency_units: dict[str, dict[str, PositiveInt]] = Field(default_factory=dict)
+    self_reference_names: tuple[str, ...] = ()
 
     @field_validator("pipeline_version")
     @classmethod
@@ -101,6 +102,18 @@ def _normalize(text: str) -> str:
     return " ".join(text.split())
 
 
+def _self_ref_key(name: str) -> str:
+    text = "".join(name.split())
+    for left, right in (("(", ")"), ("（", "）")):
+        if len(text) >= 2 and text[0] == left and text[-1] == right:
+            return text[1:-1]
+    return text
+
+
+def _is_self_reference(name: str, names: tuple[str, ...]) -> bool:
+    return _self_ref_key(name) in {_self_ref_key(item) for item in names}
+
+
 def _json_key(item: dict) -> str:
     return json.dumps(item, sort_keys=True, ensure_ascii=False, default=str)
 
@@ -154,10 +167,13 @@ def _resolve(resolver: Resolver, name: str, filer_id: str) -> tuple[str, float, 
     match = resolver.resolve(EntityRef(corp_code=None, name_raw=name, kind_hint=None),
                              context_corp_code=filer_id)
     entity = None
+    score = match.score
+    if getattr(match, "method", None) == "UNRESOLVED" or match.entity_id.startswith("UNR:"):
+        score = 1.0  # F-16 (4): unresolved endpoints are not a confidence penalty
     if match.entity_id.startswith("UNR:"):
         entity = Entity(entity_id=match.entity_id, kind=match.kind, name_ko=match.name_clean or name,
                         is_resolved=False)
-    return match.entity_id, match.score, entity
+    return match.entity_id, score, entity
 
 
 def _candidate(raw: dict, chunk: Chunk, filing: FilingMeta, basis: date, extraction_id: str,
@@ -178,6 +194,9 @@ def _candidate(raw: dict, chunk: Chunk, filing: FilingMeta, basis: date, extract
         raise ValueError("unknown relation type")
     props = _amount(fields, policy)
     filer = filing.corp_code
+    for side, name in (("subject", fields.subject_name), ("object", fields.object_name)):
+        if _is_self_reference(name, policy.self_reference_names):
+            raise _Drop("SELF_REFERENCE", side)
     src, src_score, src_entity = _resolve(resolver, fields.subject_name, filer)
     if fields.is_anonymous:
         dst = make_anonymous_id(filer, fields.object_name)
@@ -327,7 +346,11 @@ def review_queue_items(out: PostprocessOutput) -> list[dict]:
 
 
 def drop_report(out: PostprocessOutput) -> dict:
+    unresolved = Counter(rel.rel_type for rel in out.relations
+                         if rel.src_id.startswith("UNR:") or rel.dst_id.startswith("UNR:"))
     return {
+        "unresolved_endpoint_relations": dict(sorted(unresolved.items())),
+        "unresolved_entities": sum(1 for e in out.entities if e.entity_id.startswith("UNR:")),
         "dropped": dict(sorted(Counter(item["reason"] for item in out.dropped).items())),
         "observations": dict(sorted(out._observations.items())),
         "ratio_filer_mismatch_relation_ids": sorted(out._ratio_mismatch_ids),

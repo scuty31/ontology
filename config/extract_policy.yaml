@@ -1,7 +1,8 @@
-pipeline_version: f16-0.1.5
+pipeline_version: f16-0.2.0
 min_confidence: 0.6
 allow_member_of_group: false
-review_reasons: [LOW_CONFIDENCE, UNKNOWN_UNIT, CURRENCY_CONFLICT, RELATION_ID_CONFLICT]
+review_reasons: [LOW_CONFIDENCE, UNKNOWN_UNIT, CURRENCY_CONFLICT, RELATION_ID_CONFLICT, SELF_REFERENCE]
+self_reference_names: [당사, 회사, 연결회사, 연결실체, 지배회사, 지배기업]
 units:
   원: [KRW, 1]
   천원: [KRW, 1000]

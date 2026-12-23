@@ -57,7 +57,7 @@ def test_not_extended_unknown(unit, cur):
 def test_krw_still_krw_and_t89_policy_kept():
     assert amt(5, "백만원", "KRW")["amount_krw"] == 5_000_000
     pol = pp.load_policy()
-    assert pol.pipeline_version == pp.PIPELINE_VERSION == "f16-0.1.5"
+    assert pol.pipeline_version == pp.PIPELINE_VERSION == "f16-0.2.0"
     for k, v in {"천USD": ("USD", 1000), "백만IDR": ("IDR", 10**6), "VND": ("VND", 1)}.items():
         assert pol.units[k] == v
     assert set(pol.row_currency_units["천외화"]) == {"USD", "INR", "MYR", "EUR", "AUD", "SAR", "BRL"}
