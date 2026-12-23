@@ -1,6 +1,8 @@
 # 상태 보고 (status)
 
-**최신 점검: 18일차 2026-12-23 pm — T-98 확정·done, 후속 구현 T-99 신설(D-361)** — M2 **47/53 done(89%)**(분모 +1), doing 2(T-79 멈춤점, T-97 Codex 구현 중), review 0, todo 4(T-99·T-80·T-81·T-82), blocked 0. **T-98 done**: 10장 1~5 충족(결정 문서 1~8장, 선택지 5 × 기준 8, F-16 v0.2.16 diff 3줄, 스키마 파일 변경 0 = v0.2.1 보완 1·CR-21). pm 재확인(호출 0, 개발용만): 최종값 0·모델 0.6 이상 51, 자기 지칭 20(전체 42), 문턱 0 진단 TP G6·S9·`gold_dropped` [] — 결정 문서와 일치. 채택 = (a′) 미해소·PER·ANO 끝점은 곱하지 않음 + 자기 지칭어 `SELF_REFERENCE` 폐기. **T-99**(F-16, Claude programmer sonnet → qa-tester → pm): `postprocess.py` `f16-0.2.0`·정책 파일·새 테스트·버전 단언, 완료 조건에 비DB 실패 0·`GOLD_DROPPED` 0 — [캔버스](specs/T-99.md). T-97·T-79 회귀 수정과 파일 겹침 0 → 병렬. **T-79 v3**: 호출은 T-97 done 뒤(T-99 전에도 가능), SC 판정 점수·done은 T-99 done 뒤 재후처리. T-81 착수 전 확인 항목 추가(PER·이름표 끝점 엔터티 행). 리스크: 규칙 변경만으로는 v2 출력 재현율 상한 0.021 — 실제 점수는 T-97 머리말·v3 프롬프트에 달림(미달 시 D-358 (6) C 사용자 경로). 사용자 확인 필요 없음. 다음 액션: ① 오케스트레이터 T-98 묶음 커밋 ② Claude programmer T-99 ∥ Codex T-97 ∥ T-79 programmer 회귀 수정(D-360) ③ qa-tester T-99·T-97 교차 QA ④ pm done ⑤ T-79 v3 → 재후처리.
+**최신 점검: 18일차 2026-12-23 pm — T-97·T-99 done, T-79 회귀 수정 PASS, v3 착수 조건 충족(D-363)** — M2 **49/53 done(92%)**, doing 1(T-79), review 0, todo 3(T-80·T-81·T-82), blocked 0. 근거: QA `qa/T-97.md`·`qa/T-99.md` 조건부 PASS(반려 0) + 공통 비DB 전체(deselect 없음, 커밋될 작업 트리) 1833 passed·11 skipped·330 deselected·1 xfailed·실패 0, `qa/T-79.md` 회귀 수정 PASS(변이 3종 검출). pm 재실행(호출 0): 4파일 42 passed, dry-run 끔 5,263,963/켬 5,310,413(+46,450)·임시 원장 미생성, 개발용 `gold_dropped` []·30문서, 실제 원장 전후 동일. 변경 파일 모두 각 캔버스 5장 안, 스키마 변경 0. `t79_report.md` 회귀 절 문구 pm 정정(정답셋 쌍·문장 미사용). T-79 캔버스 2.6(v3 절차: v2 `f16-0.2.0` 재후처리 → `v3.md` → 머리말 켬 Batch·실패만 동기 → 멈춤점, `--budget-usd` 9.80) 신설. 사용자 확인 필요 없음. 다음 액션: ① 오케스트레이터 커밋 T-97 → T-99 → T-79 회귀 → pm 판정 ② T-79 programmer v3(캔버스 2.6, T-97 커밋 뒤) ③ v3 멈춤점 → pm 판정.
+
+이전 점검: 18일차 2026-12-23 pm — T-98 확정·done, 후속 구현 T-99 신설(D-361) — M2 **47/53 done(89%)**(분모 +1), doing 2(T-79 멈춤점, T-97 Codex 구현 중), review 0, todo 4(T-99·T-80·T-81·T-82), blocked 0. **T-98 done**: 10장 1~5 충족(결정 문서 1~8장, 선택지 5 × 기준 8, F-16 v0.2.16 diff 3줄, 스키마 파일 변경 0 = v0.2.1 보완 1·CR-21). pm 재확인(호출 0, 개발용만): 최종값 0·모델 0.6 이상 51, 자기 지칭 20(전체 42), 문턱 0 진단 TP G6·S9·`gold_dropped` [] — 결정 문서와 일치. 채택 = (a′) 미해소·PER·ANO 끝점은 곱하지 않음 + 자기 지칭어 `SELF_REFERENCE` 폐기. **T-99**(F-16, Claude programmer sonnet → qa-tester → pm): `postprocess.py` `f16-0.2.0`·정책 파일·새 테스트·버전 단언, 완료 조건에 비DB 실패 0·`GOLD_DROPPED` 0 — [캔버스](specs/T-99.md). T-97·T-79 회귀 수정과 파일 겹침 0 → 병렬. **T-79 v3**: 호출은 T-97 done 뒤(T-99 전에도 가능), SC 판정 점수·done은 T-99 done 뒤 재후처리. T-81 착수 전 확인 항목 추가(PER·이름표 끝점 엔터티 행). 리스크: 규칙 변경만으로는 v2 출력 재현율 상한 0.021 — 실제 점수는 T-97 머리말·v3 프롬프트에 달림(미달 시 D-358 (6) C 사용자 경로). 사용자 확인 필요 없음. 다음 액션: ① 오케스트레이터 T-98 묶음 커밋 ② Claude programmer T-99 ∥ Codex T-97 ∥ T-79 programmer 회귀 수정(D-360) ③ qa-tester T-99·T-97 교차 QA ④ pm done ⑤ T-79 v3 → 재후처리.
 
 이전 점검: 18일차 2026-12-23 pm — 사용자 결정 A 반영, T-97·T-98 신설(D-359) — M2 **46/52 done(88%)**(분모 +2), doing 1(T-79, 멈춤점), review 0, todo 5(T-97·T-98·T-80·T-81·T-82), blocked 0. 사용자: "A로 진행해줘", 잔액 기준 $40(콘솔 대조는 이것으로 갈음, 원장 대비 약 $4.8 차이는 미확인으로 남김), 승인액 불변(T-79 $10, T-79·T-80 합계 $45), 다음 T-79 `--budget-usd` 9.80. **T-97**(F-15, Codex → Claude qa-tester 교차 QA): 요청 머리말(보고 회사·보고서·결산일·섹션), 캐시·Batch `request_context` 분리, 호출 0 — [캔버스](specs/T-97.md)·[요청서](claude_gpt/2026-12-23_T-97_claude.md). **T-98**(F-16, architect → planner → pm): 미해소 끝점 확신도 규칙 재정의(명세만, 결정 문서 `reports/t98_confidence_rule.md`) — [캔버스](specs/T-98.md). 두 작업 병렬. T-79 v3는 T-97 done + T-98 확정 뒤(SC 점수는 T-98 후속 구현 뒤 캐시 재후처리, 추가 호출 0). 리스크: T-98이 SC·범위 변경을 요구하면 사용자 확인, 후속 구현 작업 1개 추가 예상, T-80 착수 +1~2일. 다음 액션: ① ontology-architect T-98 → planner T-98 ② Codex T-97(사용자가 요청서 전달) ③ qa-tester T-97 교차 QA ④ pm T-97 done·T-98 확정 ⑤ T-79 v3.
 
@@ -267,6 +269,8 @@
 
 ## 2. 완료·차단 작업
 
+- **2026-12-23(D-363)**: T-97 done(머리말 `request_context` ctx1, 끔 바이트 동일, Anthropic 0회, 교차 QA 반려 0) · T-99 done(F-16 `f16-0.2.0`, (a′)·`SELF_REFERENCE`, `gold_dropped` [], 반려 0). 공통 비DB 1833 passed 실패 0. 경미: T-97 `--collect` 매니페스트 미검사(의도), 모의 해소기 기반 단언.
+
 - **2026-12-22(D-352·D-353)**: T-92 done(단계 C 교차 QA PASS·반려 0, C7 가져오기 오류 0, `validate --require-reviewed` 오류 0, `tests/eval` 216 passed) · T-75 done(50문서 REVIEWED, 1,712행 = O 1,525·M 106·X 81, 검수 방식 D-307 기록). 한계: AI 대조 정답(D-307 (2)), CREDIT_ENHANCEMENT 재현율 상한 73.07%.
 
 - **2026-12-21(D-350)**: T-96 done(조건 붙음). QA 1차 PASS·반려 0, 재부팅 뒤 단독 20회·6병렬×3·비DB 1,803 passed 실패 0, 재시도 0, A3 5가지 일치, pm 재실행 `tests/api` 31 passed. 한계: nProtect 환경에서의 재시도 흡수 미입증(완화로만 인정). 원인 nProtect [추정, 강한 정황].
@@ -471,6 +475,8 @@
 - **3일차 첫 일**: 운영 규칙 변경안(우아한형제들 방식 3개, `docs/reports/daily/2026-12-02_plan.md` 3b절) 초안 승인.
 
 ## 5. 다음 액션 (우선순위 순)
+
+**D-363 이후(T-97·T-99 done)** — ① 오케스트레이터 `commit-keycheck` 4묶음(T-97 → T-99 → T-79 회귀 → pm 판정). `claude_gpt/2026-12-23_T-79_gpt_prep.md`·`t75_review_4.csv.import_report.json` 제외 ② T-79 programmer(sonnet) v3: 캔버스 2.6 1~8(11장 v3 칸 먼저, T-97 커밋이 HEAD에 있어야 함) ③ v3 멈춤점 → pm 판정(개발용 SC-07·08 크게 미달이면 D-358 (6) C 사용자 경로, `SELF_REFERENCE` 10% 이상이면 D-361 (4) 재검토)
 
 **D-361 이후(T-98 done)** — ① 오케스트레이터 `commit-keycheck`로 T-98 묶음 커밋(결정 문서·02_features·04_ontology_spec·T-98·T-99·T-79 캔버스·decisions·tasks·status) ② 병렬: Claude programmer(sonnet) **T-99**(캔버스 `specs/T-99.md`) / Codex T-97 / T-79 programmer D-360 회귀 수정 커밋 ③ qa-tester T-99(`qa-verdict`) → pm done(T-79 회귀 수정 커밋 뒤 비DB 실패 0 재실행) ④ T-97 done 뒤 T-79 v3 호출(`--budget-usd` 9.80) ⑤ T-97 커밋 + T-99 done 뒤 v2·v3 캐시 재후처리(`f16-0.2.0`) → SC-07·08 판정.
 
