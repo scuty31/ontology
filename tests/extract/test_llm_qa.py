@@ -1,11 +1,23 @@
 """QA supplement for T-76: boundary and failure paths, mock client only."""
 from decimal import Decimal
 import json
+from pathlib import Path
 
 import pytest
 
 from kgraph.extract.run import collect_batch, main, run_sync, submit_batch
 from tests.extract.test_llm import _cli_fixture
+
+
+_DEFAULT_ARTIFACTS = [Path("data/cache/llm_cost_ledger.jsonl"), Path("data/raw/llm")]
+
+
+def _artifact_state(paths):
+    """None when missing, else (st_mtime_ns, st_size). Uses stat only."""
+    return [(path.stat().st_mtime_ns, path.stat().st_size) if path.exists() else None for path in paths]
+
+
+_DEFAULT_ARTIFACTS_AT_COLLECTION = _artifact_state(_DEFAULT_ARTIFACTS)
 
 
 def test_five_consecutive_api_errors_stop_with_code_1(harness, client, chunk_factory, api_error):
@@ -121,6 +133,22 @@ def test_batch_oversize_and_cap(harness, client, chunk_factory):
 
 
 def test_no_default_artifacts_created():
-    from pathlib import Path
-    assert not Path("data/cache/llm_cost_ledger.jsonl").exists()
-    assert not Path("data/raw/llm").exists()
+    # Compares with the snapshot taken when this module was collected (before any test of this session
+    # ran): a test of this session that ran earlier and created or changed the default ledger or cache fails here.
+    assert _artifact_state(_DEFAULT_ARTIFACTS) == _DEFAULT_ARTIFACTS_AT_COLLECTION
+
+
+def test_artifact_state_detects_creation_and_change(tmp_path):
+    target = tmp_path / "ledger.jsonl"
+    folder = tmp_path / "cache"
+    paths = [target, folder]
+    before = _artifact_state(paths)
+    assert before == [None, None]
+    target.write_text("a", encoding="utf-8")
+    created = _artifact_state(paths)
+    assert created != before
+    target.write_text("ab", encoding="utf-8")
+    changed = _artifact_state(paths)
+    assert changed != created
+    folder.mkdir()
+    assert _artifact_state(paths) != changed

@@ -74,3 +74,9 @@
 
 ### R2 후처리 실행기
 `src/kgraph/extract/pipeline.py`(`python -m kgraph.extract.pipeline --rcept-list … --model … --prompt-version … --out-dir … --tag …`)를 새로 만들었다. 캐시만 읽고 호출 없음. 캐시에 없는 청크는 `NOT_CACHED`로 `EXTRACTION_FAILED` 폐기. 테스트 `tests/extract/test_pipeline.py` 2개 통과(같은 입력 2회 바이트 동일, 캐시 없음 처리). 출력: `data/work/t79/out_dev/`(개발용), `data/work/t79/out_all/`(50문서, 평가 안 함). 개발용·확인용 목록 `data/work/t79/{dev,confirm}_rcept_list.txt`, 개발용 정답 복사본 `data/work/t79/gold_dev/`.
+
+### 테스트(기준 실행 뒤 회귀 수정, D-360·D-362)
+기준 실행 뒤 생긴 회귀 2건을 D-360으로 수정했다(테스트만, 실행기·`src` 변경 없음). 1차 구현의 `test_no_default_artifacts_created`가 공허해(함수 안에서 읽은 값을 바로 비교) D-362로 다시 고쳤다.
+- `test_pipeline.py::test_same_input_gives_identical_bytes`: 임시 모의 캐시(`tmp_path`)를 `cache_root`로 쓴다. 첫 청크에 관계 1건(GUARANTEES, 상장사 이름 두 개 해소, confidence 0.9, 증거문은 그 청크 원문 부분 문자열, 정답셋 쌍·문장 미사용 — 회사명 `삼성전자㈜`는 정답셋 다른 문서·다른 쌍에 있음, pm D-363 정정)을 넣고 `relations/llm_t.jsonl` 1행 이상과 2회 바이트 동일을 단언한다.
+- `test_llm_qa.py::test_no_default_artifacts_created`: 모듈 수집 시점에 기본 원장·캐시 경로의 상태(없음 None, 있으면 mtime_ns·크기)를 상수로 저장하고, 테스트가 현재 상태와 비교한다. 검사 범위는 "수집 시점 이후 이 세션에서 이 테스트보다 앞서 돈 테스트"가 기본 경로를 만들거나 바꾼 경우다(이 테스트 뒤에 도는 테스트는 보지 못한다). 도우미 검출 자가 시험 `test_artifact_state_detects_creation_and_change`(`tmp_path`만) 추가. 도우미를 `None` 고정으로 바꾸면 자가 시험이 실패하는 것을 확인했다. 실제 원장·캐시는 stat 외 읽기 없음.
+- 결과: 두 파일 15 passed. 비DB 전체(deselect 없음, 재수정 뒤 다시 측정, 작업 트리에 다른 작업 미커밋 변경이 섞여 있음) **1833 passed, 11 skipped, 1 xfailed, 실패 0**. 이전 1,805 passed는 T-97 미커밋 src가 섞인 작업 트리 값이라 폐기한다.
