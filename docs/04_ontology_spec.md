@@ -1,6 +1,6 @@
 # 04. 온톨로지 명세 (kgraph ontology)
 
-- 스키마 버전: **v0.2.1** (2026-12-09, ontology-architect, LLM 관계 ID 판별자 — 16.15, D-254) / v0.2.0 (2026-12-06, M2 스키마 CQ-10~17 — 16장, 확정 초안) / v0.1.3 (2026-12-03, T-35 U-04 확정·실데이터 피드백 — 15장) / v0.1.2 (2026-12-02, T-20·T-18 후속 — 14장, 부록 A.2·B.2) / v0.1.1 (2026-12-02, T-17) — v0.1.0(2026-12-01, M1 범위 CQ-01~09 + M2~M4 확장 지점 골격) + 실데이터 표본 기반 결정(13장, 부록 A·B)
+- 스키마 버전: **v0.2.1** (2026-12-09, ontology-architect, LLM 관계 ID 판별자 — 16.15, D-254; 보완 1 2026-12-23 T-98 관계 confidence와 미해소 끝점 — 16.16, 스키마 파일 변경 없음) / v0.2.0 (2026-12-06, M2 스키마 CQ-10~17 — 16장, 확정 초안) / v0.1.3 (2026-12-03, T-35 U-04 확정·실데이터 피드백 — 15장) / v0.1.2 (2026-12-02, T-20·T-18 후속 — 14장, 부록 A.2·B.2) / v0.1.1 (2026-12-02, T-17) — v0.1.0(2026-12-01, M1 범위 CQ-01~09 + M2~M4 확장 지점 골격) + 실데이터 표본 기반 결정(13장, 부록 A·B)
 - 스키마 소유자: ontology-architect. 프로그래머는 `ontology/` 파일을 직접 고치지 않는다. 변경이 필요하면 `docs/decisions.md`에 요청을 남기고 architect를 호출한다.
 - 입력: `docs/01_prd.md` 7장(CQ), 9장 Q11 / `docs/02_features.md` 0.4·0.5절, F-03·F-08~F-12 / `docs/decisions.md` D-17~D-19
 
@@ -127,7 +127,7 @@
 | `kg:disclosedAt` | 관계를 처음 알 수 있게 된 날 = 근거 공시 접수일(접수번호 앞 8자리). as_of 필터 기준 |
 | `kg:validTo` | 이 스냅샷이 보이지 않게 되는 날(배타). 적재기가 6.4 규칙으로 계산. 없으면 열린 구간 |
 | `kg:method` | STRUCTURED_API / LLM / RULE |
-| `kg:confidence` | 0~1. 정형 API도 엔터티 해소가 FUZZY면 1 미만 가능 |
+| `kg:confidence` | 0~1. 정형 API도 엔터티 해소가 FUZZY면 1 미만 가능. 미해소(`UNR:`)·`PER:`·`ANO:` 끝점은 확신도를 낮추지 않는다 — 미해소는 엔터티 `isResolved`로 표시(16.16, T-98) |
 | `kg:shareRatio` | 기말 지분율, % (0~100) |
 | `kg:shareClass` | COMMON / PREFERRED / OTHER. 최대주주현황에서 채움(규칙 부록 A). 타법인출자현황 행은 피출자명에 종류 표기가 있을 때만 채우고(v0.1.2, D-75) 없으면 비어 있어 질의에서 'UNSPECIFIED'로 묶음 |
 | `kg:holderRole` | 최대주주현황 행에서만: LARGEST_SHAREHOLDER(최대주주 본인) / RELATED_PARTY(특수관계인). 규칙 부록 B. 보고서당 LARGEST가 여러 명일 수 있음 |
@@ -298,6 +298,7 @@ CQ-07의 PRD 문구는 "T 시점"을 받을 수 있어야 한다고 하지만, 0
 | 버전 | 날짜 | 변경 | 영향 기능 |
 |---|---|---|---|
 | v0.1.0 | 2026-12-01 | 최초 작성. M1 스키마(엔터티·지분 관계·근거·코드 체계), M2~M4 골격(기업집단·익명 거래처·보증·신용보강·공급·이벤트·재무), SHACL, 예시, CQ-01~09 질의, Neo4j 매핑. 0.4/0.5절 변경 요청 CR-01~09 | F-00, F-02, F-03, F-08, F-09, F-10, F-11, F-12, F-22, F-28 |
+| v0.2.1 보완 1 | 2026-12-23 | **T-98 관계 confidence와 미해소 끝점(16.16, D-359)**. **TTL·SHACL·예시·CQ 질의·매핑 변경 없음(스키마 버전 v0.2.1 유지)**. `kg:confidence` = 근거의 관계 주장 확신도 × 해소된 끝점의 매칭 품질, 미해소(`UNR:`)·`PER:`·`ANO:` 끝점은 확신도를 낮추지 않음(정형 API CR-08 구현·`examples_m2.ttl` 관례와 같게 LLM 경로를 맞춤). 미해소 표시는 엔터티 `kg:isResolved`만(관계 쪽 표시 추가 없음). 자기 지칭어(당사·연결실체 등)는 `UNR:` 엔터티로 만들지 않는다(전역 UNR ID 오결합 방지, 처리 방식은 planner). 16.2 인용 문장·4.2 `kg:confidence` 행 정정. `docs/02_features.md` 변경 요청 **CR-21**(F-16 (4)·자기 지칭어 처리). 결정 문서 `docs/reports/t98_confidence_rule.md` 1~3장 | **F-16**(CR-21: 처리 순서 (4) 문구, 후속 구현에서 `postprocess.py` 확신도 계산·자기 지칭어 처리·`PIPELINE_VERSION` 올림 → `ExtractionActivity` ID 변동), F-29(T-79 v3 점수는 후속 구현 뒤 캐시 재후처리, 매칭 코드 불변), T-80(적재용 JSONL에 `UNR:` 끝점 증가 예상), T-81(미해소 노드 증가, SHACL 불변), T-82(CQ-10~17 결과에 미해소 상대방 포함). F-08 정형 API·M1 데이터·7687 변경 없음 |
 | v0.2.1 | 2026-12-09 | **LLM 관계 ID 판별자(16.15, D-254, 제안서 `docs/reports/arch_relation_id_merge_key.md` 안 A)**. F-16 LLM 관계의 `relation_id`에 병합 키(`llm_merge_key` — 금액·통화·채권자·기간 정규 문자열)를 7번째 해시 입력으로 더한다. 같은 청크·같은 발췌문을 공유하는 서로 다른 병합 그룹의 ID 충돌(`RELATION_ID_CONFLICT`)을 구조적으로 없앤다(방어선은 유지, 기대 0). TTL: `owl:versionIRI`·`versionInfo` 0.2.1, `owl:priorVersion` 0.2.0, `kg:relationId` 정의 1줄. 매핑 2.4 1줄. **클래스·속성·SHACL·예시·CQ 질의 본문 불변, ID 형식 `^rel:[0-9a-f]{16}$` 불변, M1 DART_API·공정위 MEMBER_OF_GROUP·픽스처 relation_id 불변(7687 재적재 0)**. CR-20. validate.py 101/101 | **F-00**(T-83: `make_relation_id` 선택 인자 `merge_key`, `llm_merge_key` 새 함수 + 테스트), **F-16**(T-77 R7 개정 2: 그룹 키·ID에 같은 `llm_merge_key`, 충돌 테스트 기대값 변경), F-29(T-78 캔버스 개정 1: relation_id 값만 변동, 매칭 불변), T-79·T-80(반영 후 실행, `RELATION_ID_CONFLICT` 건수 기록). F-09·F-10·F-11·F-12 변경 없음 |
 | v0.2.0 | 2026-12-06 | **M2 스키마(16장, 확정 초안)**. TTL: LLM 출처(`ExtractionActivity`·`extractedBy`·모델/프롬프트/후처리 버전), 근거 `sectionId`·`sourceTextSha1`, 금액(`amountOriginal`·`currency`·`amountKrw`·`amountBasis`)·`creditorName`·`startDate`·`endDate`·`enhancementType`(영문 코드 4개)·`salesRatio`·`purchaseRatio`·`product`, 집단 `controllingPersonName`·`groupCategory`, 재무 `factId`·`fiscalYear`·`account`(`kg:AccountScheme` 6계정)·`valueKrw`·`fsDiv`, BusinessGroup 정의 확장, FIBO relatedMatch 3종. SHACL: LLM 출처 규칙, 금액·통화·기간·경계, 재무·추출 활동·소속 도형, FTC 근거 엔드포인트, 경고 전용 도형 4개(SPARQL 경고 심각도 결함 수정, M1 경고 1건 포함). 예시 `examples_m2.ttl`(새 파일). CQ-10~17 SPARQL·expected(25 케이스). validate.py 101/101, CQ 51/51·Cypher 초안(미실행). 매핑 v0.2.0: M2 속성 표, DDL 제약 9·인덱스 16, 재무 MERGE 키 `fact_id`, M2 보고서 단위 스냅샷(5.5), M2 valid_to(6.2), 매니페스트는 스키마 미포함(6.3). CR-12~CR-19. **M1 클래스·속성·ID 공식·CQ-01~09 불변** | **F-00**(CR-12~16 필드·ID 함수·픽스처 M2 행), **F-04**(fact_id·당기 값, CR-15), **F-05·F-14**(section_id·원문 해시), **F-07**(FTC 근거·지정년월 기준일·해소 가정, CR-16·18), **F-09**(DDL 2개·재무 MERGE 키·M2 적재·M2 valid_to — DDL 기대 개수 테스트 갱신), **F-10**(SHACL v0.2.0·새 IRI), **F-15·F-16**(extraction_id·유형 코드 매핑·비율 배치·중복 합치기·LLM HOLDS_SHARES 금지, CR-12~14·19), F-11·F-12(M2 스냅샷, `MEMBER_OF_GROUP` 경로 제외 권고, CR-17), F-22·F-24(M2 속성 표시), F-28·F-29(M2 골든·정답셋 필드), F-03(매니페스트 T-51과 충돌 없음, 변경 없음) |
 | v0.1.3 | 2026-12-03 | T-35(15장, D-109): **valid_to 규칙 변경** — 다음 보고서 = 범위 키 안 (basis_date, rcept_no) 순서의 바로 다음 보고서(같은 기준일 더 늦은 접수본 포함, U-04 확정), `valid_to = max(N.rcept_dt, disclosed_at)`. **SHACL** `disclosedAt sh:lessThan validTo` → `sh:lessThanOrEquals`(실데이터 FY2022 172관계가 validTo ≤ disclosedAt). TTL: 버전 IRI 0.1.3·priorVersion 0.1.2·`kg:validTo` 정의 문구. 매핑 6장·6.1 확정(T-16 전제 정정, 실측 수치), 2.3 범위 밖 지분율 → F-03이 None + 행 목록(R-1 (나)), 2.7-2 열 어긋남 복구 규칙 불필요(D-85 (a)), 원천 행 다이제스트 불필요(D-85 (b)), 4.4 실데이터 알림(R-5), 5.1·5.4 실데이터 PROFILE·허브 효과. CQ-09 `peer:Entity:Listed`(인덱스 사용, 결과 동일). validate.py 48/48, CQ 26/26. ID 공식·0.4 모델 변경 없음 | **F-09**(compute_valid_to 재작업 + 단위 테스트 → integrator 7687 재계산), **F-03**(R-1 범위 밖 지분율 None + 행 목록 → 재정규화·F-08 재실행·재적재, 관계 98,907 → 98,912), F-11(CQ-09 같은 수정 선택, 결과 동일), F-12·F-28/T-36(기본 as_of 결과 불변, 과거 as_of 3사 경로 중복 엣지 감소), F-10(M2, SHACL 완화 반영). F-08 코드 변경 없음 |
@@ -538,7 +539,7 @@ D-78 PER: 캐시 원응답으로 표본 3그룹과 T-18 전체를 봤다(`neo4j_
 
 - **추출 활동 = (모델, 프롬프트 버전, 후처리 버전) 설정 1개**. ID `ext:` + sha1(`model_id|prompt_version|pipeline_version`)[:16]. 실행(run) 단위가 아니라 설정 단위로 둔 이유: CQ-15가 묻는 것은 "어떤 모델·프롬프트로 나온 값인가"이고, 같은 설정의 재실행은 F-15 캐시로 같은 결과를 낸다. 실행별 토큰·비용은 F-15 리포트에 남기고 그래프에는 넣지 않는다(과설계 금지).
 - `pipelineVersion` = F-16 후처리(단위 정규화·해소·confidence 계산) 버전. 같은 LLM 응답도 후처리가 바뀌면 값이 달라지므로 함께 기록한다.
-- confidence는 관계에 하나(= LLM confidence × 해소 점수, F-16 (4)). LLM 원래 confidence를 따로 둘지는 F-29 평가 뒤 필요하면 추가.
+- confidence는 관계에 하나(~~= LLM confidence × 해소 점수, F-16 (4)~~ [v0.2.1 보완 1, T-98] = LLM confidence × 해소된 끝점 점수의 최솟값(해소된 끝점이 없으면 1), 미해소·PER·ANO 끝점은 곱하지 않음 — 16.16). LLM 원래 confidence를 따로 둘지는 F-29 평가 뒤 필요하면 추가.
 - SHACL: method=LLM 관계는 `extractedBy` 정확히 1개, 그 밖 method는 0개(정형 API 관계에 LLM 출처가 섞이지 않게). LLM 관계의 근거는 모두 DART_DOC이고 `sectionId`·`sourceTextSha1`·`snippet`이 있어야 한다.
 - F-16 (6) "정형 API와 겹치면 정형 API 우선, LLM은 evidence만 추가": 이때 관계는 STRUCTURED_API이므로 `extractedBy`를 붙이지 않는다. 추가된 DART_DOC 근거에는 `sectionId`·`sourceTextSha1`을 그대로 채운다(SHACL은 선택으로 검사). 어느 추출 설정에서 왔는지는 이 경우 잃는다 — M2 CQ에 필요 없어 받아들인다.
 
@@ -718,6 +719,21 @@ M1 Evidence와의 호환: 새 속성 2개는 선택(정형 API 근거에는 없�
 - **시한**: T-79 실측 전 필수, T-80 실행 전 절대선(T-81 이후 변경 = LLM 관계 전체 재적재).
 - **범위 밖**: SUPPLIES_TO 병합 키에 `product`·비율 없음(정밀도 문제, ID 충돌 아님) — T-79 오류 사례에서 다시 본다.
 - **검증(v0.2.1)**: `ontology/tools/validate.py` 101/101(TTL 변경은 헤더·정의 문구뿐). 코드 쪽 하위 호환은 T-83 테스트(기존 `test_ids*.py`·`test_fixtures.py` 무수정 통과)로 확인한다.
+
+### 16.16 관계 confidence와 미해소 끝점 (v0.2.1 보완 1, 2026-12-23, T-98·D-359)
+
+근거: 결정 문서 `docs/reports/t98_confidence_rule.md` 1~3장, D-358 (2) ④. 스키마 파일 변경 없음.
+
+- **문제**: F-16 (4) "LLM confidence × 해소 점수"와 해소기 미해소 점수 0.0이 겹쳐, 미해소 끝점이 하나라도 있는 LLM 관계는 확신도 0으로 폐기됐다(기준 실행 LOW_CONFIDENCE 98건 중 93건). 정형 API(CR-08, `relations.py` `_confidence`)는 미해소에 벌점을 주지 않아 같은 `kg:confidence`가 method에 따라 다른 뜻이었다.
+- **정의**: `kg:confidence` = 근거가 관계를 주장한다는 확신도 × 해소된 끝점의 매칭 품질.
+  - 정형 API: 1.0 × (FUZZY 끝점 점수 최솟값, 없으면 1) — CR-08 그대로.
+  - LLM: LLM confidence × (해소된 끝점 점수 최솟값, 해소된 끝점이 없으면 1). 해소된 끝점 점수는 해소기 점수(CORP_CODE·EXACT·ALIAS 1.0, FUZZY 0.9~0.9999).
+  - `UNR:`·`PER:`·`ANO:` 끝점은 곱하지 않는다(매칭을 하지 않았으므로 매칭 불확실성이 없다).
+- **미해소 표시**: 엔터티 `kg:isResolved`(UNR·PER = false)와 ID 접두만. 관계 쪽 표시는 두지 않는다 — 끝점의 성질이고, 별칭 보정으로 해소되면 엔터티만 바뀌어야 하기 때문. 질의는 끝점 조인(CQ-07·13 방식).
+- **자기 지칭어**: 당사·회사·연결회사·연결실체·지배기업 등은 `UNR:` 엔터티로 만들지 않는다. `UNR:` ID는 정리명만의 해시(보고 회사 범위 없음)라 서로 다른 회사가 한 노드로 합쳐진다. 보고 회사로 바꿀지 폐기할지는 F-16(planner, CR-21)이 정한다.
+- **CR-21**(planner, `docs/02_features.md` F-16): 처리 순서 (4)를 위 정의로, 자기 지칭어 처리를 처리 순서에 추가.
+- **불변**: TTL·SHACL·예시·CQ 질의·매핑, ID 공식(UNR·PER·ANO·relation_id), F-08 정형 API 규칙, M1 데이터·7687.
+- **기각안**: 미해소 고정 점수(근거 값 없음, method별 의미 분기), 현행 유지(CR-08·예시 관례와 불일치, SC-07 재현율 상한 0.19), 모델 확신도만 + 별도 해소 점수 속성(정형 API confidence와 의미 분기, 스키마 변경 필요).
 
 ## 부록 A. stock_knd → share_class 확정 표 (D-66)
 
