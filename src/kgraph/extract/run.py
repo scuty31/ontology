@@ -18,6 +18,26 @@ from kgraph.extract.llm import (
     CACHE_ROOT, ExtractionResult, Halt, LlmExtractor, classify_api_error, read_attr, safe_component,
 )
 from kgraph.extract.sections import Chunk, ParsedDoc, select_chunks
+from kgraph.ingest.dart.filings import FilingMeta
+
+DEFAULT_MANIFEST = Path("data/normalized/manifests/documents_m2.manifest.jsonl")
+
+
+def load_filings(manifest: Path, receipts: set[str]) -> dict[str, FilingMeta]:
+    rows = [json.loads(line) for line in manifest.read_text(encoding="utf-8-sig").splitlines() if line.strip()]
+    return {row["rcept_no"]: FilingMeta.model_validate(row) for row in rows
+            if row.get("status") == "OK" and row.get("rcept_no") in receipts}
+
+
+def validate_context(extractor: LlmExtractor, chunks: list[Chunk]) -> None:
+    invalid = set()
+    for chunk in chunks:
+        try:
+            extractor.context_header(chunk)
+        except ValueError:
+            invalid.add(chunk.rcept_no)
+    if invalid:
+        raise ValueError(f"Invalid filing context: {len(invalid)} receipt(s).")
 
 
 def load_chunks(rcept_list: Path, docs_dir: Path) -> tuple[list[Chunk], int]:
@@ -50,6 +70,7 @@ def dry_run(extractor: LlmExtractor, chunks: list[Chunk], documents: int) -> dic
         output_max += outputs
     price = extractor.price
     return {"status": "DRY_RUN", "documents": documents, "chunks": len(chunks),
+            "request_context": extractor.request_context,
             "input_tokens_estimated": input_tokens, "output_tokens_upper": output_max,
             "failure_counts": dict(failures), "central_output_assumption": "half_of_output_limit",
             "sync_upper_usd": str(price.cost(input_tokens, output_max)),
@@ -70,6 +91,7 @@ def summarize(extractor: LlmExtractor, results: list[ExtractionResult], document
         failures[reason] += 1
     return {"status": status, "documents": documents, "chunks": len(all_ids),
             "model": extractor.model, "prompt_version": extractor.prompt_version,
+            "request_context": extractor.request_context,
             "calls": extractor.calls, "cache_hits": sum(item.cache_hit for item in results),
             "retries": extractor.batch_retries + sum(max(0, item.attempts - 1) for item in results),
             "failure_counts": dict(failures),
@@ -90,6 +112,7 @@ def _halt_status(error: Halt) -> tuple[str, int]:
 
 
 def run_sync(extractor: LlmExtractor, chunks: list[Chunk], documents: int) -> tuple[dict, int]:
+    validate_context(extractor, chunks)
     results = []
     status, code, reason = "OK", 0, None
     consecutive_errors = 0
@@ -141,6 +164,7 @@ def _batch_attempt(extractor: LlmExtractor, operation, *args, **kwargs):
 
 
 def submit_batch(extractor: LlmExtractor, chunks: list[Chunk], documents: int) -> tuple[dict, int]:
+    validate_context(extractor, chunks)
     ids = [chunk.chunk_id for chunk in chunks]
     results, requests = [], []
     pending = {}
@@ -171,6 +195,7 @@ def submit_batch(extractor: LlmExtractor, chunks: list[Chunk], documents: int) -
                 "run_id": extractor.run_id, "model": extractor.model, "prompt_version": extractor.prompt_version,
                 "documents": documents, "custom_ids": pending,
                 "allow_member_of_group": extractor.allow_member_of_group, "maximum_usd": str(total),
+                "request_context": extractor.request_context,
                 "ledger": str(extractor.ledger.path.resolve()), "collected": False,
             }
             reservation = _batch_path(extractor, f"pending-{extractor.run_id}")
@@ -201,14 +226,17 @@ def collect_batch(extractor: LlmExtractor, batch_id: str) -> tuple[dict, int]:
     metadata = json.loads(path.read_bytes())
     if (metadata["model"], metadata["prompt_version"], metadata["ledger"]) != (
         extractor.model, extractor.prompt_version, str(extractor.ledger.path.resolve()),
-    ) or metadata["allow_member_of_group"] != extractor.allow_member_of_group:
+    ) or metadata["allow_member_of_group"] != extractor.allow_member_of_group or (
+        metadata.get("request_context") != extractor.request_context
+    ):
         raise ValueError("Batch collection configuration does not match submission.")
     chunks = metadata["custom_ids"]
     documents = metadata["documents"]
     results, seen = [], set()
     status, code, reason = "OK", 0, None
     if metadata["collected"]:
-        return metadata["summary"] | {"calls": 0, "cost_usd": "0", "alert_50pct": False}, 0
+        return metadata["summary"] | {"calls": 0, "cost_usd": "0", "alert_50pct": False,
+                                      "request_context": extractor.request_context}, 0
     extractor.run_id = metadata["run_id"]
     batches = extractor.client.messages.batches
     processing = None
@@ -262,6 +290,8 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--ledger", type=Path, default=DEFAULT_LEDGER)
     parser.add_argument("--pricing", type=Path, default=PRICING)
     parser.add_argument("--allow-member-of-group", action="store_true")
+    parser.add_argument("--request-context", action="store_true")
+    parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     return parser
 
 
@@ -290,11 +320,19 @@ def main(argv: list[str] | None = None, *, client=None, wait=None, cache_root: P
         pricing = load_pricing(args.pricing)
         ledger = Ledger(args.ledger)
         settings = get_settings(env_file=None) if args.dry_run or client is not None else get_settings()
+        chunks, documents = load_chunks(args.rcept_list, args.docs_dir) if not args.collect else ([], 0)
+        filings = None
+        if args.request_context:
+            filings = load_filings(args.manifest, {chunk.rcept_no for chunk in chunks}) if not args.collect else {}
         extractor = LlmExtractor(settings, args.model, args.prompt_version, client=client,
                                  pricing=pricing, ledger=ledger, budget_usd=args.budget_usd,
                                  cache_root=cache_root, allow_member_of_group=args.allow_member_of_group,
-                                 run_id=run_id, **({"wait": wait} if wait is not None else {}))
-        chunks, documents = load_chunks(args.rcept_list, args.docs_dir) if not args.collect else ([], 0)
+                                 filings=filings, run_id=run_id, **({"wait": wait} if wait is not None else {}))
+        try:
+            validate_context(extractor, chunks)
+        except ValueError as error:
+            print(str(error), file=sys.stderr)
+            return 1
         if args.dry_run:
             _print_summary(dry_run(extractor, chunks, documents))
             return 0

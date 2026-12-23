@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from calendar import monthrange
+from datetime import date
 from decimal import Decimal
 import json
 from pathlib import Path
@@ -16,10 +18,12 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model
 from kgraph.common.config import Settings
 from kgraph.extract.budget import Ledger, Pricing, Usage, ZERO, load_pricing, write_json
 from kgraph.extract.sections import Chunk
+from kgraph.ingest.dart.filings import FilingMeta, annual_report_period
 
 CACHE_ROOT = Path("data/raw/llm")
 PROMPTS = Path(__file__).with_name("prompts")
 TOOL_NAME = "record_relations"
+REQUEST_CONTEXT_VERSION = "ctx1"
 _BASE_TYPES = ("GUARANTEES", "CREDIT_ENHANCEMENT", "SUPPLIES_TO")
 _SAFE_NAME = re.compile(r"[A-Za-z0-9_.-]+")
 DateText = Annotated[str, Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")]
@@ -127,7 +131,7 @@ class LlmExtractor:
                  pricing: Pricing | None = None, ledger: Ledger | None = None,
                  allow_member_of_group: bool = False, budget_usd: Decimal | None = None,
                  cache_root: Path = CACHE_ROOT, wait=sleep, run_id: str | None = None,
-                 pending_usd: Decimal = ZERO):
+                 pending_usd: Decimal = ZERO, filings: Mapping[str, FilingMeta] | None = None):
         self.pricing = pricing if pricing is not None else load_pricing()
         self.price = self.pricing.for_model(model)
         self.settings = settings
@@ -137,6 +141,8 @@ class LlmExtractor:
         self._schema = _tool_model(allow_member_of_group)
         self.tool = tool_schema(allow_member_of_group)
         self.allow_member_of_group = allow_member_of_group
+        self.filings = filings
+        self.request_context = REQUEST_CONTEXT_VERSION if filings is not None else None
         self.ledger = ledger if ledger is not None else Ledger()
         self.cache_root = Path(cache_root)
         self.budget_usd = Decimal(str(budget_usd)) if budget_usd is not None else None
@@ -175,13 +181,28 @@ class LlmExtractor:
         if self.ledger.total() + self.pending_usd + maximum > self.pricing.limits.cap_usd:
             raise Halt("BUDGET_STOP", "BUDGET_STOP")
 
+    def context_header(self, chunk: Chunk) -> str:
+        if self.filings is None:
+            return ""
+        filing = self.filings.get(chunk.rcept_no)
+        period = annual_report_period(filing.report_nm) if filing is not None else None
+        if period is None:
+            raise ValueError(f"Missing filing context or invalid period: {chunk.rcept_no}")
+        year, month = period
+        try:
+            closing_date = date(year, month, monthrange(year, month)[1])
+        except ValueError:
+            raise ValueError(f"Invalid filing period: {chunk.rcept_no}") from None
+        return (f"보고 회사: {filing.corp_name}\n보고서: {filing.report_nm}\n"
+                f"결산일: {closing_date.isoformat()}\n섹션: {chunk.section_id} {chunk.section_title}\n")
+
     def estimate(self, chunk: Chunk, max_tokens: int | None = None) -> tuple[int, int, str | None]:
         output = max_tokens if max_tokens is not None else (
             self.pricing.large_chunk_max_tokens
             if len(chunk.text) > self.pricing.large_chunk_chars else self.pricing.max_tokens
         )
         output = min(output, self.price.max_output_tokens)
-        inputs = self.pricing.estimate_input(self.prompt, self.tool, chunk.text)
+        inputs = self.pricing.estimate_input(self.prompt, self.tool, self.context_header(chunk) + chunk.text)
         tier = self.price.price_tier_max_input_tokens
         if len(chunk.text) > self.pricing.max_input_chars:
             return inputs, output, "CHUNK_TOO_LARGE"
@@ -192,7 +213,7 @@ class LlmExtractor:
         return inputs, output, None
 
     def request(self, chunk: Chunk, max_tokens: int) -> dict:
-        content = f"chunk_id: {chunk.chunk_id}\n\n{chunk.text}"
+        content = f"{self.context_header(chunk)}chunk_id: {chunk.chunk_id}\n\n{chunk.text}"
         return {"model": self.model, "system": self.prompt,
                 "max_tokens": max_tokens, "messages": [{"role": "user", "content": content}],
                 "tools": [self.tool], "tool_choice": {"type": "tool", "name": TOOL_NAME}}
@@ -211,7 +232,9 @@ class LlmExtractor:
         cached = json.loads(path.read_text(encoding="utf-8"))
         if (cached["model"], cached["prompt_version"], cached["chunk_id"]) != (
             self.model, self.prompt_version, chunk_id,
-        ) or cached.get("allow_member_of_group", False) != self.allow_member_of_group:
+        ) or cached.get("allow_member_of_group", False) != self.allow_member_of_group or (
+            cached.get("request_context") != self.request_context
+        ):
             return None
         result = ExtractionResult.model_validate(cached["result"])
         return result.model_copy(update={"cache_hit": True, "attempts": 0, "usage": Usage(),
@@ -244,6 +267,7 @@ class LlmExtractor:
         result = result.model_copy(update={"raw_response_path": path})
         write_json(path, {"model": self.model, "prompt_version": self.prompt_version,
                           "chunk_id": result.chunk_id, "allow_member_of_group": self.allow_member_of_group,
+                          "request_context": self.request_context,
                           "result": result.model_dump(mode="json"), "response": response})
         return result
 
@@ -261,6 +285,7 @@ class LlmExtractor:
                                                    input_tokens=usage.billable_input, output_tokens=usage.output_tokens))
 
     def extract(self, chunk: Chunk) -> ExtractionResult:
+        self.context_header(chunk)
         cached = self.cached(chunk.chunk_id)
         if cached is not None:
             return cached
