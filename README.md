@@ -119,13 +119,16 @@ Docker Desktop이 필요하다(메모리 8GB 할당 기준). 이미지 `neo4j:5.
 - **(a) 이미 적재된 `kgraph-neo4j` 볼륨을 쓰는 경우**: 이 PC에 실데이터 볼륨(`kgraph_neo4j_data`)이 있다. 아래 1~4단계만 하면 데모 1~6을 재현할 수 있다. 수집·적재는 하지 않는다.
 - **(b) 처음부터 수집·적재하는 경우**: 볼륨이 없거나 비어 있다. DART API를 호출해야 한다. 아래 "처음부터 수집·적재" 절을 본다. **실행 전에 사용자 확인이 필요하다.**
 
-### 현재 적재본 (2026-12-10 T-54 재적재 기준)
+### 현재 적재본 (2026-12-25 T-81a M2 정형 적재 기준 — T-54 지분 적재본 + 공정위 집단·소속 + 재무)
 
 | 항목 | 값 |
 |---|---|
-| Entity | 66,272 |
-| Evidence | 29,975 |
+| Entity | 68,940 (T-54 66,272 + 공정위 새 엔터티 2,668) |
+| `:BusinessGroup` | 109 (공정위 기업집단) |
+| Evidence | 61,494 (지분·기업 29,975 + 공정위 18,732 + 재무 12,787) |
 | HOLDS_SHARES | 260,691 (FY2021 47,475 · FY2022 50,243 · FY2023 52,515 · FY2024 54,551 · FY2025 55,907) |
+| MEMBER_OF_GROUP | 18,732 (지정년월 2021-05~2026-05, 2026-05 지정분 3,539만 열림) |
+| FinancialFact | 76,018 (FY2021 13,585 · FY2022 14,028 · FY2023 15,683 · FY2024 16,270 · FY2025 16,452, `FACT_OF` 같은 수) |
 | `:Hub` | 58 |
 | 해소기 버전 | 0.2.3 |
 | 별칭 지문 | 1368ddae |
@@ -236,7 +239,7 @@ curl -s -D - "http://127.0.0.1:8010/api/v1/paths?src=00351427&dst=00104856&max_h
 | 3-2 | F-03 확장 수집 FY2023 | `.venv/Scripts/python -m kgraph.ingest.dart.ownership --year 2023 --daily-cap 16092` | 실측 6,845회(`network_calls`) | `docs/reports/t53_report.md` |
 | 3-3 | F-03 확장 수집 FY2021 | `.venv/Scripts/python -m kgraph.ingest.dart.ownership --year 2021 --daily-cap 10552` | 실측 6,663회(`network_calls`) | `docs/reports/t53_report.md` |
 | 4 | F-08 엔터티 해소 | `.venv/Scripts/python -m kgraph.resolve --in data/normalized/raw_relations/ownership_2022.jsonl --in data/normalized/raw_relations/ownership_2025.jsonl --in data/normalized/raw_relations/ownership_2021.jsonl --in data/normalized/raw_relations/ownership_2023.jsonl --in data/normalized/raw_relations/ownership_2024.jsonl --out data/normalized` | 0회 | `docs/reports/t30_report.md`, `docs/reports/t33_report.md`, `docs/reports/t54_report.md` (D-271. 같은 ID의 엔터티는 처음 본 표시 이름을 유지하므로 입력 순서를 고정한다.) |
-| 5 | F-09 적재 | `.venv/Scripts/python -m kgraph.store.load --all` | 0회 (약 1분) | `docs/reports/t45_report.md`, `docs/reports/t44_report.md` |
+| 5 | F-09 적재 (M2: 두 번, 순서 고정) | ① 공정위 집단·소속: `.venv/Scripts/python -m kgraph.store.load --all --input-dir data/normalized/ftc --ftc-manifest data/normalized/ftc/manifests/ftc.jsonl` → ② 정형 전체(지분·재무): `.venv/Scripts/python -m kgraph.store.load --all --ftc-manifest data/normalized/ftc/manifests/ftc.jsonl` | 0회 (① 약 1분, ② 약 79분 — 재무 사실 적재가 대부분) | `docs/reports/t81a_report.md` 4장(D-369 (1): ②가 지분 엔터티 표시 이름을 T-54 값으로 유지하고 `valid_to`를 마지막으로 계산하므로 ① 다음에 ②), `docs/reports/t45_report.md` |
 
 - 1단계 `--listed-only`는 실행 기록에 명령 원문이 없어, 산출물(종목코드 보유 법인 4,023개 Entity)과 기능 명세의 CLI로 맞춘 인자다.
 - 원응답 캐시(`data/raw/dart/`)가 있으면 2·3단계에 `--from-cache`를 붙여 **DART 호출 0회**로 산출물을 다시 만들 수 있다(`docs/reports/t18a_report.md`, `docs/reports/t43_report.md`). 1단계의 캐시 재사용 시 호출 수는 확인하지 않았다.
@@ -245,12 +248,15 @@ curl -s -D - "http://127.0.0.1:8010/api/v1/paths?src=00351427&dst=00104856&max_h
 
 ## 데이터 범위·시점
 
-### 적재 범위 (현재 적재본, 2026-12-10 T-54)
+### 적재 범위 (현재 적재본, 2026-12-25 T-81a)
 
 - 출처: DART 정기보고서 주요정보 API 중 타법인출자현황·최대주주현황(사업보고서).
 - 적재 사업연도: **FY2021~FY2025** 다섯 해(FY2025는 KONEX 외 기타법인(E) 보충 포함).
 - 관계(HOLDS_SHARES) 260,691개. 관계의 최소 접수일(`disclosed_at`)은 **2021-05-10**이다.
   기준 시점이 이를수록 그때까지 접수된 근거가 적어 결과가 적거나 빌 수 있다.
+- 공정위 기업집단·소속회사(공정위 API): 지정년월 **2021-05~2026-05**, 집단 109개·소속 관계(MEMBER_OF_GROUP) 18,732개. 소속은 다음 지정년월 1일에 닫히고(`valid_to`), 2026-05 지정분은 열려 있다. 기본 노출·경로 탐색에는 소속 관계가 들어가지 않는다.
+- 재무 주요계정(DART 단일회사 주요계정): **FY2021~FY2025**, 사실 76,018개.
+- 재무 한계: 정정 공시 회사는 접수일이 정정일이라 **과거 시점(`as_of`)으로 보면 재무가 비어 보일 수 있다**. 그 회사·연도의 값이 없으면 0이 아니라 **"자료 없음"**(빈 목록)이다.
 
 ### `as_of`(기준 시점) 규칙
 
