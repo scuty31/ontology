@@ -15,3 +15,6 @@ main { grid-template-columns: minmax(180px, .85fr) minmax(300px, 1.6fr) minmax(3
 .selected-relation { background: #e1f2ec; }
 .performance-view { max-width: 1050px; margin: auto; }
 @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+table.financials td.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.financials td.nodata { color: #666; text-align: right; }

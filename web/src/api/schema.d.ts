@@ -55,6 +55,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/entities/{id}/financials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Financials
+         * @description 기업의 연도·계정별 재무 사실을 사업연도, 계정 순으로 반환합니다. (1) disclosed_at ≤ as_of 인 사실만 포함하고, disclosed_at이 없는 사실은 제외합니다. (2) (사업연도, 계정)마다 1건이며 연결재무제표(CFS)가 있으면 연결, 없으면 별도(OFS)를 쓰고 응답 fs_div로 구분합니다. (3) 계정은 REVENUE·OPERATING_INCOME·NET_INCOME·TOTAL_ASSETS·TOTAL_LIABILITIES·TOTAL_EQUITY 6개이며 값 value_krw는 원 단위입니다. (4) 빈 목록은 그 조건에서 공개된 자료 없음을 뜻하며 0이 아닙니다(404도 아님). 없는 기업만 404입니다.
+         */
+        get: operations["financials_api_v1_entities__id__financials_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/paths": {
         parameters: {
             query?: never;
@@ -255,6 +275,34 @@ export interface components {
              * @enum {string}
              */
             side: "UPSTREAM" | "DOWNSTREAM" | "MIXED";
+        };
+        /** FinancialFact */
+        FinancialFact: {
+            /** Fact Id */
+            fact_id: string;
+            /** Entity Id */
+            entity_id: string;
+            /** Fiscal Year */
+            fiscal_year: number;
+            /**
+             * Account
+             * @enum {string}
+             */
+            account: "REVENUE" | "OPERATING_INCOME" | "NET_INCOME" | "TOTAL_ASSETS" | "TOTAL_LIABILITIES" | "TOTAL_EQUITY";
+            /** Value Krw */
+            value_krw: number;
+            /**
+             * Fs Div
+             * @enum {string}
+             */
+            fs_div: "CFS" | "OFS";
+            /**
+             * Disclosed At
+             * Format: date
+             */
+            disclosed_at: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
         };
         /** Health */
         Health: {
@@ -459,6 +507,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PathEdge"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    financials_api_v1_entities__id__financials_get: {
+        parameters: {
+            query?: {
+                /** @description 조회할 사업연도(1990~2100)입니다. ?years=2023&years=2024처럼 반복해 최대 10개까지 줍니다. 미지정이면 공개된 전 사업연도를 반환합니다. */
+                years?: number[] | null;
+                /** @description 기준 시점(YYYY-MM-DD)이며 미지정 시 오늘 날짜를 씁니다. disclosed_at ≤ as_of 인 재무 사실만 반환하며 disclosed_at이 없는 사실은 제외합니다. 기준 시점까지 공시되지 않은 연도는 응답에 없습니다. */
+                as_of?: string | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancialFact"][];
                 };
             };
             /** @description Not Found */

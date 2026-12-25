@@ -1,0 +1,35 @@
+import type { FinancialFact } from '../api/client';
+
+export const ACCOUNTS: [FinancialFact['account'], string][] = [
+  ['REVENUE', '매출액'], ['OPERATING_INCOME', '영업이익'], ['NET_INCOME', '당기순이익'],
+  ['TOTAL_ASSETS', '자산총계'], ['TOTAL_LIABILITIES', '부채총계'], ['TOTAL_EQUITY', '자본총계'],
+];
+export const NO_DATA = '자료 없음';
+
+/** 기준 연도 Y = (기준 시점 또는 오늘)의 연도 - 1. 열은 Y-2, Y-1, Y. */
+export function financialYears(date: string, today = new Date()): number[] {
+  const year = date ? Number(date.slice(0, 4)) : today.getFullYear();
+  return [year - 3, year - 2, year - 1];
+}
+
+export function formatKrw(value: number) {
+  return Math.round(value).toLocaleString('en-US', { maximumFractionDigits: 0 }).replace(/^-0$/, '0');
+}
+
+export default function FinancialTable({ facts, years }: { facts: FinancialFact[]; years: number[] }) {
+  const byKey = new Map(facts.map(f => [f.fiscal_year + ':' + f.account, f]));
+  const divLabel = (year: number) => {
+    const divs = new Set(facts.filter(f => f.fiscal_year === year).map(f => f.fs_div));
+    return ['CFS', 'OFS'].filter(d => divs.has(d as 'CFS' | 'OFS')).map(d => d === 'CFS' ? '연결' : '별도').join('·');
+  };
+  return <>
+    <div className="scroll"><table className="financials"><thead><tr><th>계정 (원)</th>
+      {years.map(y => <th key={y}>FY{y}{divLabel(y) && <>{' '}<small>{divLabel(y)}</small></>}</th>)}</tr></thead>
+    <tbody>{ACCOUNTS.map(([account, label]) => <tr key={account}><th scope="row">{label}</th>
+      {years.map(y => {
+        const fact = byKey.get(y + ':' + account);
+        return <td key={y} className={fact ? 'num' : 'nodata'}>{fact ? formatKrw(fact.value_krw) : NO_DATA}</td>;
+      })}</tr>)}</tbody></table></div>
+    {facts.length === 0 && <p>기준 시점까지 공개된 주요 재무 자료가 없습니다</p>}
+  </>;
+}

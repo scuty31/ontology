@@ -30,6 +30,7 @@ function setup(overrides: Record<string, unknown> = {}) {
         {...edge, relation_id:'r4', rel_type:'GUARANTEES', props:{amount_orig:1200000,currency:'USD',amount_basis:'LIMIT'}}],
       '/evidence/e1':{url:'https://dart.fss.or.kr/report',rcept_no:'111',report_name:'원문'},
       '/evidence/e2':{rcept_no:'222',report_name:'공시'},
+      '/entities/A/financials':[],
       '/meta/coverage':{relations:{by_year:{2021:50,2024:70}}},
       ...overrides,
     };
@@ -75,13 +76,13 @@ describe('기업 관계 탐색', () => {
     await expect(search('기업',false)).rejects.toThrow('서버에 연결할 수 없습니다');
     expect(resultHeaders(new Headers({'X-KGraph-Result-Total':'12','Content-Type':'application/json'}))).toEqual({'x-kgraph-result-total':'12'});
   });
-  it('관계 쪽을 이동하고 숨김 포함 전환 시 첫 쪽과 재무 준비 상태를 표시한다', async () => {
+  it('관계 쪽을 이동하고 숨김 포함 전환 시 첫 쪽과 재무 칸을 표시한다', async () => {
     const rows = Array.from({ length: 11 }, (_, i) => ({ ...edge, relation_id: 'row' + i, props: { share_ratio: i + 1 } }));
     setup({ '/entities/A/relations': [...rows, { ...edge, props: { share_ratio: 0 } }] });
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '태영건설' } });
     fireEvent.click(await screen.findByRole('button', { name: /태영건설/ }));
     expect(await screen.findByRole('heading', { name: '재무 정보' })).toBeTruthy();
-    expect(screen.getByText('준비 중')).toBeTruthy();
+    expect(await screen.findByText(/공개된 주요 재무 자료가 없습니다/)).toBeTruthy();
     const previous = await screen.findByRole<HTMLButtonElement>('button', { name: '이전' });
     const next = screen.getByRole<HTMLButtonElement>('button', { name: '다음' });
     expect(previous.disabled).toBe(true);
@@ -97,6 +98,78 @@ describe('기업 관계 탐색', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /관계 보기\(1건\)/ }));
     expect(screen.getByText('1 / 2')).toBeTruthy();
     expect(previous.disabled).toBe(true);
+  });
+
+  describe('재무 3개년 칸', () => {
+    const fact = (year: number, account: string, value: number, fs_div = 'CFS') =>
+      ({ fact_id: `f${year}${account}`, entity_id: 'A', fiscal_year: year, account, value_krw: value, fs_div, disclosed_at: `${year + 1}-03-19`, evidence_ids: ['e1'] });
+    const open = async () => {
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: '태영건설' } });
+      fireEvent.click(await screen.findByRole('button', { name: /태영건설/ }));
+    };
+    const finRequest = (fetcher: ReturnType<typeof setup>) =>
+      fetcher.mock.calls.map(([u]) => new URL(u)).find(u => u.pathname.endsWith('/financials'));
+
+    it('값이 있는 연도와 없는 연도가 섞이면 숫자와 자료 없음을 보이고 0을 쓰지 않는다', async () => {
+      const year = new Date().getFullYear() - 1;
+      setup({ '/entities/A/financials': [fact(year, 'REVENUE', 1234567890), fact(year, 'NET_INCOME', -500, 'OFS')] });
+      await open();
+      expect(await screen.findByText('1,234,567,890')).toBeTruthy();
+      expect(screen.getByText('-500')).toBeTruthy();
+      expect(screen.getAllByText('자료 없음')).toHaveLength(16);
+      expect(screen.getByRole('columnheader', { name: new RegExp(`FY${year} 연결·별도`) })).toBeTruthy();
+      expect(screen.getByRole('columnheader', { name: `FY${year - 2}` })).toBeTruthy();
+      expect(screen.queryByText('0')).toBeNull();
+      expect(screen.queryByText(/공개된 주요 재무 자료가 없습니다/)).toBeNull();
+    });
+    it('빈 목록이면 18칸 모두 자료 없음과 안내 문구를 보인다', async () => {
+      setup();
+      await open();
+      expect(await screen.findAllByText('자료 없음')).toHaveLength(18);
+      expect(screen.getByText('기준 시점까지 공개된 주요 재무 자료가 없습니다')).toBeTruthy();
+      expect(screen.queryByText('0')).toBeNull();
+      for (const label of ['매출액', '영업이익', '당기순이익', '자산총계', '부채총계', '자본총계']) expect(screen.getByText(label)).toBeTruthy();
+    });
+    it('기준 시점을 고르면 그 연도 기준 3개년과 as_of를 요청한다', async () => {
+      const fetcher = setup({ '/entities/A/financials': [fact(2022, 'TOTAL_ASSETS', 77, 'OFS')] });
+      fireEvent.change(screen.getByLabelText('기준 시점'), { target: { value: '2024-01-31' } });
+      await open();
+      await screen.findByText('77');
+      const url = finRequest(fetcher)!;
+      expect(url.searchParams.getAll('years')).toEqual(['2021', '2022', '2023']);
+      expect(url.searchParams.get('as_of')).toBe('2024-01-31');
+      expect(screen.getByRole('columnheader', { name: 'FY2022 별도' })).toBeTruthy();
+    });
+    it('기준 시점이 비면 as_of 없이 오늘 기준 연도를 요청한다', async () => {
+      const fetcher = setup();
+      await open();
+      await screen.findAllByText('자료 없음');
+      const url = finRequest(fetcher)!;
+      const year = new Date().getFullYear();
+      expect(url.searchParams.getAll('years')).toEqual([String(year - 3), String(year - 2), String(year - 1)]);
+      expect(url.searchParams.has('as_of')).toBe(false);
+    });
+    it('실제 값이 0이면 0으로 표시해 자료 없음과 구분한다', async () => {
+      const year = new Date().getFullYear() - 1;
+      setup({ '/entities/A/financials': [fact(year, 'NET_INCOME', 0)] });
+      await open();
+      expect(await screen.findByText('0')).toBeTruthy();
+      expect(screen.getAllByText('자료 없음')).toHaveLength(17);
+    });
+    it('재무 API 오류는 사용자 메시지로 보인다', async () => {
+      const fetcher = vi.fn(async (address: string) => {
+        const key = new URL(address).pathname.replace('/api/v1', '');
+        if (key.endsWith('/financials')) return new Response(JSON.stringify({ error: { code: 'UPSTREAM', message: 'down' } }), { status: 503 });
+        const data: Record<string, unknown> = { '/entities': [company], '/entities/A': company, '/entities/A/relations': [], '/meta/coverage': {} };
+        return new Response(JSON.stringify(data[key]), { status: key in data ? 200 : 404 });
+      });
+      vi.stubGlobal('fetch', fetcher);
+      render(<App />);
+      await open();
+      const alert = await screen.findByRole('alert');
+      expect(alert.textContent).toContain('처리할 수 없습니다');
+      expect(alert.textContent).toContain('UPSTREAM · down');
+    });
   });
 
   it('같은 기준일로 그래프를 확장하고 이웃 30개까지만 조회하며 선택 엣지의 근거를 표시한다', async () => {

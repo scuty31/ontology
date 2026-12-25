@@ -18,6 +18,7 @@ def test_openapi_matches_models():
         "/entities/{id}/relations": ("PathEdge", True), "/paths": ("Path", True),
         "/entities/{id}/exposure": ("ExposureItem", True), "/evidence/{id}": ("Evidence", False),
         "/health": ("Health", False),
+        "/entities/{id}/financials": ("FinancialFact", True),
     }
     assert set(paths) == {PREFIX + path for path in models} | {PREFIX + "/meta/coverage"}
     for path, (model, array) in models.items():

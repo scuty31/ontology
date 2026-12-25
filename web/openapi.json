@@ -307,6 +307,123 @@
     }
    }
   },
+  "/api/v1/entities/{id}/financials": {
+   "get": {
+    "summary": "Financials",
+    "description": "기업의 연도·계정별 재무 사실을 사업연도, 계정 순으로 반환합니다. (1) disclosed_at ≤ as_of 인 사실만 포함하고, disclosed_at이 없는 사실은 제외합니다. (2) (사업연도, 계정)마다 1건이며 연결재무제표(CFS)가 있으면 연결, 없으면 별도(OFS)를 쓰고 응답 fs_div로 구분합니다. (3) 계정은 REVENUE·OPERATING_INCOME·NET_INCOME·TOTAL_ASSETS·TOTAL_LIABILITIES·TOTAL_EQUITY 6개이며 값 value_krw는 원 단위입니다. (4) 빈 목록은 그 조건에서 공개된 자료 없음을 뜻하며 0이 아닙니다(404도 아님). 없는 기업만 404입니다.",
+    "operationId": "financials_api_v1_entities__id__financials_get",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Id"
+      }
+     },
+     {
+      "name": "years",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "integer",
+          "maximum": 2100,
+          "minimum": 1990
+         },
+         "maxItems": 10
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "조회할 사업연도(1990~2100)입니다. ?years=2023&years=2024처럼 반복해 최대 10개까지 줍니다. 미지정이면 공개된 전 사업연도를 반환합니다.",
+       "title": "Years"
+      },
+      "description": "조회할 사업연도(1990~2100)입니다. ?years=2023&years=2024처럼 반복해 최대 10개까지 줍니다. 미지정이면 공개된 전 사업연도를 반환합니다."
+     },
+     {
+      "name": "as_of",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "기준 시점(YYYY-MM-DD)이며 미지정 시 오늘 날짜를 씁니다. disclosed_at ≤ as_of 인 재무 사실만 반환하며 disclosed_at이 없는 사실은 제외합니다. 기준 시점까지 공시되지 않은 연도는 응답에 없습니다.",
+       "title": "As Of"
+      },
+      "description": "기준 시점(YYYY-MM-DD)이며 미지정 시 오늘 날짜를 씁니다. disclosed_at ≤ as_of 인 재무 사실만 반환하며 disclosed_at이 없는 사실은 제외합니다. 기준 시점까지 공시되지 않은 연도는 응답에 없습니다."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/FinancialFact"
+         },
+         "title": "Response Financials Api V1 Entities  Id  Financials Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Service Unavailable"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Internal Server Error"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Not Found"
+     }
+    }
+   }
+  },
   "/api/v1/paths": {
    "get": {
     "summary": "Paths",
@@ -1289,6 +1406,71 @@
      "side"
     ],
     "title": "ExposureItem"
+   },
+   "FinancialFact": {
+    "properties": {
+     "fact_id": {
+      "type": "string",
+      "title": "Fact Id"
+     },
+     "entity_id": {
+      "type": "string",
+      "title": "Entity Id"
+     },
+     "fiscal_year": {
+      "type": "integer",
+      "title": "Fiscal Year"
+     },
+     "account": {
+      "type": "string",
+      "enum": [
+       "REVENUE",
+       "OPERATING_INCOME",
+       "NET_INCOME",
+       "TOTAL_ASSETS",
+       "TOTAL_LIABILITIES",
+       "TOTAL_EQUITY"
+      ],
+      "title": "Account"
+     },
+     "value_krw": {
+      "type": "number",
+      "title": "Value Krw"
+     },
+     "fs_div": {
+      "type": "string",
+      "enum": [
+       "CFS",
+       "OFS"
+      ],
+      "title": "Fs Div"
+     },
+     "disclosed_at": {
+      "type": "string",
+      "format": "date",
+      "title": "Disclosed At"
+     },
+     "evidence_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Evidence Ids"
+     }
+    },
+    "type": "object",
+    "required": [
+     "fact_id",
+     "entity_id",
+     "fiscal_year",
+     "account",
+     "value_krw",
+     "fs_div",
+     "disclosed_at",
+     "evidence_ids"
+    ],
+    "title": "FinancialFact"
    },
    "Health": {
     "properties": {

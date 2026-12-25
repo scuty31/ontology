@@ -3,6 +3,7 @@ import type { components, operations } from './schema';
 export type Entity = components['schemas']['Entity'];
 export type Edge = components['schemas']['PathEdge'];
 export type Evidence = components['schemas']['Evidence'];
+export type FinancialFact = components['schemas']['FinancialFact'];
 type Coverage = operations['coverage_api_v1_meta_coverage_get']['responses'][200]['content']['application/json'];
 const base = (import.meta.env.VITE_API_BASE || 'http://127.0.0.1:8010/api/v1').replace(/\/$/, '');
 
@@ -49,6 +50,12 @@ export function relations(id: string, date: string) {
   const params = new URLSearchParams({ direction: 'BOTH' });
   if (date) params.set('as_of', date);
   return get<Edge[]>('/entities/' + encodeURIComponent(id) + '/relations', params);
+}
+export function financials(id: string, years: number[], date: string) {
+  const params = new URLSearchParams();
+  years.forEach(year => params.append('years', String(year)));
+  if (date) params.set('as_of', date);
+  return get<FinancialFact[]>('/entities/' + encodeURIComponent(id) + '/financials', params);
 }
 
 export function evidenceUrl(item: Evidence) {

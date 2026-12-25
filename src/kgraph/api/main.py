@@ -11,11 +11,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from neo4j import GraphDatabase
 from neo4j.exceptions import DriverError, Neo4jError
-from pydantic import BaseModel, BeforeValidator
+from pydantic import BaseModel, BeforeValidator, Field
 from starlette.exceptions import HTTPException
 
 from kgraph.common.config import Settings, get_settings
-from kgraph.common.models import Entity, Evidence, ExposureItem, Path, PathEdge, RelType
+from kgraph.common.models import Entity, Evidence, ExposureItem, FinancialFact, Path, PathEdge, RelType
 from kgraph.query.paths import (
     DEFAULT_EXPOSURE_LIMIT, DEFAULT_PATH_LIMIT, MAX_EXPOSURE_LIMIT, MAX_PATH_LIMIT,
     MAX_PATH_ROWS, PathFinder, Side,
@@ -76,6 +76,22 @@ AsOfQuery = Annotated[AsOf | None, Query(description=(
     "최소 disclosed_at은 2022-04-26입니다. FY2023·FY2024 미적재로 FY2022 관계가 열린 채 보일 수 있습니다. "
     "기업 속성은 시점과 무관한 최신값입니다. README의 ‘데이터 범위·시점’을 참조하세요."
 ))]
+FinYears = Annotated[list[Annotated[int, Field(ge=1990, le=2100)]] | None, Query(max_length=10, description=(
+    "조회할 사업연도(1990~2100)입니다. ?years=2023&years=2024처럼 반복해 최대 10개까지 줍니다. "
+    "미지정이면 공개된 전 사업연도를 반환합니다."
+))]
+FinAsOfQuery = Annotated[AsOf | None, Query(description=(
+    "기준 시점(YYYY-MM-DD)이며 미지정 시 오늘 날짜를 씁니다. disclosed_at ≤ as_of 인 재무 사실만 "
+    "반환하며 disclosed_at이 없는 사실은 제외합니다. 기준 시점까지 공시되지 않은 연도는 응답에 없습니다."
+))]
+FINANCIALS_DESCRIPTION = (
+    "기업의 연도·계정별 재무 사실을 사업연도, 계정 순으로 반환합니다. "
+    "(1) disclosed_at ≤ as_of 인 사실만 포함하고, disclosed_at이 없는 사실은 제외합니다. "
+    "(2) (사업연도, 계정)마다 1건이며 연결재무제표(CFS)가 있으면 연결, 없으면 별도(OFS)를 쓰고 응답 fs_div로 구분합니다. "
+    "(3) 계정은 REVENUE·OPERATING_INCOME·NET_INCOME·TOTAL_ASSETS·TOTAL_LIABILITIES·TOTAL_EQUITY 6개이며 "
+    "값 value_krw는 원 단위입니다. "
+    "(4) 빈 목록은 그 조건에서 공개된 자료 없음을 뜻하며 0이 아닙니다(404도 아님). 없는 기업만 404입니다."
+)
 RESULT_COMPLETENESS = (
     " 결과가 완전하려면 X-KGraph-Result-Limited와 X-KGraph-Truncated가 모두 false여야 합니다. "
     "후보 수는 X-KGraph-Result-Total(행 상한 도달 시 하한)로 주며, 행 상한과 무관한 정확한 전체 건수는 제공하지 않습니다."
@@ -173,6 +189,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         graph = request.app.state.graph
         get_entity_or_404(graph, id)
         return graph.get_relations(id, rel_types, direction, as_of, min_confidence)
+
+    @router.get("/entities/{id}/financials", responses=missing, description=FINANCIALS_DESCRIPTION)
+    def financials(request: Request, id: str, years: FinYears = None,
+                   as_of: FinAsOfQuery = None) -> list[FinancialFact]:
+        graph = request.app.state.graph
+        get_entity_or_404(graph, id)
+        return graph.get_financials(id, years, as_of)
 
     path_responses = {**missing, 200: {"headers": PATH_HEADERS}}
     @router.get("/paths", responses=path_responses, description=(
