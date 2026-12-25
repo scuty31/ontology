@@ -1,0 +1,27 @@
+cq: CQ-15
+input:
+  relation_id: rel:7803025179eb1c34
+  as_of: '2026-12-01'
+expect:
+  type: rows
+  rows:
+  - - HOLDS_SHARES
+    - STRUCTURED_API
+    - 1.0
+    - null
+    - null
+    - null
+    - null
+    - ev:640c4800cce779f2
+    - DART_API
+    - '20260316001415'
+    - 사업보고서 (2025.12)
+    - otrCprInvstmntSttus
+    - null
+    - null
+    - null
+    - null
+    - '00413046'
+  must_include_relation_evidence:
+  - '20260316001415'
+verified_by: Codex 원응답 대조 2026-12-25

@@ -1,0 +1,10 @@
+cq: CQ-16
+input:
+  entity_id: 01032486
+  year: 2025
+  as_of: '2026-12-01'
+expect:
+  type: no_data
+  control_years:
+  - 2021
+verified_by: Codex 원응답 대조 2026-12-25

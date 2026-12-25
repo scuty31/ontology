@@ -1,0 +1,121 @@
+cq: CQ-16
+input:
+  entity_id: '00413046'
+  year: 2025
+  as_of: '2026-12-01'
+expect:
+  type: rows
+  rows:
+  - - 2023
+    - NET_INCOME
+    - 539706505110
+    - CFS
+    - '2024-03-18'
+    - fin:3790ec00686bba42
+  - - 2023
+    - OPERATING_INCOME
+    - 651481422157
+    - CFS
+    - '2024-03-18'
+    - fin:ebd9dc55e343dac5
+  - - 2023
+    - REVENUE
+    - 2176431531380
+    - CFS
+    - '2024-03-18'
+    - fin:9e1697a466503d64
+  - - 2023
+    - TOTAL_ASSETS
+    - 19917534297169
+    - CFS
+    - '2024-03-18'
+    - fin:3f8b225bfeb37349
+  - - 2023
+    - TOTAL_EQUITY
+    - 17125794307235
+    - CFS
+    - '2024-03-18'
+    - fin:9ebc42b3f04bea25
+  - - 2023
+    - TOTAL_LIABILITIES
+    - 2791739989934
+    - CFS
+    - '2024-03-18'
+    - fin:662e6cc1dd575e0f
+  - - 2024
+    - NET_INCOME
+    - 418883310404
+    - CFS
+    - '2025-03-17'
+    - fin:a32fd2176d5d01e6
+  - - 2024
+    - OPERATING_INCOME
+    - 492015534847
+    - CFS
+    - '2025-03-17'
+    - fin:d80cdac759cbb8a6
+  - - 2024
+    - REVENUE
+    - 3557303554371
+    - CFS
+    - '2025-03-17'
+    - fin:1f25f5b9a8d1e18f
+  - - 2024
+    - TOTAL_ASSETS
+    - 21055222437706
+    - CFS
+    - '2025-03-17'
+    - fin:a19218e3429b48cf
+  - - 2024
+    - TOTAL_EQUITY
+    - 17580062368691
+    - CFS
+    - '2025-03-17'
+    - fin:64645524a8a8e311
+  - - 2024
+    - TOTAL_LIABILITIES
+    - 3475160069015
+    - CFS
+    - '2025-03-17'
+    - fin:e1a47834162a4edf
+  - - 2025
+    - NET_INCOME
+    - 1031483789240
+    - CFS
+    - '2026-03-16'
+    - fin:49028484dfdbdc4b
+  - - 2025
+    - OPERATING_INCOME
+    - 1168471345595
+    - CFS
+    - '2026-03-16'
+    - fin:da56d429b6e41256
+  - - 2025
+    - REVENUE
+    - 4162495108881
+    - CFS
+    - '2026-03-16'
+    - fin:f10d4b3d3b91444f
+  - - 2025
+    - TOTAL_ASSETS
+    - 22334900189800
+    - CFS
+    - '2026-03-16'
+    - fin:c2aa455a8e8d0b71
+  - - 2025
+    - TOTAL_EQUITY
+    - 17352529819114
+    - CFS
+    - '2026-03-16'
+    - fin:36776cc461e15d17
+  - - 2025
+    - TOTAL_LIABILITIES
+    - 4982370370686
+    - CFS
+    - '2026-03-16'
+    - fin:f05666e3742a4c7c
+  must_include_relation_evidence:
+  - '20240318000913'
+  - '20250317000929'
+  - '20260316001415'
+verified_by: Codex 원응답 대조 2026-12-25

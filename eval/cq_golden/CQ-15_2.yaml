@@ -1,0 +1,28 @@
+cq: CQ-15
+input:
+  relation_id: rel:9979ba6e4f393cba
+  as_of: '2026-12-01'
+expect:
+  type: rows
+  rows:
+  - - MEMBER_OF_GROUP
+    - STRUCTURED_API
+    - 1.0
+    - null
+    - null
+    - null
+    - null
+    - ev:5ab03d5ddedf8f05
+    - FTC_API
+    - null
+    - null
+    - affiliationCompSttusList
+    - null
+    - numOfRows=1000&pageNo=1&presentnYear=202605&unityGrupCode=K3000135
+    - entrprsNm=(주)셀트리온;jurirno=1350110034038
+    - null
+    - null
+  must_include_relation_evidence: []
+  ftc_locators:
+  - numOfRows=1000&pageNo=1&presentnYear=202605&unityGrupCode=K3000135
+verified_by: Codex 원응답 대조 2026-12-25

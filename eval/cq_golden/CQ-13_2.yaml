@@ -1,0 +1,118 @@
+cq: CQ-13
+input:
+  entity_id: '00413046'
+  as_of: '2025-12-31'
+expect:
+  type: rows
+  rows:
+  - - GRP:K3000135
+    - 셀트리온
+    - 서정진
+    - CROSS_SHAREHOLDING_RESTRICTED
+    - '00413046'
+    - (주)셀트리온
+    - KOSPI
+    - true
+    - STRUCTURED_API
+    - FTC_API
+    - '2025-05-01'
+    - rel:d46f8e5a5087e812
+  - - GRP:K3000135
+    - 셀트리온
+    - 서정진
+    - CROSS_SHAREHOLDING_RESTRICTED
+    - 00541349
+    - (주)셀트리온제약
+    - KOSDAQ
+    - true
+    - STRUCTURED_API
+    - FTC_API
+    - '2025-05-01'
+    - rel:1b3bf62a0fea1347
+  - - GRP:K3000135
+    - 셀트리온
+    - 서정진
+    - CROSS_SHAREHOLDING_RESTRICTED
+    - 00844398
+    - 셀트리온홀딩스
+    - UNLISTED
+    - true
+    - STRUCTURED_API
+    - FTC_API
+    - '2025-05-01'
+    - rel:3e6cbb060b1febab
+  - - GRP:K3000135
+    - 셀트리온
+    - 서정진
+    - CROSS_SHAREHOLDING_RESTRICTED
+    - 01028410
+    - 셀트리온엔터테인먼트
+    - UNLISTED
+    - true
+    - STRUCTURED_API
+    - FTC_API
+    - '2025-05-01'
+    - rel:ab75a378a900574d
+  - - GRP:K3000135
+    - 셀트리온
+    - 서정진
+    - CROSS_SHAREHOLDING_RESTRICTED
+    - 01168462
+    - 티에스이엔씨
+    - UNLISTED
+    - true
+    - STRUCTURED_API
+    - FTC_API
+    - '2025-05-01'
+    - rel:4cef424b73e4c7b7
+  - - GRP:K3000135
+    - 셀트리온
+    - 서정진
+    - CROSS_SHAREHOLDING_RESTRICTED
+    - 01896097
+    - 셀트리온바이오솔루션스
+    - UNLISTED
+    - true
+    - STRUCTURED_API
+    - FTC_API
+    - '2025-05-01'
+    - rel:89ca60e4e26bae70
+  - - GRP:K3000135
+    - 셀트리온
+    - 서정진
+    - CROSS_SHAREHOLDING_RESTRICTED
+    - UNR:02c74cb644a8
+    - (주)서린홀딩스
+    - UNKNOWN
+    - false
+    - STRUCTURED_API
+    - FTC_API
+    - '2025-05-01'
+    - rel:6aade0e0cde2acc0
+  - - GRP:K3000135
+    - 셀트리온
+    - 서정진
+    - CROSS_SHAREHOLDING_RESTRICTED
+    - UNR:b8c8ad6924ee
+    - (주)셀트리온스킨큐어
+    - UNKNOWN
+    - false
+    - STRUCTURED_API
+    - FTC_API
+    - '2025-05-01'
+    - rel:ea80f0506b1963db
+  - - GRP:K3000135
+    - 셀트리온
+    - 서정진
+    - CROSS_SHAREHOLDING_RESTRICTED
+    - UNR:d5df59d61dbf
+    - (주)서원디앤디
+    - UNKNOWN
+    - false
+    - STRUCTURED_API
+    - FTC_API
+    - '2025-05-01'
+    - rel:d949bfe009a9bc5a
+  ftc_locators:
+  - numOfRows=1000&pageNo=1&presentnYear=202505&unityGrupCode=K3000135
+verified_by: Codex 원응답 대조 2026-12-25

@@ -1,0 +1,8 @@
+cq: CQ-13
+input:
+  entity_id: '00100601'
+  as_of: '2026-12-01'
+expect:
+  type: rows
+  rows: []
+verified_by: Codex 원응답 대조 2026-12-25
