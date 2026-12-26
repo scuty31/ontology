@@ -12,14 +12,14 @@
 ### 20일차에 바뀐 것(참고)
 - T-105(재무 엔드포인트 + 재무 3개년 칸) done(D-379). `GET /api/v1/entities/{id}/financials` 사용 가능.
 - 새 작업 **T-106**(SC-05 질의 최적화, Claude programmer) — `src/kgraph/query/paths.py` 변경, 교차 QA PASS로 done(D-381). Codex 작업 아님.
-- M2 남은 작업: **T-107**(적재 범위 표기 정정, Claude programmer → qa-tester. Codex 작업 아님, D-383) → T-102(독립 평가 + **Codex 교차 검토**) → T-103(판정).
+- **T-107**(적재 범위 표기 정정)도 done이다(D-385). M2 남은 작업: T-102(독립 평가 + **Codex 교차 검토**, 캔버스 확정 D-386) → T-103(판정).
 
 ## 2. 21일차 할 일
 
 | 순서 | 작업 | 시작 조건 | 회신 |
 |---|---|---|---|
 | 1 (**완료**) | **T-101 교차 QA** (D-382) | 끝남. 할 일 없음 | **PASS** 접수 → pm이 재확인하고 T-101 done(D-383). `docs/qa/T-101.md`, `docs/claude_gpt/2026-12-26_T-101_gpt.md` |
-| 2 (대기) | **T-102 GPT 교차 검토** | ① T-101 done(충족)·**T-107 done** ② `docs/eval/eval_M2.md`(evaluator 초안)가 있음 ③ Claude 요청서 `docs/claude_gpt/<날짜>_T-102_claude.md`. **셋 중 하나라도 없으면 시작하지 않는다** | 요청서가 정한다(기본 `docs/claude_gpt/<날짜>_T-102_gpt.md`) |
+| 2 (대기) | **T-102 GPT 교차 검토** | ① T-101·T-107 done(충족) ② `docs/eval/eval_M2.md`가 있고 상태가 "초안"이며 evaluator 알림이 닫힘 ③ Claude 요청서 `docs/claude_gpt/<날짜>_T-102_claude.md`. **셋 중 하나라도 없으면 시작하지 않는다** | `docs/claude_gpt/<날짜>_T-102_gpt.md`. 기한 **12-27 18:00 KST**(요청서가 12-27 14:00보다 늦으면 + 4시간). 검토 범위 C1~C6은 [캔버스](../specs/T-102.md) 8.5 |
 | (M3) | T-104 표 규칙 추출 사전 점검 | M2 판정(T-103) 뒤. 21일차 대상 아님 | - |
 
 - T-106(D-381)과 T-101(D-383)은 done이다. T-102 요청서가 올 때까지 Codex가 실행할 작업은 없다.
