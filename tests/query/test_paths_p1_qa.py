@@ -50,10 +50,10 @@ def test_u3_share_filter_boundary_and_paths(pf):
     assert all(m >= 10 for i in got10 for m in minshare(i))
     got100 = pf.exposure("99990008", max_hops=3, as_of=LATEST, rel_types=["HOLDS_SHARES"], min_share_ratio=100)
     assert len(got100) < len(base)
-    # hops/side 는 필터 전 값 유지
-    bmap = {i.entity.entity_id: i for i in base}
+    # hops 는 통과한 경로의 최소 홉, side 는 통과한 최소 홉 경로의 방향(F-12 "거르기 규칙", T-108)
     for i in got10:
-        assert (i.hops, i.side) == (bmap[i.entity.entity_id].hops, bmap[i.entity.entity_id].side)
+        dirs = {e.traversed for p in i.paths if p.hops == i.hops for e in p.edges}
+        assert (i.hops, i.side) == (i.paths[0].hops, {"BACKWARD": "UPSTREAM", "FORWARD": "DOWNSTREAM"}.get("".join(dirs), "MIXED"))
     assert len(got10) <= len(base)
     # 0 = 전부
     zero = pf.exposure("99990008", max_hops=3, as_of=LATEST, rel_types=["HOLDS_SHARES"], min_share_ratio=0)

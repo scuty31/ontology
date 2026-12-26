@@ -105,6 +105,7 @@ export interface paths {
         /**
          * Exposure
          * @description max_hops 이내의 기업을 최대 100개 반환합니다. 최소 홉 수 오름차순, 같은 홉에서 경로(노드열) 수 내림차순, entity_id 순으로 정렬합니다. 기업마다 대표 경로는 최대 3개입니다. 결과가 완전하려면 X-KGraph-Result-Limited와 X-KGraph-Truncated가 모두 false여야 합니다. 후보 수는 X-KGraph-Result-Total(행 상한 도달 시 하한)로 주며, 행 상한과 무관한 정확한 전체 건수는 제공하지 않습니다.
+         *     sides나 min_share_ratio를 주면 조건을 만족하는 경로만으로 hops, side, paths, 정렬과 건수를 계산합니다. 두 헤더가 모두 false이고 offset이 0이면 적재된 공시와 요청 범위 안에서 조건을 만족하는 기업이 모두 들어 있습니다. 두 회사 사이에 관계가 여러 개면 paths에는 노드열마다 하나만 보이고, 그 값이 가장 큰 지분이라는 보장은 없습니다. 나머지는 props.alt_relation_ids에 있습니다.
          */
         get: operations["exposure_api_v1_entities__id__exposure_get"];
         put?: never;
@@ -695,8 +696,9 @@ export interface operations {
                 /** @description 기준 시점(YYYY-MM-DD)이며 미지정 시 오늘 날짜를 씁니다. disclosed_at ≤ as_of 이고 valid_to가 없거나 valid_to > as_of인 관계를 조회합니다. 지분 관계의 valid_to는 같은 제출회사·같은 API·같은 관계 유형의 다음 정기보고서 접수일이고, 기업집단 소속 관계의 valid_to는 다음 지정년월 1일입니다. 적재 범위는 지분 관계 FY2021~FY2025(최소 disclosed_at 2021-05-10), 기업집단 소속 관계 지정년월 2021-05~2026-05입니다. 이후 사업연도 자료가 없는 과거 지분 관계는 열린 채 보일 수 있습니다. 기업 속성은 시점과 무관한 최신값입니다. README의 ‘데이터 범위·시점’을 참조하세요. */
                 as_of?: string | null;
                 listed_only?: boolean;
+                /** @description 조회 기업에서 본 경로 방향입니다. UPSTREAM은 상대가 조회 기업 쪽으로 출자한 경로, DOWNSTREAM은 조회 기업이 상대 쪽으로 출자한 경로, MIXED는 두 방향이 섞인 경우입니다. 다른 관계 유형도 관계의 출발에서 도착 방향으로 같은 규칙을 씁니다. max_hops 안에 그 방향의 경로가 있으면 포함하므로 한 기업이 여러 방향의 조회에 나올 수 있습니다. 여러 값을 주면 합집합이며 기업마다 한 방향으로 보여 줍니다. min_share_ratio와 함께 주면 같은 경로가 두 조건을 모두 만족해야 합니다. 미지정이면 전부 포함합니다. */
                 sides?: ("UPSTREAM" | "DOWNSTREAM" | "MIXED")[] | null;
-                /** @description 경로 내 모든 HOLDS_SHARES 관계의 지분율이 이 값 이상이어야 합니다. 양수이면 None과 '-'는 제외합니다. 미지정 또는 0이면 전부 포함합니다. 웹 UI 기본 숨김은 이 인자로 구현합니다. */
+                /** @description 경로 내 모든 HOLDS_SHARES 관계의 지분율(%)이 이 값 이상인 경로만 씁니다(같은 값 포함). 두 회사 사이에 관계가 여러 개면 조건을 만족하는 관계를 찾아 보여 줍니다. 홉끼리 곱하거나 주식 종류별 지분율을 더하지 않습니다. 양수이면 None과 '-'는 제외합니다. 다른 관계 유형은 이 조건과 무관하게 통과하므로 지분만 보려면 rel_types=HOLDS_SHARES를 함께 지정하세요. 미지정 또는 0이면 전부 포함합니다. 웹 UI 기본 숨김은 이 인자로 구현합니다. */
                 min_share_ratio?: number | null;
                 limit?: number;
                 offset?: number;

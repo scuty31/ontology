@@ -8,6 +8,9 @@
   출처 구분 holder_role IS NOT NULL — CR-11/D-75) 별로 basis_date DESC, disclosed_at DESC, confidence DESC, relation_id ASC
   첫 건만 남기고 (2) `min_confidence` 를 적용한 뒤 (3) 그중 confidence 최대(동률은 같은 스냅샷 순서)를 대표 엣지로 고른다
   (confidence 곱 최대화). 나머지 후보는 대표 엣지 props 의 `alt_relation_ids` / `alt_evidence_ids` 로 붙는다.
+- 노출 거르기(F-12 "거르기 규칙", T-108): `exposure` 에 `sides`·`min_share_ratio` 를 주면 위 (2)까지 끝난 후보 엣지에 조건을 먼저 걸고
+  대표를 나중에 고른다. hops·side·대표 경로·alt_*·정렬·건수는 모두 조건을 만족한 경로만으로 계산한다(`_filtered`).
+  조건이 없으면 거르기 코드를 거치지 않는다.
 - 허브·개인 제외 사실은 반환 타입에 필드가 없어 `PathFinder.last_query_info` 에 남긴다.
 - T-106: 기본 질의는 노드열 단위로 묶은 압축 질의(`_exposure_query`·`_paths_query`, 아래 설명)이고 결과·`last_query_info` 는
   구 질의(`_legacy_query`)와 같다. 관계 단위 행 수가 MAX_PATH_ROWS 를 넘으면 구 질의로 다시 받는다.
@@ -44,13 +47,19 @@ def _check_page(limit: int, offset: int, maximum: int) -> None:
         raise ValueError(f"offset must be 0..{MAX_PATH_ROWS}")
 
 
+def _edge_passes_share(edge: PathEdge, minimum: float) -> bool:
+    """지분율 조건(minimum > 0). HOLDS_SHARES 만 보고(None·"-"는 탈락, 같은 값은 통과) 다른 유형은 통과한다."""
+    if edge.rel_type != "HOLDS_SHARES":
+        return True
+    ratio = edge.props.get("share_ratio")
+    return isinstance(ratio, (int, float)) and ratio >= minimum
+
+
 def _passes_share_filter(path: Path, minimum: float) -> bool:
-    for edge in path.edges:
-        if edge.rel_type == "HOLDS_SHARES":
-            ratio = edge.props.get("share_ratio")
-            if not isinstance(ratio, (int, float)) or not ratio >= minimum:
-                return False
-    return True
+    """경로의 모든 HOLDS_SHARES 엣지가 지분율 조건을 통과하는지."""
+    return all(_edge_passes_share(edge, minimum) for edge in path.edges)
+
+
 _HUB_FILE_ENV = "KGRAPH_HUB_FILE"
 _DEFAULT_HUB_FILE = FsPath(__file__).resolve().parents[3] / "config" / "hub_nodes.yaml"
 MAX_REPR_PATHS = 3             # ExposureItem 대표 경로 수
@@ -310,6 +319,107 @@ class PathFinder:
             return "DOWNSTREAM"     # 모든 홉이 FORWARD: X -> ... -> 상장사
         return "MIXED"
 
+    # ------------------------------------------------------------------ 노출 거르기 (F-12 "거르기 규칙")
+    @staticmethod
+    def _survivors(cands: list[PathEdge], min_confidence: float) -> list[PathEdge]:
+        """한 위치의 후보: 스냅샷 그룹별 첫 건 -> min_confidence -> (confidence 내림차순, 스냅샷 순서).
+        `_represent` 의 앞부분과 같은 규칙이다. 거르지 않는 경로를 건드리지 않으려고 따로 둔다."""
+        best_by_key: dict[tuple, PathEdge] = {}
+        for e in sorted(cands, key=_snap_order):
+            best_by_key.setdefault(_snap_key(e), e)
+        return sorted((e for e in best_by_key.values() if e.confidence >= min_confidence),
+                      key=lambda e: (-e.confidence, _snap_order(e)))
+
+    @staticmethod
+    def _combine(ns: tuple[str, ...], pool: list[list[PathEdge]], picks: list[PathEdge]) -> Path:
+        """위치별로 고른 엣지(picks)로 경로를 만든다. 같은 위치에 남은 후보(pool)는 alt_* 로 붙인다."""
+        edges: list[PathEdge] = []
+        for cands, pick in zip(pool, picks):
+            alts = [e for e in cands if e.relation_id != pick.relation_id]
+            if alts:
+                pick = pick.model_copy(update={"props": {
+                    **pick.props, "alt_relation_ids": [a.relation_id for a in alts],
+                    "alt_evidence_ids": list(dict.fromkeys(x for a in alts for x in a.evidence_ids))}})
+            edges.append(pick)
+        return Path(path_id=make_path_id([e.relation_id for e in edges]), node_ids=list(ns), edges=edges,
+                    hops=len(edges), score=math.prod(e.confidence for e in edges))
+
+    @staticmethod
+    def _mixed_picks(pool: list[list[PathEdge]]) -> list[PathEdge]:
+        """두 방향이 섞인 조합 중 score 최대. 섞을 수 없으면 위치별 첫 건.
+        첫 건들이 한 방향뿐이면 한 위치만 그 위치의 첫 반대 후보로 바꾼다(score 동률이면 가장 뒤 위치)."""
+        first = [cands[0] for cands in pool]
+        if len(first) < 2 or len({e.traversed for e in first}) > 1:
+            return first
+        best: tuple[float, int] | None = None
+        picks = first
+        for i, cands in enumerate(pool):
+            other = next((e for e in cands if e.traversed != first[i].traversed), None)
+            if other is None:
+                continue
+            swapped = [*first[:i], other, *first[i + 1:]]
+            rank = (math.prod(e.confidence for e in swapped), i)
+            if best is None or rank > best:
+                best, picks = rank, swapped
+        return picks
+
+    def _filtered(self, rows: list[dict[str, Any]], min_confidence: float, share: float | None,
+                  want: set[str] | None) -> tuple[str, list[Path]] | None:
+        """대상 기업 하나의 행 -> (side, 조건을 만족한 경로 전부). 만족하는 경로가 없으면 None.
+        share None = 지분율 조건 없음, want None = 방향 조건 없음. 지분율로 후보를 줄인 뒤 남은 엣지로 방향을 판정한다."""
+        seqs: list[tuple[tuple[str, ...], list[list[PathEdge]]]] = []
+        for ns, slots in self._group_by_nodes(rows).items():
+            pool = [[e for e in self._survivors(cands, min_confidence)
+                     if share is None or _edge_passes_share(e, share)] for cands in slots]
+            if all(pool):
+                seqs.append((ns, pool))
+        if not seqs:
+            return None
+
+        def build(items, pick) -> list[Path]:
+            out = [self._combine(ns, pool, pick(pool)) for ns, pool in items]
+            out.sort(key=lambda p: (p.hops, -(p.score or 0.0), p.node_ids))
+            return out
+
+        def firsts(pool):
+            return [cands[0] for cands in pool]
+
+        min_hops = min(len(pool) for _, pool in seqs)
+        base_side = self._side(build([s for s in seqs if len(s[1]) == min_hops], firsts))   # 지분율만 적용했을 때
+        if want is None:
+            return base_side, build(seqs, firsts)
+
+        found: dict[str, list[Path]] = {}
+        for side, traversed in (("UPSTREAM", "BACKWARD"), ("DOWNSTREAM", "FORWARD")):
+            if side in want:
+                one_way = [(ns, [[e for e in cands if e.traversed == traversed] for cands in pool]) for ns, pool in seqs]
+                paths = build([s for s in one_way if all(s[1])], firsts)
+                if paths:
+                    found[side] = paths
+        if "MIXED" in want:
+            paths = build(seqs, self._mixed_picks)
+            for h in sorted({p.hops for p in paths}):
+                if self._side([p for p in paths if p.hops == h]) == "MIXED":
+                    found["MIXED"] = [p for p in paths if p.hops >= h]
+                    break
+        if not found:
+            return None
+        order = get_args(Side)
+        chosen = min(found, key=lambda s: (found[s][0].hops, s != base_side, -(found[s][0].score or 0.0), order.index(s)))
+        return chosen, found[chosen]
+
+    @staticmethod
+    def _shown(paths: list[Path], side: str) -> list[Path]:
+        """보여 줄 상위 경로. MIXED 인데 상위 경로가 한 방향뿐이면 마지막을 같은 길이의 반대 방향 포함 첫 경로로 바꾼다."""
+        shown = paths[:MAX_REPR_PATHS]
+        dirs = {e.traversed for p in shown for e in p.edges}
+        if side == "MIXED" and len(dirs) == 1:
+            other = next((p for p in paths[MAX_REPR_PATHS:] if p.hops == paths[0].hops
+                          and any(e.traversed not in dirs for e in p.edges)), None)
+            if other is not None:
+                shown[-1] = other
+        return shown
+
     # ------------------------------------------------------------------ 공개 API
     def find_paths(self, src_id: str, dst_id: str, max_hops: int = 4, rel_types: list[RelType] | None = None,
                    as_of: date | None = None, min_confidence: float = 0.0, limit: int = DEFAULT_PATH_LIMIT,
@@ -339,7 +449,12 @@ class PathFinder:
                  offset: int = 0) -> list[ExposureItem]:
         """entity 에서 max_hops 이내로 닿는 기업. 홉(최소) 오름차순, 같은 홉은 경로(노드열) 수 내림차순, entity_id.
         side 는 최소 홉 경로들만으로 판정(모두 BACKWARD=UPSTREAM, 모두 FORWARD=DOWNSTREAM, 그 외 MIXED).
-        대표 경로는 (홉, 점수 내림차순) 상위 3개."""
+        대표 경로는 (홉, 점수 내림차순) 상위 3개.
+
+        sides·min_share_ratio 를 주면 두 조건을 모두 만족하는 경로가 max_hops 안에 하나라도 있는 기업을 찾고, hops·side·paths·
+        alt_*·정렬·result_candidates 를 그런 경로만으로 계산한다. 지분율은 경로의 모든 HOLDS_SHARES 엣지에 걸고(같은 값 통과,
+        None·"-" 탈락) 다른 유형은 통과한다. sides 는 방향별 결과의 합집합이며 기업마다 한 방향으로만 나온다.
+        sides 가 None·빈 목록·세 방향 전부이고 min_share_ratio 가 None·0 이면 거르지 않는다."""
         hops = _check_max_hops(max_hops)
         _check_page(limit, offset, MAX_EXPOSURE_LIMIT)
         if sides is not None and any(side not in get_args(Side) for side in sides):
@@ -356,24 +471,27 @@ class PathFinder:
                  f"MATCH p = (x)-[:{types}*1..{hops}]-(y:{label})")
         rows = self._fetch_rows(_exposure_query(types, hops, label, exclude_persons), (match, "y <> x AND "),
                                 {"x": entity_id}, exclude_persons, _as_date(as_of))
+        share = min_share_ratio or None
+        want: set[str] | None = set(sides or ())
+        if not want or want == set(get_args(Side)):
+            want = None
         by_target: dict[str, list[dict[str, Any]]] = {}
         for r in rows:
             by_target.setdefault(r["path_ids"][-1], []).append(r)
         items: list[tuple[int, int, str, str, list[Path]]] = []
         for tid, trows in by_target.items():
+            if share is not None or want is not None:
+                picked = self._filtered(trows, float(min_confidence), share, want)
+                if picked is not None:
+                    side, paths = picked
+                    items.append((paths[0].hops, -len(paths), tid, side, self._shown(paths, side)))
+                continue
             paths = self._paths(trows, float(min_confidence))
             if not paths:
                 continue
             hops = paths[0].hops
             side = self._side([path for path in paths if path.hops == hops])
-            if sides is not None and side not in sides:
-                continue
-            path_count = len(paths)
-            if min_share_ratio:
-                paths = [path for path in paths if _passes_share_filter(path, min_share_ratio)]
-                if not paths:
-                    continue
-            items.append((hops, -path_count, tid, side, paths))
+            items.append((hops, -len(paths), tid, side, paths))
         items.sort(key=lambda t: (t[0], t[1], t[2]))
         end = offset + limit
         self.last_query_info.update(result_candidates=len(items), result_limited=len(items) > end)
