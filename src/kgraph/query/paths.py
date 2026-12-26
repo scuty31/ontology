@@ -9,6 +9,8 @@
   첫 건만 남기고 (2) `min_confidence` 를 적용한 뒤 (3) 그중 confidence 최대(동률은 같은 스냅샷 순서)를 대표 엣지로 고른다
   (confidence 곱 최대화). 나머지 후보는 대표 엣지 props 의 `alt_relation_ids` / `alt_evidence_ids` 로 붙는다.
 - 허브·개인 제외 사실은 반환 타입에 필드가 없어 `PathFinder.last_query_info` 에 남긴다.
+- T-106: 기본 질의는 노드열 단위로 묶은 압축 질의(`_exposure_query`·`_paths_query`, 아래 설명)이고 결과·`last_query_info` 는
+  구 질의(`_legacy_query`)와 같다. 관계 단위 행 수가 MAX_PATH_ROWS 를 넘으면 구 질의로 다시 받는다.
 """
 from __future__ import annotations
 
@@ -61,6 +63,124 @@ _ROW_RETURN = (
 )
 
 
+# ---------------------------------------------------------------------- T-106 압축 질의
+# 구 질의(`_legacy_query`)는 관계 단위 경로 행마다 노드열과 엣지 속성 전체를 실어 보냈다. 평행 관계가 있으면 같은 노드열이
+# 조합 수만큼 반복되고(SC-05 노출 표본 3: 9,545행 = 노드열 5,037), 드라이버 해석 비용이 질의 시간 대부분을 차지했다.
+# 또 노드 조건(개인·허브 중간 제외)이 경로 전개 뒤에 걸려 허브를 지나는 경로까지 모두 펼쳤다(경로 표본: db hits 1,600만~3,800만).
+# 압축 질의는 같은 조건을 그대로 쓰되 (1) 중간 노드 조건을 양화 경로 패턴(QPP) 안에 넣어 전개 중에 거르고
+# (2) find_paths 는 양 끝에서 반씩 전개해 가운데 노드에서 잇고(노드열을 길이 h1 지점에서 유일하게 나눔)
+# (3) 결과를 노드열마다 묶어(위치별 서로 다른 관계, 관계 단위 행 수 n) 레코드 1건 + 서로 다른 관계 속성 1벌로 돌려준다.
+# 관계 단위 행 수 합이 MAX_PATH_ROWS 를 넘으면 구 질의를 그대로 다시 돌려 구 동작(LIMIT·truncated)을 따른다.
+
+def _mid_ok(var: str, exclude_persons: bool) -> str:
+    """중간 노드 조건 — 구 질의 `all(n IN nodes(p)[1..-1] WHERE ...)` 의 술어와 같은 식."""
+    person = f"NOT {var}:Person AND " if exclude_persons else ""
+    return f"{person}NOT {var}.entity_id IN $hub_ids"
+
+
+def _visible(var: str) -> str:
+    return _VISIBLE.replace("r.", f"{var}.")
+
+
+def _legacy_query(match: str, extra_where: str, exclude_persons: bool) -> str:
+    """T-106 이전 질의(관계 단위 경로 행). 압축 질의 결과가 행 상한을 넘을 때만 쓴다."""
+    person = "NOT n:Person AND " if exclude_persons else ""
+    return (
+        f"{match} WHERE {extra_where}all(r IN relationships(p) WHERE {_VISIBLE}) "
+        f"AND all(n IN nodes(p)[1..-1] WHERE {person}NOT n.entity_id IN $hub_ids) "
+        "AND all(i IN range(0, length(p) - 1) WHERE NOT nodes(p)[i] IN nodes(p)[i + 1..]) "
+        f"{_ROW_RETURN}")
+
+
+def _step(types: str, s: str, r: str, t: str, exclude_persons: bool) -> str:
+    """QPP 한 걸음: 가시 관계 + 도착 노드가 중간 노드 조건을 만족."""
+    return f"(({s})-[{r}:{types}]-({t}) WHERE {_visible(r)} AND {_mid_ok(t, exclude_persons)})"
+
+
+def _head(start: str, types: str, hi: int, end: str, exclude_persons: bool) -> str:
+    """`(start)` 에서 0..hi 걸음(QPP) 뒤 `(end)`. Neo4j 는 `{0,0}` 수량자를 허용하지 않으므로 hi = 0 이면
+    걸음 없이 `(start)` 만 쓴다(이때 호출 쪽에서 end 를 start 로 둔다)."""
+    if hi == 0:
+        return f"({start})"
+    return f"({start}) {_step(types, 's', 'r', 't', exclude_persons)}{{0,{hi}}} ({end})"
+
+
+_UNIQUE_NS = "all(i IN range(0, size(ns) - 2) WHERE NOT ns[i] IN ns[i + 1..])"
+
+# 입력: 관계 단위 행 (ns 노드 목록, rs 관계 목록). 행 상한으로 자른 뒤 노드열마다 묶고 서로 다른 관계 속성을 한 번만 싣는다.
+_COMPACT_RETURN = (
+    "WITH ns, rs LIMIT $row_cap "
+    "WITH ns, collect(rs) AS rss "
+    "WITH [n IN ns | n.entity_id] AS path_ids, size(rss) AS n, "
+    "[i IN range(0, size(ns) - 2) | reduce(acc = [], rs IN rss | "
+    "CASE WHEN rs[i] IN acc THEN acc ELSE acc + rs[i] END)] AS slots "
+    "WITH collect({path_ids: path_ids, n: n, slots: [s IN slots | [r IN s | elementId(r)]]}) AS groups, "
+    "collect(slots) AS all_slots "
+    "UNWIND all_slots AS g UNWIND g AS s UNWIND s AS r "
+    "WITH groups, collect(DISTINCT r) AS rels "
+    "RETURN groups, [r IN rels | {key: elementId(r), rel_type: type(r), src_id: startNode(r).entity_id, "
+    "dst_id: endNode(r).entity_id, props: properties(r)}] AS rels"
+)
+
+
+def _exposure_query(types: str, hops: int, label: str, exclude_persons: bool) -> str:
+    """노출 압축 질의. 앞부분(0..hops-1 걸음, 도착 노드 m 은 중간 노드)을 m 별로 모은 뒤 마지막 한 걸음을 m 마다 한 번만 편다."""
+    return (
+        "MATCH (x:Entity {entity_id: $x}) "
+        f"MATCH h = {_head('x', types, hops - 1, 'm', exclude_persons)} "
+        f"WITH x, {'x AS m' if hops == 1 else 'm'}, collect(h) AS heads "
+        f"MATCH (m)-[rl:{types}]-(y:{label}) WHERE {_visible('rl')} AND y <> x "
+        "UNWIND heads AS h "
+        "WITH nodes(h) + y AS ns, relationships(h) + rl AS rs "
+        f"WHERE {_UNIQUE_NS} "
+        f"{_COMPACT_RETURN}")
+
+
+def _paths_query(types: str, hops: int, exclude_persons: bool) -> str:
+    """경로 압축 질의. 길이 L <= h1 은 a 쪽에서 b 까지 한 번에, L > h1 은 a 쪽 h1 걸음 + b 쪽 1..h2 걸음을 가운데 m 에서 잇는다
+    (h1 = ceil(hops/2), h2 = hops - h1). 나누는 자리가 길이마다 하나뿐이라 같은 경로가 두 번 나오지 않는다."""
+    h1 = (hops + 1) // 2
+    h2 = hops - h1
+    short = (
+        f"MATCH p = {_head('a', types, h1 - 1, 'm', exclude_persons)}-[rl:{types}]-(b) "
+        f"WHERE {_visible('rl')} "
+        "WITH nodes(p) AS ns, relationships(p) AS rs "
+        f"WHERE {_UNIQUE_NS} RETURN ns, rs")
+    body = short
+    if h2:
+        body += (
+            " UNION ALL "
+            f"MATCH pa = (a) {_step(types, 's', 'r', 't', exclude_persons)}{{{h1}}} (m), "
+            f"pb = (b) {_step(types, 's2', 'r2', 't2', exclude_persons)}{{1,{h2}}} (m) "
+            "USING JOIN ON m "
+            "WITH nodes(pa) + reverse(nodes(pb))[1..] AS ns, relationships(pa) + reverse(relationships(pb)) AS rs "
+            f"WHERE {_UNIQUE_NS} RETURN ns, rs")
+    return (
+        "MATCH (a:Entity {entity_id: $src}), (b:Entity {entity_id: $dst}) "
+        f"CALL (a, b) {{ {body} }} "
+        f"{_COMPACT_RETURN}")
+
+
+def _decode_compact(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """압축 질의 레코드 -> 행 목록. 묶음 행은 {"path_ids", "slots"(위치별 관계 레코드), "n"(관계 단위 행 수)}.
+    `groups` 키가 없는 레코드는 구 질의 경로 행(path_ids, edges)으로 보고 그대로 둔다."""
+    rows: list[dict[str, Any]] = []
+    for rec in records:
+        if "groups" not in rec:
+            rows.append(rec)
+            continue
+        rels = {r["key"]: r for r in rec["rels"]}
+        for g in rec["groups"]:
+            rows.append({"path_ids": g["path_ids"], "n": g["n"],
+                         "slots": [[rels[k] for k in slot] for slot in g["slots"]]})
+    return rows
+
+
+def _row_weight(row: dict[str, Any]) -> int:
+    """행이 나타내는 관계 단위 경로 행 수(구 질의 기준). 묶음 행은 n, 구 경로 행은 1."""
+    return row["n"] if "slots" in row else 1
+
+
 def _check_max_hops(max_hops: int) -> int:
     if isinstance(max_hops, bool) or not isinstance(max_hops, int):
         raise ValueError(f"max_hops must be int: {max_hops!r}")
@@ -95,34 +215,54 @@ class PathFinder:
         self._svc = svc
         self.hub_ids: list[str] = sorted(set(hub_ids if hub_ids is not None else load_hub_ids_default(hub_file)))
         self.last_query_info: dict[str, Any] = {}
+        self._edge_memo: dict[tuple[str, str], PathEdge] = {}   # 질의 1회 안에서만 쓰는 (관계, 방향) -> PathEdge
 
     # ------------------------------------------------------------------ 공통
-    def _fetch_rows(self, match: str, extra_where: str, params: dict[str, Any], exclude_persons: bool,
-                    as_of: date) -> list[dict[str, Any]]:
-        """경로 단위 행. match 는 `p` 를 바인딩하는 MATCH 절. 가시성·개인/허브 제외·노드 중복 금지를 모두 여기서 건다."""
-        person = "NOT n:Person AND " if exclude_persons else ""
-        query = (
-            f"{match} WHERE {extra_where}all(r IN relationships(p) WHERE {_VISIBLE}) "
-            f"AND all(n IN nodes(p)[1..-1] WHERE {person}NOT n.entity_id IN $hub_ids) "
-            "AND all(i IN range(0, length(p) - 1) WHERE NOT nodes(p)[i] IN nodes(p)[i + 1..]) "
-            f"{_ROW_RETURN}")
-        rows = self._svc._run(query, as_of=as_of, hub_ids=self.hub_ids, row_cap=MAX_PATH_ROWS + 1, **params)
-        truncated = len(rows) > MAX_PATH_ROWS
-        if truncated:
-            log.warning("경로 행이 상한(%d)을 넘어 잘렸다", MAX_PATH_ROWS)
-            rows = rows[:MAX_PATH_ROWS]
+    def _fetch_rows(self, compact_query: str, legacy: tuple[str, str], params: dict[str, Any],
+                    exclude_persons: bool, as_of: date) -> list[dict[str, Any]]:
+        """경로 행(묶음 행 또는 구 경로 행). 가시성·개인/허브 제외·노드 중복 금지는 두 질의 모두 Cypher 에서 건다.
+        압축 질의의 관계 단위 행 수 합이 MAX_PATH_ROWS 를 넘으면 구 질의(legacy = (match, extra_where))로 다시 받아
+        구 동작대로 자른다(truncated)."""
+        kw = dict(as_of=as_of, hub_ids=self.hub_ids, row_cap=MAX_PATH_ROWS + 1, **params)
+        self._edge_memo = {}   # 질의마다 비운다(호출 사이에 결과를 기억하지 않음)
+        rows = _decode_compact(self._svc._run(compact_query, **kw))
+        n_rows = sum(_row_weight(r) for r in rows)
+        truncated = False
+        if n_rows > MAX_PATH_ROWS:
+            rows = self._svc._run(_legacy_query(legacy[0], legacy[1], exclude_persons), **kw)
+            truncated = len(rows) > MAX_PATH_ROWS
+            if truncated:
+                log.warning("경로 행이 상한(%d)을 넘어 잘렸다", MAX_PATH_ROWS)
+                rows = rows[:MAX_PATH_ROWS]
+            n_rows = len(rows)
         self.last_query_info = {
             "hub_ids_excluded": list(self.hub_ids), "persons_excluded_as_intermediate": exclude_persons,
-            "as_of": as_of, "rows": len(rows), "truncated": truncated,
+            "as_of": as_of, "rows": n_rows, "truncated": truncated,
         }
         return rows
 
+    def _slot_edge(self, er: dict[str, Any], trav: str) -> PathEdge:
+        """묶음 행의 관계 레코드 -> PathEdge. 같은 질의에서 같은 관계·방향은 한 번만 만든다(`_edge` 와 같은 값)."""
+        key = (er["key"], trav)
+        edge = self._edge_memo.get(key)
+        if edge is None:
+            edge = self._edge_memo[key] = self._svc._edge(er, trav)
+        return edge
+
     def _group_by_nodes(self, rows: list[dict[str, Any]]) -> dict[tuple[str, ...], list[list[list[PathEdge]]]]:
-        """노드열 -> 위치별 후보 엣지 목록(relation_id 중복 제거). traversed 는 노드열 방향 기준으로 계산."""
+        """노드열 -> 위치별 후보 엣지 목록(relation_id 중복 제거). traversed 는 노드열 방향 기준으로 계산.
+        묶음 행(slots)은 위치별 후보 관계를 이미 모아 온 것이고, 구 경로 행(edges)은 위치마다 관계 1개다."""
         grouped: dict[tuple[str, ...], list[dict[str, PathEdge]]] = {}
         for row in rows:
             ns = tuple(row["path_ids"])
             slots = grouped.setdefault(ns, [{} for _ in range(len(ns) - 1)])
+            if "slots" in row:
+                for i, cands in enumerate(row["slots"]):
+                    for er in cands:
+                        trav = "FORWARD" if er["src_id"] == ns[i] else "BACKWARD"
+                        edge = self._slot_edge(er, trav)
+                        slots[i].setdefault(edge.relation_id, edge)
+                continue
             for i, er in enumerate(row["edges"]):
                 trav = "FORWARD" if er["src_id"] == ns[i] else "BACKWARD"
                 edge = self._svc._edge(er, trav)
@@ -185,7 +325,8 @@ class PathFinder:
             return []
         match = (f"MATCH (a:Entity {{entity_id: $src}}), (b:Entity {{entity_id: $dst}}) "
                  f"MATCH p = (a)-[:{types}*1..{hops}]-(b)")
-        rows = self._fetch_rows(match, "", {"src": src_id, "dst": dst_id}, exclude_persons, _as_date(as_of))
+        rows = self._fetch_rows(_paths_query(types, hops, exclude_persons), (match, ""),
+                                {"src": src_id, "dst": dst_id}, exclude_persons, _as_date(as_of))
         paths = self._paths(rows, float(min_confidence))
         end = offset + limit
         self.last_query_info.update(result_candidates=len(paths), result_limited=len(paths) > end)
@@ -213,7 +354,8 @@ class PathFinder:
         label = "Listed" if listed_only else "Entity"
         match = (f"MATCH (x:Entity {{entity_id: $x}}) "
                  f"MATCH p = (x)-[:{types}*1..{hops}]-(y:{label})")
-        rows = self._fetch_rows(match, "y <> x AND ", {"x": entity_id}, exclude_persons, _as_date(as_of))
+        rows = self._fetch_rows(_exposure_query(types, hops, label, exclude_persons), (match, "y <> x AND "),
+                                {"x": entity_id}, exclude_persons, _as_date(as_of))
         by_target: dict[str, list[dict[str, Any]]] = {}
         for r in rows:
             by_target.setdefault(r["path_ids"][-1], []).append(r)
