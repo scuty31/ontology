@@ -51,6 +51,7 @@ OpenAPI는 [로컬 API 문서](http://127.0.0.1:8000/docs)에서 본다. 데모 
 
 - 테스트 마커: `neo4j`(테스트용 Neo4j 필요, 미기동 시 skip — 아래 "Neo4j 실행"), `live`(실제 DART 호출, 기본 제외).
 - 수집된 테스트가 0건이면 pytest 종료 코드 5 대신 0으로 끝난다(`tests/conftest.py`).
+- 실데이터 골든 평가(`eval.cq_golden.run`에서 `--fixtures` 없이 실행)는 `real_service()`가 7687이 아닌 URI를 거부하고 READ 세션만 연다.
 
 ### 한글이 깨질 때
 
@@ -209,6 +210,9 @@ curl -s -D - "http://127.0.0.1:8010/api/v1/entities/00153861/exposure?max_hops=3
 
 # 데모 6. 상장사 간 지분 경로: (주)와이즈넛 -> 삼성증권(주)
 curl -s -D - "http://127.0.0.1:8010/api/v1/paths?src=00351427&dst=00104856&max_hops=4"
+
+# 재무 3개년: 에코프로비엠 (자료가 없는 연도는 0이 아니라 빈 목록)
+curl -s "http://127.0.0.1:8010/api/v1/entities/01160363/financials?years=2023&years=2024&years=2025"
 ```
 
 **데모 3 기대 결과** (위 적재본 기준):
