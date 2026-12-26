@@ -488,7 +488,7 @@ export interface operations {
                 /** @description 미지정 시 전 관계 유형을 조회합니다. */
                 rel_types?: ("HOLDS_SHARES" | "MEMBER_OF_GROUP" | "GUARANTEES" | "CREDIT_ENHANCEMENT" | "SUPPLIES_TO")[] | null;
                 direction?: "OUT" | "IN" | "BOTH";
-                /** @description 기준 시점(YYYY-MM-DD)이며 미지정 시 오늘 날짜를 씁니다. disclosed_at ≤ as_of 이고 valid_to가 없거나 valid_to > as_of인 관계를 조회합니다. valid_to는 같은 제출회사·같은 API·같은 관계 유형의 다음 정기보고서 접수일입니다. 적재 사업연도는 FY2022·FY2025이며 최소 disclosed_at은 2022-04-26입니다. FY2023·FY2024 미적재로 FY2022 관계가 열린 채 보일 수 있습니다. 기업 속성은 시점과 무관한 최신값입니다. README의 ‘데이터 범위·시점’을 참조하세요. */
+                /** @description 기준 시점(YYYY-MM-DD)이며 미지정 시 오늘 날짜를 씁니다. disclosed_at ≤ as_of 이고 valid_to가 없거나 valid_to > as_of인 관계를 조회합니다. 지분 관계의 valid_to는 같은 제출회사·같은 API·같은 관계 유형의 다음 정기보고서 접수일이고, 기업집단 소속 관계의 valid_to는 다음 지정년월 1일입니다. 적재 범위는 지분 관계 FY2021~FY2025(최소 disclosed_at 2021-05-10), 기업집단 소속 관계 지정년월 2021-05~2026-05입니다. 이후 사업연도 자료가 없는 과거 지분 관계는 열린 채 보일 수 있습니다. 기업 속성은 시점과 무관한 최신값입니다. README의 ‘데이터 범위·시점’을 참조하세요. */
                 as_of?: string | null;
                 min_confidence?: number;
             };
@@ -618,7 +618,7 @@ export interface operations {
                 max_hops?: number;
                 /** @description 미지정 시 MEMBER_OF_GROUP을 뺀 전 관계 유형을 조회합니다. 기업집단 소속 노드를 거치면 같은 집단 계열사가 모두 2홉이 되므로 필요하면 명시적으로 지정하세요. 평행 관계 중 confidence가 가장 높은 관계가 대표이며 다른 유형을 포함한 나머지는 props.alt_relation_ids와 props.alt_evidence_ids에 표시합니다. */
                 rel_types?: ("HOLDS_SHARES" | "MEMBER_OF_GROUP" | "GUARANTEES" | "CREDIT_ENHANCEMENT" | "SUPPLIES_TO")[] | null;
-                /** @description 기준 시점(YYYY-MM-DD)이며 미지정 시 오늘 날짜를 씁니다. disclosed_at ≤ as_of 이고 valid_to가 없거나 valid_to > as_of인 관계를 조회합니다. valid_to는 같은 제출회사·같은 API·같은 관계 유형의 다음 정기보고서 접수일입니다. 적재 사업연도는 FY2022·FY2025이며 최소 disclosed_at은 2022-04-26입니다. FY2023·FY2024 미적재로 FY2022 관계가 열린 채 보일 수 있습니다. 기업 속성은 시점과 무관한 최신값입니다. README의 ‘데이터 범위·시점’을 참조하세요. */
+                /** @description 기준 시점(YYYY-MM-DD)이며 미지정 시 오늘 날짜를 씁니다. disclosed_at ≤ as_of 이고 valid_to가 없거나 valid_to > as_of인 관계를 조회합니다. 지분 관계의 valid_to는 같은 제출회사·같은 API·같은 관계 유형의 다음 정기보고서 접수일이고, 기업집단 소속 관계의 valid_to는 다음 지정년월 1일입니다. 적재 범위는 지분 관계 FY2021~FY2025(최소 disclosed_at 2021-05-10), 기업집단 소속 관계 지정년월 2021-05~2026-05입니다. 이후 사업연도 자료가 없는 과거 지분 관계는 열린 채 보일 수 있습니다. 기업 속성은 시점과 무관한 최신값입니다. README의 ‘데이터 범위·시점’을 참조하세요. */
                 as_of?: string | null;
                 limit?: number;
                 offset?: number;
@@ -692,7 +692,7 @@ export interface operations {
                 max_hops?: number;
                 /** @description 미지정 시 MEMBER_OF_GROUP을 뺀 전 관계 유형을 조회합니다. 기업집단 소속 노드를 거치면 같은 집단 계열사가 모두 2홉이 되므로 필요하면 명시적으로 지정하세요. 평행 관계 중 confidence가 가장 높은 관계가 대표이며 다른 유형을 포함한 나머지는 props.alt_relation_ids와 props.alt_evidence_ids에 표시합니다. */
                 rel_types?: ("HOLDS_SHARES" | "MEMBER_OF_GROUP" | "GUARANTEES" | "CREDIT_ENHANCEMENT" | "SUPPLIES_TO")[] | null;
-                /** @description 기준 시점(YYYY-MM-DD)이며 미지정 시 오늘 날짜를 씁니다. disclosed_at ≤ as_of 이고 valid_to가 없거나 valid_to > as_of인 관계를 조회합니다. valid_to는 같은 제출회사·같은 API·같은 관계 유형의 다음 정기보고서 접수일입니다. 적재 사업연도는 FY2022·FY2025이며 최소 disclosed_at은 2022-04-26입니다. FY2023·FY2024 미적재로 FY2022 관계가 열린 채 보일 수 있습니다. 기업 속성은 시점과 무관한 최신값입니다. README의 ‘데이터 범위·시점’을 참조하세요. */
+                /** @description 기준 시점(YYYY-MM-DD)이며 미지정 시 오늘 날짜를 씁니다. disclosed_at ≤ as_of 이고 valid_to가 없거나 valid_to > as_of인 관계를 조회합니다. 지분 관계의 valid_to는 같은 제출회사·같은 API·같은 관계 유형의 다음 정기보고서 접수일이고, 기업집단 소속 관계의 valid_to는 다음 지정년월 1일입니다. 적재 범위는 지분 관계 FY2021~FY2025(최소 disclosed_at 2021-05-10), 기업집단 소속 관계 지정년월 2021-05~2026-05입니다. 이후 사업연도 자료가 없는 과거 지분 관계는 열린 채 보일 수 있습니다. 기업 속성은 시점과 무관한 최신값입니다. README의 ‘데이터 범위·시점’을 참조하세요. */
                 as_of?: string | null;
                 listed_only?: boolean;
                 sides?: ("UPSTREAM" | "DOWNSTREAM" | "MIXED")[] | null;

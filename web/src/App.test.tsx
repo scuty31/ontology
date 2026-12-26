@@ -179,7 +179,8 @@ describe('기업 관계 탐색', () => {
       '/entities/B/relations': [edge, ...neighbors.map(id => ({ ...edge, relation_id: id, src_id: 'B', dst_id: id }))],
       ...Object.fromEntries(neighbors.map(id => ['/entities/' + id, { ...company, entity_id: id }])),
     });
-    expect(await screen.findByText(/FY2021·FY2024/)).toBeTruthy();
+    expect(await screen.findByText('관계 기준연도 2021·2024')).toBeTruthy();
+    expect(screen.getByRole('banner').textContent).not.toMatch(/FY|적재 사업연도/);
     fireEvent.change(screen.getByLabelText('기준 시점'), { target: { value: '2024-01-31' } });
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '태영건설' } });
     fireEvent.click(await screen.findByRole('button', { name: /태영건설/ }));

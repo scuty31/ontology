@@ -71,9 +71,11 @@ def iso_date(value: object) -> date:
 AsOf = Annotated[date, BeforeValidator(iso_date)]
 AsOfQuery = Annotated[AsOf | None, Query(description=(
     "기준 시점(YYYY-MM-DD)이며 미지정 시 오늘 날짜를 씁니다. disclosed_at ≤ as_of 이고 "
-    "valid_to가 없거나 valid_to > as_of인 관계를 조회합니다. valid_to는 같은 제출회사·같은 API·"
-    "같은 관계 유형의 다음 정기보고서 접수일입니다. 적재 사업연도는 FY2022·FY2025이며 "
-    "최소 disclosed_at은 2022-04-26입니다. FY2023·FY2024 미적재로 FY2022 관계가 열린 채 보일 수 있습니다. "
+    "valid_to가 없거나 valid_to > as_of인 관계를 조회합니다. 지분 관계의 valid_to는 같은 제출회사·같은 API·"
+    "같은 관계 유형의 다음 정기보고서 접수일이고, 기업집단 소속 관계의 valid_to는 다음 지정년월 1일입니다. "
+    "적재 범위는 지분 관계 FY2021~FY2025(최소 disclosed_at 2021-05-10), "
+    "기업집단 소속 관계 지정년월 2021-05~2026-05입니다. "
+    "이후 사업연도 자료가 없는 과거 지분 관계는 열린 채 보일 수 있습니다. "
     "기업 속성은 시점과 무관한 최신값입니다. README의 ‘데이터 범위·시점’을 참조하세요."
 ))]
 FinYears = Annotated[list[Annotated[int, Field(ge=1990, le=2100)]] | None, Query(max_length=10, description=(

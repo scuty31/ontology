@@ -103,13 +103,13 @@ export default function App() {
   const byYear = coverageRelations && typeof coverageRelations === 'object' && 'by_year' in coverageRelations
     ? coverageRelations.by_year : undefined;
   const years = byYear && typeof byYear === 'object' && !Array.isArray(byYear)
-    ? Object.keys(byYear).filter(year => /^(FY)?\d{4}$/.test(year)).sort().map(year => year.startsWith('FY') ? year : 'FY' + year)
+    ? Object.keys(byYear).filter(year => /^\d{4}$/.test(year)).sort()
     : [];
   const selected = selection?.key === graphKey ? selection.edge : undefined;
   const selectEdge = (edge: string) => setSelection({ key: graphKey, edge });
   const co = detail.value;
   return <><header><h1>KGraph <small>기업 관계 탐색</small></h1><label>기준 시점 <input type="date" value={date} onChange={e => { setSelection(undefined); setDate(e.target.value); }}/></label>
-    <span>적재 사업연도 {years.length ? years.join('·') : meta.error || meta.value ? '—' : '조회 중…'}</span></header>
+    <span>관계 기준연도 {years.length ? years.join('·') : meta.error || meta.value ? '—' : '조회 중…'}</span></header>
     <main><section><h2>기업 검색</h2><input type="search" aria-label="기업명 또는 종목코드" placeholder="기업명 또는 종목코드" value={query} onChange={e => setQuery(e.target.value)}/>
     <label><input type="checkbox" checked={listed} onChange={e => setListed(e.target.checked)}/>상장 기업만</label>
     {query.trim() && query.trim() === term && (results.error ? <Problem error={results.error}/> : !results.value ? <p>검색 중…</p> : !results.value.length ? <p>검색 결과가 없습니다.</p> :

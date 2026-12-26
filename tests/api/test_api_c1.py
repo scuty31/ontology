@@ -11,7 +11,8 @@ from kgraph.api.main import create_app, set_path_headers
 def test_documented_limits_and_dates(path, limit):
     operation = create_app().openapi()["paths"]["/api/v1" + path]["get"]
     desc = next(p["description"] for p in operation["parameters"] if p["name"] == "as_of")
-    assert all(word in desc for word in ("2022-04-26", "FY2022", "FY2025", "valid_to"))
+    assert all(word in desc for word in ("2021-05-10", "FY2021~FY2025", "2021-05~2026-05", "valid_to"))
+    assert not any(word in desc for word in ("2022-04-26", "FY2022", "미적재"))
     assert "2023-" + "03" not in desc
     if limit:
         headers = operation["responses"]["200"]["headers"]
