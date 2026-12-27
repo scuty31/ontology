@@ -1,6 +1,6 @@
 # M3 착수 계획
 
-- 상태: **초안, 사용자 확인 대기** / 작성: planner(opus), 2026-12-27
+- 상태: **결정 7건 확정(D-398), 백테스트 규칙 5건 확정(D-399), 나머지 [제안]은 미확정** / 작성: planner(opus), 2026-12-27
 - 근거: `docs/01_prd.md` v0.1.11, `docs/02_features.md`, `docs/03_milestones.md` M3, `docs/tasks.md` 2M3절, D-12·D-161·D-307·D-366·D-367·D-375·D-387~D-395, `docs/eval/eval_M2.md`, `docs/reports/t65_report.md`·`t71_report.md`·`t79_report.md`
 - 범위와 SC 기준값은 바꾸지 않았다. 바꿀 필요가 있는 것은 **[제안]**, 계산으로 어림한 값은 **[추정]**으로 적는다.
 
