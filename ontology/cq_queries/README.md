@@ -1,7 +1,8 @@
-# CQ 질의 (M1: CQ-01 ~ CQ-09, M2: CQ-10 ~ CQ-17) — 스키마 v0.2.0
+# CQ 질의 (M1: CQ-01 ~ CQ-09, M2: CQ-10 ~ CQ-17) — 스키마 v0.2.2
 
 - v0.1.2: CQ-01·CQ-08 스냅샷 키에 출처 구분 추가 / v0.1.3: CQ-09 `peer:Entity:Listed` 인덱스 사용 (M1 기대 결과 변경 없음)
 - **v0.2.0 (2026-12-06)**: CQ-10~17 추가. SPARQL은 `examples.ttl` + `examples_m2.ttl` 위에서 실행 검증. **Cypher는 초안, 미실행**(이날 Neo4j 사용 금지) — M2 픽스처(`tests/fixtures/mini_graph` M2 확장) 적재 후 F-11/F-28 담당이 실행해 expected와 대조한다. M1 질의(CQ-01~09)·기대 결과는 바뀌지 않는다(예시 데이터를 합쳐도 M1 26 케이스 그대로 통과).
+- **v0.2.2 (2026-12-27, T-118)**: `CQ-15.rq`가 모델이 없는 추출 활동도 읽도록 OPTIONAL을 나눴다(열과 기존 기대 결과는 그대로). 규칙 버전(`ruleVersion`) 열을 더한 판은 `rule_extraction/CQ-15.{rq,cypher,expected.json}`에 있고 `examples_rule.ttl`까지 합친 데이터에서 5건을 검증한다. 기존 파일에 더하지 않은 이유: `tests/query`가 CQ-10~17 사례를 25건으로 고정하고 DB 시험이 열과 행을 그대로 비교한다. `rule_extraction/CQ-15.cypher`는 미실행.
 
 실데이터(7687) PROFILE 결과와 허브 제외 효과: `docs/reports/cq_cypher_feedback.md` "실데이터 7687 (T-35)" 절.
 

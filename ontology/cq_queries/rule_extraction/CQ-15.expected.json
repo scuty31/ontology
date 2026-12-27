@@ -1,0 +1,46 @@
+{
+  "cq": "CQ-15",
+  "question": "이 관계의 획득 방식(정형 API/LLM/규칙), 신뢰도, 원문 발췌",
+  "sparql": "rule_extraction/CQ-15.rq",
+  "cypher": "rule_extraction/CQ-15.cypher",
+  "data": ["examples.ttl", "examples_m2.ttl", "examples_rule.ttl"],
+  "columns": ["relType", "method", "confidence", "extractionId", "modelId", "promptVersion", "ruleVersion", "pipelineVersion", "evidenceId", "sourceType", "rceptNo", "reportName", "apiEndpoint", "sectionId", "docLocator", "snippet", "sourceTextSha1", "filerId"],
+  "cases": [
+    {
+      "name": "경로 A(규칙만): 규칙·후처리 버전만 있고 모델·프롬프트는 비어 있음",
+      "params": {"relationId": "rel:2122202560000001"},
+      "expected": [
+        ["GUARANTEES", "RULE", 1, "ext:c627054acccba42d", null, null, "rules-0.1.0", "pp-0.2", "ev:f212025300000001", "DART_DOC", "20260330992101", "사업보고서 (2025.12)", null, "XI.3", "XI.3 우발부채/chunk=1", "| 솔빛개발 | 가상은행 | 12,000 | 보증한도 |", "2121212121212121212121212121212121212101", "99990021"]
+      ]
+    },
+    {
+      "name": "경로 B(LLM이 칸 뜻을 판단, 코드가 행을 읽음): 네 버전이 모두 있음",
+      "params": {"relationId": "rel:2123202580000001"},
+      "expected": [
+        ["SUPPLIES_TO", "RULE", 0.9, "ext:84487dc69d1488c5", "example-llm-1", "columns-v1", "rules-0.1.0", "pp-0.2", "ev:f212025300000002", "DART_DOC", "20260330992101", "사업보고서 (2025.12)", null, "II.4", "II.4 매출 및 수주상황/chunk=2", "| 은하산업 | 건축자재 | 21.5% |", "2121212121212121212121212121212121212102", "99990021"]
+      ]
+    },
+    {
+      "name": "경로 A와 C가 같은 관계를 냄: 활동은 A 하나, 근거는 표 행과 문장 2행",
+      "params": {"relationId": "rel:2124202560000001"},
+      "expected": [
+        ["GUARANTEES", "RULE", 1, "ext:c627054acccba42d", null, null, "rules-0.1.0", "pp-0.2", "ev:f212025300000003", "DART_DOC", "20260330992101", "사업보고서 (2025.12)", null, "XI.3", "XI.3 우발부채/chunk=3", "당사는 달빛개발의 누리은행 차입금에 대하여 8,000백만원의 지급보증을 제공하고 있습니다.", "2121212121212121212121212121212121212103", "99990021"],
+        ["GUARANTEES", "RULE", 1, "ext:c627054acccba42d", null, null, "rules-0.1.0", "pp-0.2", "ev:f212025300000004", "DART_DOC", "20260330992101", "사업보고서 (2025.12)", null, "XI.3", "XI.3 우발부채/chunk=1", "| 달빛개발 | 누리은행 | 8,000 | 보증한도 |", "2121212121212121212121212121212121212101", "99990021"]
+      ]
+    },
+    {
+      "name": "경로 C(LLM만): 끝점은 같지만 금액·채권자가 달라 따로 남은 관계, 규칙 버전 없음",
+      "params": {"relationId": "rel:2124202560000002"},
+      "expected": [
+        ["GUARANTEES", "LLM", 0.86, "ext:454a765d8d01563a", "example-llm-1", "text-v1", null, "pp-0.2", "ev:f212025300000005", "DART_DOC", "20260330992101", "사업보고서 (2025.12)", null, "XI.3", "XI.3 우발부채/chunk=3", "또한 달빛개발의 가상캐피탈 차입금 3,000백만원에 대해서도 지급보증을 제공하고 있습니다.", "2121212121212121212121212121212121212103", "99990021"]
+      ]
+    },
+    {
+      "name": "정형 API 지분 관계: 추출 활동 없음(기존 CQ-15와 같은 값)",
+      "params": {"relationId": "rel:0102202510000001"},
+      "expected": [
+        ["HOLDS_SHARES", "STRUCTURED_API", 1, null, null, null, null, null, "ev:f012025100000000", "DART_API", "20260318990101", "사업보고서 (2025.12)", "otrCprInvstmntSttus", null, null, null, null, "99990001"]
+      ]
+    }
+  ]
+}

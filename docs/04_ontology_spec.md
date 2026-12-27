@@ -1,6 +1,6 @@
 # 04. 온톨로지 명세 (kgraph ontology)
 
-- 스키마 버전: **v0.2.1** (2026-12-09, ontology-architect, LLM 관계 ID 판별자 — 16.15, D-254; 보완 1 2026-12-23 T-98 관계 confidence와 미해소 끝점 — 16.16, 스키마 파일 변경 없음) / v0.2.0 (2026-12-06, M2 스키마 CQ-10~17 — 16장, 확정 초안) / v0.1.3 (2026-12-03, T-35 U-04 확정·실데이터 피드백 — 15장) / v0.1.2 (2026-12-02, T-20·T-18 후속 — 14장, 부록 A.2·B.2) / v0.1.1 (2026-12-02, T-17) — v0.1.0(2026-12-01, M1 범위 CQ-01~09 + M2~M4 확장 지점 골격) + 실데이터 표본 기반 결정(13장, 부록 A·B)
+- 스키마 버전: **v0.2.2** (2026-12-27, ontology-architect, T-118 원문 규칙 추출의 출처 기록 — 17장) / v0.2.1 (2026-12-09, ontology-architect, LLM 관계 ID 판별자 — 16.15, D-254; 보완 1 2026-12-23 T-98 관계 confidence와 미해소 끝점 — 16.16, 스키마 파일 변경 없음) / v0.2.0 (2026-12-06, M2 스키마 CQ-10~17 — 16장, 확정 초안) / v0.1.3 (2026-12-03, T-35 U-04 확정·실데이터 피드백 — 15장) / v0.1.2 (2026-12-02, T-20·T-18 후속 — 14장, 부록 A.2·B.2) / v0.1.1 (2026-12-02, T-17) — v0.1.0(2026-12-01, M1 범위 CQ-01~09 + M2~M4 확장 지점 골격) + 실데이터 표본 기반 결정(13장, 부록 A·B)
 - 스키마 소유자: ontology-architect. 프로그래머는 `ontology/` 파일을 직접 고치지 않는다. 변경이 필요하면 `docs/decisions.md`에 요청을 남기고 architect를 호출한다.
 - 입력: `docs/01_prd.md` 7장(CQ), 9장 Q11 / `docs/02_features.md` 0.4·0.5절, F-03·F-08~F-12 / `docs/decisions.md` D-17~D-19
 
@@ -12,8 +12,10 @@
 | `ontology/shapes.ttl` | SHACL 제약(근거 1개 이상, 지분율 0~100, 날짜 필수 등) |
 | `ontology/examples.ttl` | 가상 기업 예시 인스턴스(모든 클래스·관계 1개 이상, as_of 검증용 시점 다른 스냅샷 포함) |
 | `ontology/examples_m2.ttl` | (v0.2.0) M2 추가 예시 — 보증·신용보강·거래·소속·재무·추출 활동. `examples.ttl`과 합쳐 쓴다(같은 IRI에 트리플 추가) |
+| `ontology/examples_rule.ttl` | (v0.2.2) 원문 규칙 추출 예시 — 경로 A·B, 겹친 관계. 위 두 파일과 합쳐 쓴다(17.9) |
 | `ontology/neo4j_mapping.md` | 논리 코드 ↔ OWL IRI ↔ Neo4j 레이블/관계 타입/속성 매핑, 제약·인덱스, as_of 질의 패턴, valid_to 규칙, RDF 내보내기 규칙 |
 | `ontology/cq_queries/CQ-NN.{cypher,rq,expected.json}` | CQ-01~09(Cypher 픽스처 실행 검증 완료, 9장), CQ-10~17(v0.2.0, Cypher 미실행 초안). SPARQL(RDF 검증용, 실행 검증), 기대 결과 |
+| `ontology/cq_queries/rule_extraction/CQ-15.*` | (v0.2.2) CQ-15에 규칙 버전 열을 더한 질의와 기대 결과(17.9). Cypher 미실행 |
 | `ontology/tools/validate.py` | 검증 스크립트(파싱, 어휘 폐쇄성, SHACL 양성·음성, CQ SPARQL 기대 결과 비교) |
 
 실행: 프로젝트 루트에서 `.venv/Scripts/python ontology/tools/validate.py` (Python 3.11, rdflib 7.6.0, pyshacl 0.40.2)
@@ -113,7 +115,7 @@
 | `kg:SupplyRelation` | 재화·용역 공급(dst = 매출처) | `SUPPLIES_TO` | `SUPPLIES_TO` | - | M2 |
 | `kg:Event` | 공시된 기업 이벤트 | `Event` | `:Event` | `fibo-fnd-dt-oc:Occurrence` | M3 |
 | `kg:FinancialFact` | 회사·연도·계정·재무제표 구분별 당기 재무 수치 | `FinancialFact` | `:FinancialFact` | `prov:Entity` | M2 |
-| `kg:ExtractionActivity` | LLM 추출 설정(모델·프롬프트·후처리 버전) 1개 | `ExtractionActivity` | `:ExtractionActivity` | `prov:Activity` | M2 (v0.2.0) |
+| `kg:ExtractionActivity` | 원문 추출 설정(모델·프롬프트·규칙·후처리 버전 중 쓴 것) 1개 | `ExtractionActivity` | `:ExtractionActivity` | `prov:Activity` | M2 (v0.2.0) |
 
 `kg:Organization`, `kg:Person`, `kg:BusinessGroup`, `kg:AnonymousCounterparty`는 서로 배타(`owl:AllDisjointClasses`).
 
@@ -126,8 +128,8 @@
 | `kg:basisDate` | 근거 공시가 관계를 보고한 기준일(사업보고서 `stlm_dt`, 예 2025-12-31) |
 | `kg:disclosedAt` | 관계를 처음 알 수 있게 된 날 = 근거 공시 접수일(접수번호 앞 8자리). as_of 필터 기준 |
 | `kg:validTo` | 이 스냅샷이 보이지 않게 되는 날(배타). 적재기가 6.4 규칙으로 계산. 없으면 열린 구간 |
-| `kg:method` | STRUCTURED_API / LLM / RULE |
-| `kg:confidence` | 0~1. 정형 API도 엔터티 해소가 FUZZY면 1 미만 가능. 미해소(`UNR:`)·`PER:`·`ANO:` 끝점은 확신도를 낮추지 않는다 — 미해소는 엔터티 `isResolved`로 표시(16.16, T-98) |
+| `kg:method` | STRUCTURED_API / LLM / RULE. 끝점 이름과 값을 무엇이 읽거나 계산했는지. RULE은 원문 규칙 추출과 파생·가설 두 가지이며 근거 출처로 나눈다(17.2, 17.7) |
+| `kg:confidence` | 0~1. 정형 API도 엔터티 해소가 FUZZY면 1 미만 가능. 미해소(`UNR:`)·`PER:`·`ANO:` 끝점은 확신도를 낮추지 않는다 — 미해소는 엔터티 `isResolved`로 표시(16.16, T-98). 원문 규칙의 확신도는 경로마다 정해 둔 값(17.8) |
 | `kg:shareRatio` | 기말 지분율, % (0~100) |
 | `kg:shareClass` | COMMON / PREFERRED / OTHER. 최대주주현황에서 채움(규칙 부록 A). 타법인출자현황 행은 피출자명에 종류 표기가 있을 때만 채우고(v0.1.2, D-75) 없으면 비어 있어 질의에서 'UNSPECIFIED'로 묶음 |
 | `kg:holderRole` | 최대주주현황 행에서만: LARGEST_SHAREHOLDER(최대주주 본인) / RELATED_PARTY(특수관계인). 규칙 부록 B. 보고서당 LARGEST가 여러 명일 수 있음 |
@@ -270,7 +272,7 @@ CQ-07의 PRD 문구는 "T 시점"을 받을 수 있어야 한다고 하지만, 0
 | 마일스톤 | CQ | 추가 예정 | 현재 준비된 것 |
 |---|---|---|---|
 | ~~M2~~ | ~~CQ-10~17~~ | **v0.2.0에서 정의 완료(16장)**. `enhancementType`은 SKOS가 아닌 문자열 + `sh:in`, 익명 거래처 보고회사 링크는 ID(`ANO:` 해시)로 충분해 속성 추가 안 함, 동일인은 이름 속성 | - |
-| M3 | CQ-18~21 | `kg:EventTypeScheme`(FIBO CreditEvent closeMatch), 파생·가설 관계(`kg:DerivedRelation`, method=RULE/DERIVED, POSITIVE_HYPOTHESIS 구분) | `kg:Event`, `kg:eventSubject`, `disclosedAt`/`validTo` 기반 point-in-time |
+| M3 | CQ-18~21 | `kg:EventTypeScheme`(FIBO CreditEvent closeMatch), 파생·가설 관계(`kg:DerivedRelation`, method=RULE/DERIVED, POSITIVE_HYPOTHESIS 구분). 원문 규칙 추출의 RULE과는 DERIVED·USER 근거 유무로 나눈다(17.7) | `kg:Event`, `kg:eventSubject`, `disclosedAt`/`validTo` 기반 point-in-time |
 | M4 | CQ-22, 23 | `kg:Filing` ⊑ `fibo-fnd-arr-rep:Report`(접수번호·접수일·제출인), 이벤트 ↔ 공시 연결 | `kg:Evidence.rceptNo`·`filer`, 스냅샷+validTo로 신규·소멸 관계 판별 가능 |
 
 ## 11. 미확인 사항
@@ -298,6 +300,7 @@ CQ-07의 PRD 문구는 "T 시점"을 받을 수 있어야 한다고 하지만, 0
 | 버전 | 날짜 | 변경 | 영향 기능 |
 |---|---|---|---|
 | v0.1.0 | 2026-12-01 | 최초 작성. M1 스키마(엔터티·지분 관계·근거·코드 체계), M2~M4 골격(기업집단·익명 거래처·보증·신용보강·공급·이벤트·재무), SHACL, 예시, CQ-01~09 질의, Neo4j 매핑. 0.4/0.5절 변경 요청 CR-01~09 | F-00, F-02, F-03, F-08, F-09, F-10, F-11, F-12, F-22, F-28 |
+| v0.2.2 | 2026-12-27 | **T-118 원문 규칙 추출의 출처 기록(17장)**. TTL: `kg:ruleVersion` 추가, `ExtractionActivity`·`extractedBy`·`extractionId`·`modelId`·`promptVersion`·`method`·`confidence`·`snippet`·`sourceTextSha1`·`relationId` 정의 문구. SHACL: 규칙 추출 관계의 활동·근거 조건, `method`와 활동의 짝, 활동의 버전 조합(`modelId`·`promptVersion` 선택), 버전 문자열의 `\|` 금지, `extractedBy` 금지 대상을 정형 API와 파생·가설로 좁힘. 새 파일 `examples_rule.ttl`, `cq_queries/rule_extraction/CQ-15.*`. `CQ-15.rq`의 OPTIONAL 분리(열·결과 불변). 매핑 2.4·3장·4.2·6.2. **기존 LLM 활동 ID, 관계 ID, CQ 기대 결과, 제약 9·인덱스 16 불변. 7687 마이그레이션 없음**. 변경 요청 CR-22 | **F-33·F-16**(경로별 `method`·활동·병합), **F-00**(`ExtractionActivity`, `make_extraction_id`), **F-15**(`ExtractionResult` 칸), **F-09**(적재 전 검사, 활동 저장), **F-10**(`ruleVersion` 내보내기), **F-29**(예측 읽기, 합친 점수), **F-28**(CQ-15 활동 조회). 구현은 T-119, 목록 17.12. F-24·F-22는 pm이 정함. F-11·F-12 코드 변경 없음 |
 | v0.2.1 보완 1 | 2026-12-23 | **T-98 관계 confidence와 미해소 끝점(16.16, D-359)**. **TTL·SHACL·예시·CQ 질의·매핑 변경 없음(스키마 버전 v0.2.1 유지)**. `kg:confidence` = 근거의 관계 주장 확신도 × 해소된 끝점의 매칭 품질, 미해소(`UNR:`)·`PER:`·`ANO:` 끝점은 확신도를 낮추지 않음(정형 API CR-08 구현·`examples_m2.ttl` 관례와 같게 LLM 경로를 맞춤). 미해소 표시는 엔터티 `kg:isResolved`만(관계 쪽 표시 추가 없음). 자기 지칭어(당사·연결실체 등)는 `UNR:` 엔터티로 만들지 않는다(전역 UNR ID 오결합 방지, 처리 방식은 planner). 16.2 인용 문장·4.2 `kg:confidence` 행 정정. `docs/02_features.md` 변경 요청 **CR-21**(F-16 (4)·자기 지칭어 처리). 결정 문서 `docs/reports/t98_confidence_rule.md` 1~3장 | **F-16**(CR-21: 처리 순서 (4) 문구, 후속 구현에서 `postprocess.py` 확신도 계산·자기 지칭어 처리·`PIPELINE_VERSION` 올림 → `ExtractionActivity` ID 변동), F-29(T-79 v3 점수는 후속 구현 뒤 캐시 재후처리, 매칭 코드 불변), T-80(적재용 JSONL에 `UNR:` 끝점 증가 예상), T-81(미해소 노드 증가, SHACL 불변), T-82(CQ-10~17 결과에 미해소 상대방 포함). F-08 정형 API·M1 데이터·7687 변경 없음 |
 | v0.2.1 | 2026-12-09 | **LLM 관계 ID 판별자(16.15, D-254, 제안서 `docs/reports/arch_relation_id_merge_key.md` 안 A)**. F-16 LLM 관계의 `relation_id`에 병합 키(`llm_merge_key` — 금액·통화·채권자·기간 정규 문자열)를 7번째 해시 입력으로 더한다. 같은 청크·같은 발췌문을 공유하는 서로 다른 병합 그룹의 ID 충돌(`RELATION_ID_CONFLICT`)을 구조적으로 없앤다(방어선은 유지, 기대 0). TTL: `owl:versionIRI`·`versionInfo` 0.2.1, `owl:priorVersion` 0.2.0, `kg:relationId` 정의 1줄. 매핑 2.4 1줄. **클래스·속성·SHACL·예시·CQ 질의 본문 불변, ID 형식 `^rel:[0-9a-f]{16}$` 불변, M1 DART_API·공정위 MEMBER_OF_GROUP·픽스처 relation_id 불변(7687 재적재 0)**. CR-20. validate.py 101/101 | **F-00**(T-83: `make_relation_id` 선택 인자 `merge_key`, `llm_merge_key` 새 함수 + 테스트), **F-16**(T-77 R7 개정 2: 그룹 키·ID에 같은 `llm_merge_key`, 충돌 테스트 기대값 변경), F-29(T-78 캔버스 개정 1: relation_id 값만 변동, 매칭 불변), T-79·T-80(반영 후 실행, `RELATION_ID_CONFLICT` 건수 기록). F-09·F-10·F-11·F-12 변경 없음 |
 | v0.2.0 | 2026-12-06 | **M2 스키마(16장, 확정 초안)**. TTL: LLM 출처(`ExtractionActivity`·`extractedBy`·모델/프롬프트/후처리 버전), 근거 `sectionId`·`sourceTextSha1`, 금액(`amountOriginal`·`currency`·`amountKrw`·`amountBasis`)·`creditorName`·`startDate`·`endDate`·`enhancementType`(영문 코드 4개)·`salesRatio`·`purchaseRatio`·`product`, 집단 `controllingPersonName`·`groupCategory`, 재무 `factId`·`fiscalYear`·`account`(`kg:AccountScheme` 6계정)·`valueKrw`·`fsDiv`, BusinessGroup 정의 확장, FIBO relatedMatch 3종. SHACL: LLM 출처 규칙, 금액·통화·기간·경계, 재무·추출 활동·소속 도형, FTC 근거 엔드포인트, 경고 전용 도형 4개(SPARQL 경고 심각도 결함 수정, M1 경고 1건 포함). 예시 `examples_m2.ttl`(새 파일). CQ-10~17 SPARQL·expected(25 케이스). validate.py 101/101, CQ 51/51·Cypher 초안(미실행). 매핑 v0.2.0: M2 속성 표, DDL 제약 9·인덱스 16, 재무 MERGE 키 `fact_id`, M2 보고서 단위 스냅샷(5.5), M2 valid_to(6.2), 매니페스트는 스키마 미포함(6.3). CR-12~CR-19. **M1 클래스·속성·ID 공식·CQ-01~09 불변** | **F-00**(CR-12~16 필드·ID 함수·픽스처 M2 행), **F-04**(fact_id·당기 값, CR-15), **F-05·F-14**(section_id·원문 해시), **F-07**(FTC 근거·지정년월 기준일·해소 가정, CR-16·18), **F-09**(DDL 2개·재무 MERGE 키·M2 적재·M2 valid_to — DDL 기대 개수 테스트 갱신), **F-10**(SHACL v0.2.0·새 IRI), **F-15·F-16**(extraction_id·유형 코드 매핑·비율 배치·중복 합치기·LLM HOLDS_SHARES 금지, CR-12~14·19), F-11·F-12(M2 스냅샷, `MEMBER_OF_GROUP` 경로 제외 권고, CR-17), F-22·F-24(M2 속성 표시), F-28·F-29(M2 골든·정답셋 필드), F-03(매니페스트 T-51과 충돌 없음, 변경 없음) |
@@ -529,6 +532,8 @@ D-78 PER: 캐시 원응답으로 표본 3그룹과 T-18 전체를 봤다(`neo4j_
 
 ### 16.2 LLM 추출 출처와 SC-09 검증 (CQ-15)
 
+> [v0.2.2] 규칙으로 추출한 관계도 추출 활동과 같은 근거 조건을 갖는다. 활동의 버전, ID 공식, SHACL 조건은 17장이 우선한다.
+
 모델
 
 ```
@@ -734,6 +739,200 @@ M1 Evidence와의 호환: 새 속성 2개는 선택(정형 API 근거에는 없�
 - **CR-21**(planner, `docs/02_features.md` F-16): 처리 순서 (4)를 위 정의로, 자기 지칭어 처리를 처리 순서에 추가.
 - **불변**: TTL·SHACL·예시·CQ 질의·매핑, ID 공식(UNR·PER·ANO·relation_id), F-08 정형 API 규칙, M1 데이터·7687.
 - **기각안**: 미해소 고정 점수(근거 값 없음, method별 의미 분기), 현행 유지(CR-08·예시 관례와 불일치, SC-07 재현율 상한 0.19), 모델 확신도만 + 별도 해소 점수 속성(정형 API confidence와 의미 분기, 스키마 변경 필요).
+
+## 17. 원문 규칙 추출의 출처 기록 (v0.2.2, 2026-12-27, T-118)
+
+근거: 캔버스 `docs/specs/T-118.md`, `docs/02_features.md` F-33, D-408·D-412·D-413. 표를 규칙으로 읽어 만든 관계가 어떤 규칙 버전과 모델에서 나왔는지 기록하고 검사한다.
+
+### 17.1 결정 요약
+
+| 항목 | 결정 |
+|---|---|
+| 세 경로의 `method` | A 규칙만 = RULE, B 칸 뜻을 LLM이 판단 = RULE, C LLM만 = LLM. 새 값은 만들지 않는다 |
+| A와 B의 구분 | 추출 활동에 `kg:modelId`가 있으면 B, 없으면 A |
+| 규칙 버전 | 새 속성 `kg:ruleVersion`(Neo4j `rule_version`). `modelId`·`promptVersion`은 선택으로 바꾼다 |
+| 활동 ID | 기존 공식 끝에 규칙 버전을 더한다. 경로 C의 ID는 그대로다 |
+| 두 경로가 같은 관계를 낼 때 | 관계 1건, 활동 1개(A > B > C), 근거는 모두 남긴다 |
+| 따로 실행한 결과 | 적재 전에 F-16 한 번의 실행으로 합친다. 따로 적재하면 안 된다 |
+| 파생 관계와의 구분 | 근거에 DERIVED나 USER가 있으면 파생·가설, 없으면 원문 추출 |
+| 7687 마이그레이션 | 필요 없다 |
+
+### 17.2 세 경로의 `method` (S1)
+
+`kg:method`는 관계의 끝점 이름과 값을 **무엇이 읽었는가**를 뜻한다.
+
+| 경로 | `method` | `modelId`·`promptVersion` | `ruleVersion` | `pipelineVersion` |
+|---|---|---|---|---|
+| A. 규칙만 | RULE | 없음 | 있음 | 있음 |
+| B. LLM이 칸 뜻을 판단하고 코드가 행을 읽음 | RULE | 있음(칸 뜻 프롬프트) | 있음 | 있음 |
+| C. LLM만 | LLM | 있음(추출 프롬프트) | 없음 | 있음 |
+
+- **B를 RULE로 둔 이유**: B에서도 회사 이름과 금액은 코드가 표에서 그대로 옮긴다. 모델이 이름이나 금액을 지어낼 수 있는 것은 C뿐이다. 칸을 잘못 읽을 위험은 B에도 있으므로 활동의 `modelId`로 드러낸다.
+- **새 값을 만들지 않은 이유**: 위 표만으로 세 경로가 구분된다. 값을 늘리면 `Method` 형식, API 스키마, 웹, CQ-15를 모두 고쳐야 한다.
+- 주의: `method = RULE`만 보고 "LLM을 쓰지 않았다"고 말하면 안 된다. 화면과 보고서에서 A와 B를 나눌 때는 활동을 함께 본다.
+
+### 17.3 추출 활동의 버전 (S2)
+
+- `kg:ruleVersion`은 F-33의 `RULES_VERSION`이다. 규칙과 칸 이름 사전을 함께 가리키며, 둘 중 하나만 바뀌어도 올린다.
+- `kg:modelId`의 뜻("API에 보낸 모델 ID 그대로")은 바꾸지 않았다. 모델을 쓰지 않으면 비워 둔다. 규칙 이름을 넣지 않는다.
+- `kg:promptVersion`의 정의는 넓혔다. 관계 추출(F-15) 또는 칸 뜻 판단(F-33) 프롬프트의 파일 버전이다. 파일 위치 규칙은 같다. 두 프롬프트의 버전 이름은 서로 달라야 한다.
+- SHACL이 허용하는 조합은 17.2의 세 가지뿐이다.
+
+### 17.4 활동 ID (S3)
+
+```
+C: "ext:" + sha1("model_id|prompt_version|pipeline_version")[:16]                  # 지금과 같음
+B: "ext:" + sha1("model_id|prompt_version|pipeline_version|rule_version")[:16]
+A: "ext:" + sha1("||pipeline_version|rule_version")[:16]                           # 모델·프롬프트는 빈 문자열
+```
+
+- 관계 ID에 병합 키를 더한 방식(16.15)과 같다. 규칙 버전이 없으면 해시 입력이 전과 같으므로 C의 ID가 바뀌지 않는다.
+- 버전 문자열에 `|`를 쓸 수 없다(SHACL). 섞이면 다른 설정이 같은 ID가 될 수 있다.
+- `PIPELINE_VERSION`이 바뀌면 C의 ID도 바뀐다. T-119는 LLM 결과만 넣었을 때 출력이 전과 같은지 시험으로 확인하고, 같으면 `f16-0.2.0`을 유지한다.
+
+### 17.5 두 경로가 같은 관계를 낼 때 (S4)
+
+**같은 문서(접수번호) 안에서만** 비교하고 합친다. 다른 문서에서 나온 관계는 값이 같아도 따로 둔다(F-33, 지금 F-16의 그룹 키와 같음).
+
+활동은 하나만 남긴다. `method`, 활동, `confidence`, 값은 **대표 경로**의 것을 쓴다. 대표 경로의 순서는 **A > B > C**다. 표에서 코드가 옮긴 값을 우선하고, 그중 모델 판단이 없는 쪽을 먼저 쓴다. 정형 API와 겹치면 지금처럼 정형 API가 우선한다(16.2).
+
+F-33의 세 경우:
+
+| 경우 | 처리 |
+|---|---|
+| 1. 병합 키까지 같음 | 관계 1건. 대표 경로의 값·`method`·활동을 쓰고 모든 경로의 근거를 남긴다 |
+| 2. 유형과 양 끝점이 같고, 문장에 적힌 값이 표 쪽 관계 정확히 1건과 맞음 | 표 쪽 관계에 문장 근거만 더한다. 표 쪽 관계의 값, 활동, ID는 바뀌지 않는다 |
+| 3. 값이 다르거나 맞는 표 쪽 관계가 2건 이상 | 합치지 않는다. 각 관계가 자기 `method`와 활동을 갖는다. 건수와 목록을 보고한다 |
+
+- **경우 2의 "맞음"**: 문장에 적힌 금액·통화·채권자·시작일·종료일이 표 쪽에도 모두 있고 값이 같아야 한다. 문장에 적힌 값이 표 쪽에 비어 있으면 경우 3으로 본다. 합치면 문장에만 있는 금액이 사라지기 때문이다. F-33의 "어긋나지 않으면"보다 좁은 기준이다.
+- **근거 순서**: `evidence_ids` = 대표 경로의 근거(사전순) + 나머지 근거(사전순). 첫 근거가 주 근거이고 관계 ID에 들어간다. 그래서 LLM 결과를 나중에 더해도 규칙 관계의 ID가 바뀌지 않는다. 경로가 하나면 지금 규칙(CR-14)과 같다.
+- **입력 순서와 무관**: 후보를 (경로 순위, 근거 ID, 값의 JSON) 순으로 정렬한다. 경우 1을 먼저 끝낸 뒤, 경우 2는 그 결과의 표 쪽 관계(A·B)하고만 비교한다. 문장끼리는 비교하지 않으므로 처리 순서가 결과를 바꾸지 않는다.
+- **`confidence`**: 대표 경로 후보들의 최댓값이다. 여러 경로가 일치했다고 올리지 않는다.
+
+**남지 않는 정보**
+
+- 대표가 아닌 경로의 활동. 추가된 근거가 어느 경로에서 왔는지 그래프만으로 알 수 없다.
+- 대표가 아닌 경로에만 있던 병합 키 밖의 값(매출·매입 비중, 품목, 금액 기준, 신용보강 종류)과 그 경로의 `confidence`.
+
+두 가지 모두 F-16 보고서에 건수와 관계 ID 목록으로 남긴다. 값을 섞어 채우지 않는 이유는, 관계의 모든 값이 `extractedBy`가 가리키는 설정에서 나왔다는 뜻을 지키기 위해서다.
+
+**활동을 여러 개 남기지 않은 이유**: CQ-15가 묻는 것은 값을 얻은 방식 하나다. 여러 개로 하면 `extractedBy`의 개수 제한, Neo4j의 `extraction_id`(문자열 1개), 로더, 조회, 웹을 모두 바꿔야 한다. 근거마다 활동을 다는 방법도 있으나, 같은 근거를 여러 관계와 경로가 함께 쓰므로 역시 목록이 필요하다.
+
+### 17.6 따로 실행한 결과 (S5)
+
+경로별 출력을 따로 적재하면 17.5가 지켜지지 않는다. **A·B·C의 추출 결과를 F-16 한 번의 실행에 모두 넣고, 합친 출력 한 벌만 적재한다.** 지금 코드에서 따로 적재할 때 생기는 문제는 다음과 같다.
+
+| 상황 | 결과 |
+|---|---|
+| 두 파일을 한 번에 적재, 관계 ID가 같음 | 파일 이름순으로 먼저 온 것만 남고 뒤의 것은 `duplicate_relation_id`로 거절된다. 우선순위가 파일 이름으로 정해진다 |
+| 두 번에 나눠 적재, 관계 ID가 같음 | 뒤의 값이 앞의 `method`·활동·근거 목록을 덮는다. 뒤에 없는 속성은 앞의 값이 남아 두 경로의 값이 섞인다(`SET r += …`) |
+| 근거가 달라 관계 ID가 다름(표 행과 문장이면 대부분 이 경우) | 같은 관계가 2건이 되어 CQ-10에 두 번 나오고, CQ-17의 보증 합계에 같은 금액이 두 번 더해진다 |
+
+- 세 번째는 로더가 알아챌 수 없다. 적재 전 병합이 반드시 필요하다.
+- 규칙·프롬프트·후처리 버전을 바꿔 다시 적재할 때는 앞서 적재한 원문 추출 관계를 먼저 지운다. 새 결과에 없는 관계가 남기 때문이다. T-80·T-81b 캔버스에 넣는다.
+
+### 17.7 SHACL과 파생 관계의 구분 (S6)
+
+RULE은 두 뜻으로 쓰인다. 근거의 출처로 나눈다.
+
+| 구분 | 조건 | 추출 활동 | 근거 |
+|---|---|---|---|
+| 원문 규칙 추출 | RULE이고 근거에 DERIVED·USER가 하나도 없음 | 정확히 1개, `ruleVersion` 필수 | 모두 DART_DOC, `snippet`·`sectionId`·`sourceTextSha1` 필수 |
+| 파생·가설(10장, M3) | RULE이고 DERIVED나 USER 근거가 있음 | 금지 | 이번에 정하지 않음 |
+
+- 활동이 있는지로 나누지 않은 이유: 활동을 빠뜨린 규칙 추출 관계가 파생 관계로 보여 검사를 통과하기 때문이다.
+- 새 제약 4개: 규칙 추출 관계의 활동 필수, 근거 조건, `method`와 활동의 짝(RULE은 `ruleVersion`이 있는 활동, LLM은 없는 활동), 활동의 버전 조합.
+- `extractedBy` 금지 대상은 "LLM이 아닌 모든 관계"에서 "정형 API와 파생·가설 관계"로 바뀌었다.
+- LLM 관계의 제약, 정형 API 관계의 제약, `MEMBER_OF_GROUP`의 RULE 금지는 그대로다.
+- 한계: 규칙 추출 관계의 근거를 DERIVED로 잘못 적으면 파생 관계로 보인다. F-16은 근거를 항상 DART_DOC으로 만들므로 이 경로에서는 생기지 않는다.
+
+### 17.8 `confidence` 정의 (S7)
+
+`kg:confidence` = 근거가 이 관계를 주장한다는 확신도 × 해소된 끝점의 매칭 점수 최솟값(16.16과 같음). 확신도는 method별로 다음과 같다.
+
+- 정형 API: 1.0
+- LLM: 모델이 답한 값
+- 원문 규칙(A·B): 추출 경로마다 정해 둔 값. A는 T-119, B는 T-121 캔버스에서 정한다
+
+규칙의 1.0은 모델 확신도가 없다는 뜻이다. 정확도가 100%라는 뜻이 아니다(D-412).
+
+### 17.9 예시와 CQ-15 (S8)
+
+- `ontology/examples_rule.ttl`(새 파일): A, B, A와 C가 겹친 관계, 값이 달라 따로 남은 C. `examples_m2.ttl`에 더하지 않은 이유는 `tests/common`이 그 파일을 픽스처와 1:1로 대조하기 때문이다.
+- `ontology/cq_queries/rule_extraction/CQ-15.*`(새 파일): 기존 CQ-15에 `ruleVersion` 열을 더한 질의와 기대 결과 5건. 기존 `CQ-15.expected.json`의 열과 행은 바꾸지 않았다.
+- `ontology/cq_queries/CQ-15.rq`: 모델이 없는 활동도 읽도록 OPTIONAL을 나눴다. 전에는 경로 A의 활동 열이 모두 비었다. 기존 4건의 결과는 같다.
+- 픽스처에 규칙 관계를 더하게 되면 `rule_extraction/`을 기본 CQ-15로 합친다. 기대 결과의 열이 바뀌므로 pm 확인을 받는다.
+
+### 17.10 7687 마이그레이션 (V1)
+
+**필요 없다.** DB에 접속하지 않고 `docs/reports/t81a_report.md`와 코드로 확인했다.
+
+- 7687의 `:ExtractionActivity`는 0개다(4.3). 새 속성이나 ID 공식의 영향을 받을 노드가 없다.
+- 관계는 HOLDS_SHARES, MEMBER_OF_GROUP, FACT_OF뿐이고 GUARANTEES·SUPPLIES_TO·CREDIT_ENHANCEMENT와 `method='LLM'`은 0이다(4.3). MEMBER_OF_GROUP은 모두 STRUCTURED_API다.
+- 보고서에 HOLDS_SHARES의 `method` 분포는 따로 없다. 적재 코드(`resolve/relations.py`)는 DART_API 근거의 관계에 STRUCTURED_API를 넣는다.
+- 제약 9개와 인덱스 16개는 그대로다. `rule_version`은 노드의 선택 속성이고 인덱스를 두지 않는다. 추출 활동은 `extraction_id`로만 찾는다.
+- 이 보고서 뒤에 원문 추출 관계를 적재한 작업은 없다(T-80·T-81b는 시작 전).
+
+### 17.11 바꿔야 할 시험 (V2)
+
+이번 스키마 변경만으로 실패하는 시험은 없다(17.13). 아래는 T-119가 코드를 고칠 때 함께 바꿀 시험이다.
+
+| 파일:행 | 이유 |
+|---|---|
+| `tests/store/test_loader_m2_qa.py:61~63` | RULE 관계의 `extraction_id`를 거절하는지 본다. 이제 원문 규칙 추출은 허용한다. "RULE + 활동 허용", "RULE + 활동 없음 거절", "파생 RULE + 활동 거절", "정형 API + 활동 거절"로 나눈다 |
+
+바꾸지 않아도 되는 시험:
+
+- `tests/store/test_loader_m2_unit.py:51`: 캔버스에는 후보로 적혀 있으나 이 관계의 `method`는 STRUCTURED_API다. 거절이 맞다.
+- `tests/store/test_loader_m2.py:91~98`(DB): LLM 관계에 DERIVED 근거를 붙여 적재한다. 로더가 LLM 관계의 근거 출처까지 검사하면 깨지므로 검사하지 않는다(SHACL이 본다).
+
+픽스처(`tests/fixtures/mini_graph`)에 규칙 관계를 더할 때만 바뀌는 시험:
+
+| 파일:행 | 고정된 값 |
+|---|---|
+| `tests/common/test_fixtures.py:48~49` | 엔터티 18, 관계 33, 근거 32 |
+| `tests/common/test_fixtures_m2.py:30, 61, 73~75` | 읽는 TTL 2개, 활동 2, LLM이 아니면 `extraction_id` 없음 |
+| `tests/query/test_cq_m2_fixture.py:64, 76` | CQ-10~17 사례 25, 활동 2 |
+| `tests/query/test_service_m2.py:83~84` | CQ-15의 활동 열 4개 |
+| `tests/store/test_loader_m2.py:29, 117, 121` | 활동 2 |
+| `tests/store/test_rdf_export.py` `test_full_graph_shacl_and_all_cq` | 사례 수 M1 26, M2 25 |
+
+T-119에서는 픽스처를 늘리지 않고 새 시험 안에서 규칙 관계를 만드는 것을 권한다.
+
+### 17.12 T-119에 넘기는 코드 변경 (V3)
+
+| 파일 | 구분 | 내용 |
+|---|---|---|
+| `common/models.py` | 바꿈 | `ExtractionActivity`: `model_id`·`prompt_version`을 `str \| None = None`으로, `rule_version: str \| None = None` 추가. 17.2의 세 조합만 받는 검사. `Method`는 그대로 |
+| `common/ids.py` | 바꿈 | `make_extraction_id(model_id, prompt_version, pipeline_version, rule_version=None)`: 17.4 공식. 값에 `\|`가 있으면 `ValueError`. `llm_merge_key`와 `make_relation_id`는 그대로 쓴다 |
+| `extract/llm.py` | 바꿈(캔버스 목록에 없음) | `ExtractionResult`의 `model`·`prompt_version`이 필수라 경로 A를 담을 수 없다. 선택으로 바꾸고 `rule_version`을 더한다. 캐시 형식은 바꾸지 않는다 |
+| `extract/postprocess.py` | 바꿈 | ① 결과의 버전 칸으로 경로를 정해 `method`와 활동을 넣는다 ② `_merge`의 정렬, 대표 경로, 근거 순서, `confidence`(17.5) ③ 한 청크에 경로별 결과가 여러 개 와도 되게 한다 ④ 보고서에 경우 1~3의 건수와 목록, 버려진 값의 건수 ⑤ LLM 결과만 넣으면 출력이 전과 같은지 시험. 경우 2·3은 T-121 전에는 생기지 않으므로 T-121로 미룰 수 있다 |
+| `extract/pipeline.py` | 바꿈(캔버스 목록에 없음) | 규칙 결과와 LLM 캐시 결과를 `postprocess` 한 번에 넣는다(17.6). 출력은 한 벌이다 |
+| `store/loader.py` | 바꿈 | ① `_m2_reject_reason`: LLM은 활동 필수, 정형 API는 금지, RULE은 근거에 DERIVED·USER가 있으면 금지, 없으면 필수. 이를 위해 근거 조회가 `source_type`도 돌려줘야 한다 ② 443행의 활동 조회가 LLM만 모으므로 RULE도 모은다. 빠뜨리면 모두 `extraction_not_found`로 거절된다 ③ RULE은 `rule_version`이 있는 활동, LLM은 없는 활동인지 검사 ④ `load_extraction_activities`: 빈 값(None) 허용 조합 검사, `rule_version` 저장. `compute_valid_to`는 `method`가 아니라 근거 출처로 판단하므로 그대로 |
+| `store/schema.py` | 바꿀 것 없음 | 제약·인덱스 그대로 |
+| `resolve/relations.py` | 바꿀 것 없음(캔버스 목록에 없음) | 30~31행의 표와 397행은 근거 출처로 `method`를 정한다(DART_DOC → LLM, DERIVED·USER → RULE). 이 함수의 입력 `RawRelation`은 정형 API 수집(F-03)만 만들고, 규칙 관계는 F-16이 직접 만들므로 이 표를 거치지 않는다. 규칙 관계를 이 함수에 넣으면 안 된다. 넣으면 활동 없는 LLM 관계가 되어 로더가 거절한다 |
+| `store/rdf_export.py` | 바꿈 | 170행의 활동 속성 목록에 `rule_version` 추가 |
+| `query/service.py` | 바꿀 것 없음 | `get_extraction_activity`는 모델 정의를 따른다. 없는 속성은 모델의 기본값 None이 된다 |
+| `api/` | 바꿀 것 없음 | 추출 활동을 내는 경로가 없다. `method` 값도 그대로다 |
+| `eval/extraction/run.py` | 바꿈 | ① LLM이 아닌 예측을 거절하는 121행 ② 실행 키에 `rule_version`을 더하고 None을 빈 문자열로(정렬과 `" / ".join`이 None에서 실패) ③ 지금은 활동마다 점수를 따로 낸다. A·B·C를 합친 점수도 내야 SC-07·08을 판정할 수 있다(T-121 전까지) ④ 오류 CSV의 열 |
+| `eval/cq_golden/queries.py` | 바꿈 | 40행의 `edge.method == "LLM"` 조건을 빼고 `extraction_id`가 있으면 활동을 읽는다. 열은 기본 CQ-15가 바뀔 때 함께 늘린다 |
+| `tests/fixtures/mini_graph` | 바꿀 것 없음 | 17.11의 권고 |
+
+T-119 밖에서 할 일:
+
+- **`web/src`**(pm이 작업을 정함): `GraphView.tsx:37`은 LLM만 점선으로 그려 B가 A와 똑같이 실선으로 보인다. `EvidencePanel.tsx:39`는 LLM일 때만 추출 정보를 보여 준다. 조건을 `extraction_id` 유무로 바꾸고, B는 "규칙(칸 뜻은 LLM이 판단)"으로 표시하는 것을 권한다. 그러려면 추출 활동을 내는 API가 필요하다.
+- **`docs/02_features.md`**(planner, 변경 요청 **CR-22**): 0.4 `Relation.props`의 `extraction_id` 규칙과 `ExtractionActivity`, F-00 `make_extraction_id`, F-09 적재 전 검사, F-16 병합·출처, F-33 "두 경로가 같은 관계를 낸 경우" 2번의 기준(17.5).
+
+### 17.13 검증 결과 (v0.2.2)
+
+| 명령 | 고치기 전 | 고친 뒤 |
+|---|---|---|
+| `.venv/Scripts/python -X utf8 -B ontology/tools/validate.py` | CQ 51/51, 검사 101, 실패 0 | CQ 51/51(기대 결과 파일 불변), 규칙 추출 CQ-15 5/5, 검사 127, 실패 0 |
+| `.venv/Scripts/python -X utf8 -B -m pytest -q tests/common tests/extract tests/store tests/eval -m "not neo4j and not live" -p no:cacheprovider` | 1009 passed, 68 deselected | 1009 passed, 68 deselected |
+
+- 늘어난 검사 26건: 잘못된 예 15, 파생·가설 RULE이 통과하는지 2, 활동 ID 3, CQ-15 5, 어휘 1. 잘못된 예 15건은 기대한 제약의 문구까지 확인한다.
+- 기존 51건은 새 예시를 합친 데이터에서 실행했다. 새 예시가 기존 CQ 결과를 바꾸지 않는다는 확인이기도 하다.
+- 실행하지 않은 것: Neo4j가 필요한 시험, `rule_extraction/CQ-15.cypher`(DB 접속 금지).
 
 ## 부록 A. stock_knd → share_class 확정 표 (D-66)
 

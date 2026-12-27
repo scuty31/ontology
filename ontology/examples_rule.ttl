@@ -1,0 +1,141 @@
+# =====================================================================
+# kgraph 예시 인스턴스 — 원문 규칙 추출(v0.2.2, T-118, 2026-12-27) — 전부 가상 데이터
+#  - examples.ttl + examples_m2.ttl과 **합쳐서** 쓴다. 기존 엔터티·관계에는 트리플을 더하지 않는다(기존 CQ 결과 불변).
+#  - 따로 둔 이유: tests/common은 examples.ttl + examples_m2.ttl을 픽스처(tests/fixtures/mini_graph)와 1:1로 대조한다.
+#  - 추출 활동 ID는 실제 공식(docs/04_ontology_spec.md 17.4)으로 만든 값이다. 관계·근거 ID는 가상이다.
+#  - 기대 결과: ontology/cq_queries/rule_extraction/CQ-15.expected.json
+#
+# 시나리오 (제출인 나래건설, FY2025 = 2025-12-31 기준 / 2026-03-30 공시)
+#   경로 A       나래건설 → 솔빛개발   보증 12,000백만원 (규칙만)
+#   경로 B       나래건설 → 은하산업   매출 비중 21.5% (Haiku가 칸 뜻을 판단, 코드가 행을 읽음)
+#   경로 A + C   나래건설 → 달빛개발   보증 8,000백만원 (표 행 + 문장. 관계 1건, 활동은 A, 근거 2건)
+#   경로 C       나래건설 → 달빛개발   보증 3,000백만원 (문장. 위와 금액이 달라 합치지 않음)
+# =====================================================================
+
+@prefix kg:       <https://w3id.org/kgraph/ontology/> .
+@prefix kgc-mkt:  <https://w3id.org/kgraph/code/market/> .
+@prefix kgc-mth:  <https://w3id.org/kgraph/code/method/> .
+@prefix kgc-src:  <https://w3id.org/kgraph/code/source-type/> .
+@prefix kgd-e:    <https://w3id.org/kgraph/id/entity/> .
+@prefix kgd-r:    <https://w3id.org/kgraph/id/relation/> .
+@prefix kgd-ev:   <https://w3id.org/kgraph/id/evidence/> .
+@prefix kgd-x:    <https://w3id.org/kgraph/id/extraction/> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------------------------------------------------------------------
+# 추출 활동 (경로마다 1개)
+# ---------------------------------------------------------------------
+kgd-x:c627054acccba42d a kg:ExtractionActivity ;
+    rdfs:comment "경로 A: 규칙만. 모델·프롬프트 없음."@ko ;
+    kg:extractionId "ext:c627054acccba42d" ;
+    kg:ruleVersion "rules-0.1.0" ; kg:pipelineVersion "pp-0.2" .
+
+kgd-x:84487dc69d1488c5 a kg:ExtractionActivity ;
+    rdfs:comment "경로 B: LLM이 칸 뜻을 판단하고 코드가 행을 읽음."@ko ;
+    kg:extractionId "ext:84487dc69d1488c5" ;
+    kg:modelId "example-llm-1" ; kg:promptVersion "columns-v1" ;
+    kg:ruleVersion "rules-0.1.0" ; kg:pipelineVersion "pp-0.2" .
+
+kgd-x:454a765d8d01563a a kg:ExtractionActivity ;
+    rdfs:comment "경로 C: LLM만(표 밖 문장). 규칙 버전 없음."@ko ;
+    kg:extractionId "ext:454a765d8d01563a" ;
+    kg:modelId "example-llm-1" ; kg:promptVersion "text-v1" ; kg:pipelineVersion "pp-0.2" .
+
+# ---------------------------------------------------------------------
+# 엔터티
+# ---------------------------------------------------------------------
+kgd-e:99990021 a kg:Organization ;
+    kg:entityId "99990021" ; kg:nameKo "나래건설" ; kg:market kgc-mkt:UNLISTED ; kg:isResolved true .
+kgd-e:99990022 a kg:Organization ;
+    kg:entityId "99990022" ; kg:nameKo "솔빛개발" ; kg:market kgc-mkt:UNLISTED ; kg:isResolved true .
+kgd-e:99990023 a kg:Organization ;
+    kg:entityId "99990023" ; kg:nameKo "은하산업" ; kg:market kgc-mkt:UNLISTED ; kg:isResolved true .
+kgd-e:99990024 a kg:Organization ;
+    kg:entityId "99990024" ; kg:nameKo "달빛개발" ; kg:market kgc-mkt:UNLISTED ; kg:isResolved true .
+
+# ---------------------------------------------------------------------
+# 근거 (모두 DART_DOC: 섹션 ID·발췌·청크 해시)
+# ---------------------------------------------------------------------
+kgd-ev:f212025300000001 a kg:Evidence ;
+    kg:evidenceId "ev:f212025300000001" ; kg:sourceType kgc-src:DART_DOC ;
+    kg:rceptNo "20260330992101" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-30"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:filer kgd-e:99990021 ;
+    kg:sectionId "XI.3" ; kg:docLocator "XI.3 우발부채/chunk=1" ;
+    kg:sourceTextSha1 "2121212121212121212121212121212121212101" ;
+    kg:snippet "| 솔빛개발 | 가상은행 | 12,000 | 보증한도 |" .
+
+kgd-ev:f212025300000002 a kg:Evidence ;
+    kg:evidenceId "ev:f212025300000002" ; kg:sourceType kgc-src:DART_DOC ;
+    kg:rceptNo "20260330992101" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-30"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:filer kgd-e:99990021 ;
+    kg:sectionId "II.4" ; kg:docLocator "II.4 매출 및 수주상황/chunk=2" ;
+    kg:sourceTextSha1 "2121212121212121212121212121212121212102" ;
+    kg:snippet "| 은하산업 | 건축자재 | 21.5% |" .
+
+# 표 행 근거와 문장 근거. 문장 쪽 ID가 사전순으로 앞이지만 주 근거는 표 행이다(17.5).
+kgd-ev:f212025300000004 a kg:Evidence ;
+    kg:evidenceId "ev:f212025300000004" ; kg:sourceType kgc-src:DART_DOC ;
+    kg:rceptNo "20260330992101" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-30"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:filer kgd-e:99990021 ;
+    kg:sectionId "XI.3" ; kg:docLocator "XI.3 우발부채/chunk=1" ;
+    kg:sourceTextSha1 "2121212121212121212121212121212121212101" ;
+    kg:snippet "| 달빛개발 | 누리은행 | 8,000 | 보증한도 |" .
+
+kgd-ev:f212025300000003 a kg:Evidence ;
+    kg:evidenceId "ev:f212025300000003" ; kg:sourceType kgc-src:DART_DOC ;
+    kg:rceptNo "20260330992101" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-30"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:filer kgd-e:99990021 ;
+    kg:sectionId "XI.3" ; kg:docLocator "XI.3 우발부채/chunk=3" ;
+    kg:sourceTextSha1 "2121212121212121212121212121212121212103" ;
+    kg:snippet "당사는 달빛개발의 누리은행 차입금에 대하여 8,000백만원의 지급보증을 제공하고 있습니다." .
+
+kgd-ev:f212025300000005 a kg:Evidence ;
+    kg:evidenceId "ev:f212025300000005" ; kg:sourceType kgc-src:DART_DOC ;
+    kg:rceptNo "20260330992101" ; kg:reportName "사업보고서 (2025.12)" ; kg:rceptDate "2026-03-30"^^xsd:date ;
+    kg:bsnsYear 2025 ; kg:filer kgd-e:99990021 ;
+    kg:sectionId "XI.3" ; kg:docLocator "XI.3 우발부채/chunk=3" ;
+    kg:sourceTextSha1 "2121212121212121212121212121212121212103" ;
+    kg:snippet "또한 달빛개발의 가상캐피탈 차입금 3,000백만원에 대해서도 지급보증을 제공하고 있습니다." .
+
+# ---------------------------------------------------------------------
+# 관계
+# ---------------------------------------------------------------------
+# 경로 A
+kgd-r:2122202560000001 a kg:GuaranteeRelation ;
+    kg:relationId "rel:2122202560000001" ;
+    kg:guarantor kgd-e:99990021 ; kg:guaranteedParty kgd-e:99990022 ;
+    kg:amountOriginal 12000000000.0 ; kg:currency "KRW" ; kg:amountKrw 12000000000 ;
+    kg:amountBasis "LIMIT" ; kg:creditorName "가상은행" ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-30"^^xsd:date ;
+    kg:method kgc-mth:RULE ; kg:confidence 1.0 ; kg:extractedBy kgd-x:c627054acccba42d ;
+    kg:hasEvidence kgd-ev:f212025300000001 .
+
+# 경로 B (confidence는 예시 값. 실제 값은 T-121에서 정한다)
+kgd-r:2123202580000001 a kg:SupplyRelation ;
+    kg:relationId "rel:2123202580000001" ;
+    kg:supplier kgd-e:99990021 ; kg:customer kgd-e:99990023 ;
+    kg:salesRatio 21.5 ; kg:product "건축자재" ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-30"^^xsd:date ;
+    kg:method kgc-mth:RULE ; kg:confidence 0.9 ; kg:extractedBy kgd-x:84487dc69d1488c5 ;
+    kg:hasEvidence kgd-ev:f212025300000002 .
+
+# 경로 A와 C가 같은 관계를 냄 → 1건. method와 활동은 A, 근거는 둘 다
+kgd-r:2124202560000001 a kg:GuaranteeRelation ;
+    kg:relationId "rel:2124202560000001" ;
+    kg:guarantor kgd-e:99990021 ; kg:guaranteedParty kgd-e:99990024 ;
+    kg:amountOriginal 8000000000.0 ; kg:currency "KRW" ; kg:amountKrw 8000000000 ;
+    kg:amountBasis "LIMIT" ; kg:creditorName "누리은행" ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-30"^^xsd:date ;
+    kg:method kgc-mth:RULE ; kg:confidence 1.0 ; kg:extractedBy kgd-x:c627054acccba42d ;
+    kg:hasEvidence kgd-ev:f212025300000004 , kgd-ev:f212025300000003 .
+
+# 경로 C. 끝점은 위와 같지만 채권자·금액이 다르므로 따로 남는다
+kgd-r:2124202560000002 a kg:GuaranteeRelation ;
+    kg:relationId "rel:2124202560000002" ;
+    kg:guarantor kgd-e:99990021 ; kg:guaranteedParty kgd-e:99990024 ;
+    kg:amountOriginal 3000000000.0 ; kg:currency "KRW" ; kg:amountKrw 3000000000 ;
+    kg:amountBasis "UNSPECIFIED" ; kg:creditorName "가상캐피탈" ;
+    kg:basisDate "2025-12-31"^^xsd:date ; kg:disclosedAt "2026-03-30"^^xsd:date ;
+    kg:method kgc-mth:LLM ; kg:confidence 0.86 ; kg:extractedBy kgd-x:454a765d8d01563a ;
+    kg:hasEvidence kgd-ev:f212025300000005 .

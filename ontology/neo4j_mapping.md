@@ -1,4 +1,4 @@
-# kgraph 저장 매핑: 논리 코드 ↔ OWL IRI ↔ Neo4j (v0.2.0)
+# kgraph 저장 매핑: 논리 코드 ↔ OWL IRI ↔ Neo4j (v0.2.2)
 
 - v0.1.1 (2026-12-02, T-17): 2.3 `source_row_count` 추가·장부가액 단위 확정, 2.5 같은 relation_id 입력 행 합산 규칙(F-08), 4장 관계 유니크 제약 전환(D-56 채택)·APOC 없는 적재 패턴·Community 제약 범위·전문검색 사용 규칙·경고 처리, 6.1 정정보고서 메모. 변경 이력은 `docs/04_ontology_spec.md` 12장.
 - v0.1.2 (2026-12-02, T-20 후속): 2.3 타법인출자현황 행의 이름 유래 `share_class`, 2.6 F-08 ID 입력 이름 규칙(UNR·PER, 동명이인 분리), 5.2 스냅샷 키에 출처 구분 추가(D-75~D-78), 2.5 T-18 전체 수치·otr 합>100은 최댓값·완전 중복 행 1회(D-79), 2.7 F-03 최대주주현황 전처리(ditto·열 어긋남·LARGEST 0명 fallback, D-80).
@@ -6,6 +6,7 @@
 - v0.1.2 보완 2 (2026-12-02, T-31a·T-23, D-95~D-97): 2.6-3 출생 표기가 없으면 구분자 `|`도 붙이지 않음(D-87 문구 정리), 2.6-6 엄격 키 우선·상장사 변형 키 예외 폐지와 보정 파일 대체(G1), 2.7-1·2.7-3 문구 정리(T-19 판정), 4.4 알림 실측 반영, 5.1 QPP 지원 확인, 5.2 범용 스냅샷 키·`min_confidence` 적용 순서, 5.3 자기 루프. TTL·SHACL·CQ 질의 본문 변경 없음.
 - v0.1.3 (2026-12-03, T-35, D-109): **6장 valid_to 규칙 변경** — 다음 보고서 = 같은 범위 키에서 (basis_date, rcept_no) 순서로 바로 다음 보고서(같은 basis_date의 더 늦은 접수본 포함, U-04 확정), valid_to < disclosed_at이면 disclosed_at으로 올림(SHACL `disclosedAt <= validTo`로 완화). 6.1 확정(T-34 실측). 2.3 범위 밖 지분율은 F-03이 None으로 두고 행 목록 보존(R-1). 2.7-2 열 어긋남 복구 규칙 불필요(D-85 (a)), 2.5 원천 행 다이제스트 불필요(D-85 (b)). 4.4 실데이터 알림 기록(R-5). 5.1·5.4 실데이터 PROFILE·허브 효과. CQ-09 `peer:Entity:Listed`. 변경 이력 `docs/04_ontology_spec.md` 12·15장.
 - v0.2.0 (2026-12-06, M2 스키마, 초안 — F-04/05/07/15/16 착수 전 확정 필요 항목은 `docs/04_ontology_spec.md` 16장): 1.2 기업집단 속성, **2.4 M2 관계 속성 표 확정**(금액·통화·기준·채권자·기간·신용보강 유형·매출/매입 비중·품목·`extraction_id`), 3장 근거 `section_id`·`source_text_sha1`, `:ExtractionActivity`·`:FinancialFact` 노드 확정, 4장 DDL 추가(제약 9·인덱스 16), 4.2 M2 적재 패턴, **5.5 M2 보고서 단위 스냅샷**, 5.4 `MEMBER_OF_GROUP` 경로 제외 권고, **6.2 M2 valid_to(DART_DOC·FTC)**, 6.3 수집 매니페스트와 스키마의 관계(C-6, 스키마 미포함), 7장 추출 활동·재무 사실 IRI. M1 속성·질의(CQ-01~09)는 바뀌지 않는다.
+- v0.2.2 (2026-12-27, T-118): 원문 규칙 추출의 출처 기록. 2.4 `extraction_id` 대상 확대(LLM + 원문 규칙), 주 근거·여러 경로 병합 규칙, 3장 `:ExtractionActivity` 속성 표(`rule_version` 추가, `model_id`·`prompt_version` 선택), 4.2 적재 패턴. **제약·인덱스 변경 없음(9·16 그대로), 7687 마이그레이션 없음**. 설명은 `docs/04_ontology_spec.md` 17장.
 
 - 소유자: ontology-architect. F-09(적재), F-10(RDF 내보내기), F-11/F-12(질의) 구현은 이 문서를 따른다.
 - 스키마 원본: `ontology/kgraph.ttl`. 이 문서와 TTL이 다르면 TTL이 우선이며 architect에게 알린다.
@@ -108,13 +109,14 @@ RDF에서는 관계 1건이 노드(`kg:Relation` 하위 클래스 인스턴스)�
 | `sales_ratio` | `kg:salesRatio` (decimal, %) | `sales_ratio` (FLOAT) | SUPPLIES_TO | 공급사(src) 공시 기준 "공급사 매출 중 이 매출처 비중" |
 | [요청] `purchase_ratio` | `kg:purchaseRatio` (decimal, %) | `purchase_ratio` (FLOAT) | SUPPLIES_TO | 매출처(dst) 공시 기준 "매출처 매입 중 이 공급사 비중". sales_ratio와 섞지 않는다 |
 | `product` | `kg:product` | `product` (STRING) | SUPPLIES_TO | 품목 원문 |
-| [요청] `extraction_id` | `kg:extractedBy` → `kg:ExtractionActivity` | `extraction_id` (STRING) | method = LLM인 모든 유형(필수), 그 밖 금지 | `ext:` + sha1(model_id\|prompt_version\|pipeline_version)[:16]. `:ExtractionActivity` 노드를 이 ID로 찾는다(3장) |
+| [요청] `extraction_id` | `kg:extractedBy` → `kg:ExtractionActivity` | `extraction_id` (STRING) | 원문 추출 관계(필수), 그 밖 금지 | 원문 추출 = method LLM, 또는 근거에 DERIVED·USER가 없는 RULE(v0.2.2). 정형 API와 파생·가설 관계에는 두지 않는다. 관계마다 1개. ID 공식과 `:ExtractionActivity` 속성은 3장 |
 
 - `MEMBER_OF_GROUP` 전용 속성은 없다. 출처는 근거의 `source_type`(FTC_API / DART_DOC)로 구분하고 method는 STRUCTURED_API 또는 LLM만(SHACL).
 - 공정위 관계의 `basis_date` = `disclosed_at` = 지정년월 1일(예: `presentnYear=202605` → 2026-05-01). 공정위 API는 공시일을 주지 않으므로 지정 기준일을 공시일로 본다(16.5).
-- SHACL은 0~100 비율, 통화·금액 짝, KRW 일치, 기간 순서, `enhancement_type` 목록, 보증인 ≠ 피보증인을 막는다. F-09는 적재 전 Python 검사에 `amount_krw`가 KRW 외에 있으면 거부, CREDIT_ENHANCEMENT에 `enhancement_type` 없으면 거부, LLM 관계에 `extraction_id` 없으면 거부를 더한다.
+- SHACL은 0~100 비율, 통화·금액 짝, KRW 일치, 기간 순서, `enhancement_type` 목록, 보증인 ≠ 피보증인을 막는다. F-09는 적재 전 Python 검사에 `amount_krw`가 KRW 외에 있으면 거부, CREDIT_ENHANCEMENT에 `enhancement_type` 없으면 거부, LLM 관계에 `extraction_id` 없으면 거부를 더한다. [v0.2.2] RULE은 근거의 `source_type`으로 나눠 검사한다: DERIVED·USER가 있으면 `extraction_id` 금지, 없으면 필수. LLM은 `rule_version`이 없는 활동, RULE은 있는 활동만 가리킨다.
 - F-16 중복 합치기(CR-14): 한 문서 안에서 (rel_type, src, dst, basis_date, amount_orig, currency, creditor_name, start_date, end_date)가 같은 후보는 관계 1개 + 근거 여러 개. 주 근거(`evidence_ids[0]`) = evidence_id 사전순 첫 건.
-- [v0.2.1, CR-20, D-254] LLM 관계 ID: `relation_id = make_relation_id(rel_type, src, dst, basis_date, None, 주 근거, merge_key=llm_merge_key(amount_orig, currency, creditor_name, start_date, end_date))` — 병합 그룹 키와 ID에 같은 `llm_merge_key`를 쓰므로 병합 키가 다르면 ID도 다르다. F-16 LLM 관계는 예외 없이 7개 값, 그 밖(M1 DART_API·공정위·픽스처 고정 ID)은 6개 값 그대로(`docs/04_ontology_spec.md` 16.15).
+- [v0.2.2, T-118] 같은 문서(접수번호) 안에서 여러 추출 경로가 같은 관계를 내면 대표 경로를 하나 정한다(규칙만 > 칸 뜻 LLM > LLM만). `method`·`extraction_id`·`confidence`·값은 대표 경로의 것이고, `evidence_ids` = 대표 경로의 근거(사전순) + 나머지 경로의 근거(사전순)이다. 그래서 주 근거와 `relation_id`는 다른 경로가 더해져도 바뀌지 않는다. 경로가 하나면 위 규칙과 같다. **경로별 결과는 적재 전에 F-16 한 번의 실행으로 합친다**(명세 17.5·17.6).
+- [v0.2.1, CR-20, D-254] 원문 추출 관계(LLM, v0.2.2부터 규칙도) ID: `relation_id = make_relation_id(rel_type, src, dst, basis_date, None, 주 근거, merge_key=llm_merge_key(amount_orig, currency, creditor_name, start_date, end_date))` — 병합 그룹 키와 ID에 같은 `llm_merge_key`를 쓰므로 병합 키가 다르면 ID도 다르다. F-16이 만드는 관계는 예외 없이 7개 값, 그 밖(M1 DART_API·공정위·픽스처 고정 ID)은 6개 값 그대로(`docs/04_ontology_spec.md` 16.15).
 
 ## 3. 근거·이벤트·재무
 
@@ -129,9 +131,9 @@ RDF에서는 관계 1건이 노드(`kg:Relation` 하위 클래스 인스턴스)�
 | `bsns_year` | `kg:bsnsYear` | `bsns_year` (INTEGER) | |
 | `api_endpoint` | `kg:apiEndpoint` | `api_endpoint` (STRING) | |
 | `doc_locator` | `kg:docLocator` | `doc_locator` (STRING) | |
-| `snippet` | `kg:snippet` | `snippet` (STRING, ≤500자) | LLM 근거는 LLM 입력 청크 원문의 부분 문자열(공백 정규화 후). 500자 넘으면 말줄임표 없이 자른다(SC-09 검증, 16.2) |
-| [요청] `section_id` (M2) | `kg:sectionId` | `section_id` (STRING) | 사업보고서 목차 번호(예: `XI.3`). method = LLM 근거 필수 |
-| [요청] `source_text_sha1` (M2) | `kg:sourceTextSha1` | `source_text_sha1` (STRING, 소문자 hex 40) | LLM에 준 청크 원문(UTF-8)의 SHA-1. 원문 재현·SC-09 검증 키. method = LLM 근거 필수 |
+| `snippet` | `kg:snippet` | `snippet` (STRING, ≤500자) | 원문 추출(LLM·규칙) 근거는 청크 원문의 부분 문자열(공백 정규화 후). 500자 넘으면 말줄임표 없이 자른다(SC-09 검증, 16.2) |
+| [요청] `section_id` (M2) | `kg:sectionId` | `section_id` (STRING) | 사업보고서 목차 번호(예: `XI.3`). 원문 추출(LLM·규칙) 근거 필수 |
+| [요청] `source_text_sha1` (M2) | `kg:sourceTextSha1` | `source_text_sha1` (STRING, 소문자 hex 40) | 추출 대상 청크 원문(`Chunk.text`, UTF-8)의 SHA-1. LLM 입력에서 표를 뺐어도 원래 청크로 계산한다. 원문 재현·SC-09 검증 키. 원문 추출(LLM·규칙) 근거 필수 |
 | `url` | `kg:viewerUrl` | `url` (STRING) | |
 | [요청] `filer_id` | `kg:filer` | `filer_id` (STRING) | 공시 제출 회사 entity_id. valid_to 계산 범위 키 |
 | `Event` (M3) | `kg:Event` (⊑ fibo `Occurrence`) | `:Event` 노드 + `(:Event)-[:EVENT_OF]->(:Entity)` | M3 스키마에서 확정(잠정) |
@@ -145,8 +147,11 @@ RDF에서는 관계 1건이 노드(`kg:Relation` 하위 클래스 인스턴스)�
 | `disclosed_at` | `kg:disclosedAt` | `disclosed_at` (DATE) | 가시성 = `disclosed_at <= as_of`. **basis_date·valid_to 없음**(같은 연도 값은 정정 전후가 같은 fact_id → 덮어씀) |
 | `evidence_ids` | `kg:hasEvidence` | `evidence_ids` (LIST<STRING>) | 재무 API 근거 |
 | `ExtractionActivity` (M2) | `kg:ExtractionActivity` (⊑ `prov:Activity`) | `:ExtractionActivity` 노드 | 관계와는 relationship으로 잇지 않고 관계 속성 `extraction_id`로 참조(근거와 같은 방식) |
-| `extraction_id` | `kg:extractionId` | `extraction_id` (STRING, 유니크) | `ext:` + 16 hex |
-| `model_id` / `prompt_version` / `pipeline_version` | `kg:modelId` / `kg:promptVersion` / `kg:pipelineVersion` | 같은 이름 (STRING) | 모두 필수. 모델 공급자의 모델 ID 원문, F-15 프롬프트 버전, F-16 후처리 버전 |
+| `extraction_id` | `kg:extractionId` | `extraction_id` (STRING, 유니크) | `ext:` + sha1(model_id\|prompt_version\|pipeline_version)[:16]. `rule_version`이 있으면 해시 입력 끝에 `\|rule_version`을 더한다. 없는 모델·프롬프트는 빈 문자열(v0.2.2) |
+| `model_id` | `kg:modelId` | `model_id` (STRING) | 모델 공급자의 모델 ID 원문. 모델을 쓰지 않았으면 속성 없음 |
+| `prompt_version` | `kg:promptVersion` | `prompt_version` (STRING) | `model_id`와 함께만. 관계 추출 또는 칸 뜻 판단 프롬프트 |
+| `rule_version` (v0.2.2) | `kg:ruleVersion` | `rule_version` (STRING) | F-33 `RULES_VERSION`. 코드가 행을 읽은 활동에만 |
+| `pipeline_version` | `kg:pipelineVersion` | `pipeline_version` (STRING) | 필수. F-16 후처리 버전 |
 
 ## 4. 제약·인덱스 (F-09 `ensure_schema`)
 
@@ -243,12 +248,13 @@ SET r += row.props,
     r.start_date = CASE WHEN row.start_date IS NULL THEN null ELSE date(row.start_date) END,
     r.end_date   = CASE WHEN row.end_date   IS NULL THEN null ELSE date(row.end_date)   END,
     r.method = row.method, r.confidence = row.confidence, r.evidence_ids = row.evidence_ids,
-    r.extraction_id = row.extraction_id;     // LLM이 아니면 null → 속성 없음
+    r.extraction_id = row.extraction_id;     // 원문 추출(LLM·규칙)이 아니면 null → 속성 없음
 
 // 추출 활동 — 관계보다 먼저(또는 같은 트랜잭션에서) 적재
 UNWIND $rows AS row
 MERGE (a:ExtractionActivity {extraction_id: row.extraction_id})
-SET a.model_id = row.model_id, a.prompt_version = row.prompt_version, a.pipeline_version = row.pipeline_version;
+SET a.model_id = row.model_id, a.prompt_version = row.prompt_version, a.pipeline_version = row.pipeline_version,
+    a.rule_version = row.rule_version;       // v0.2.2. 없는 값은 null → 속성 없음
 
 // 재무 사실 — fact_id 단일 키로 MERGE (유니크 제약 seek). 기존 4속성 복합 MERGE는 인덱스가 없어 건수 제곱으로 느려진다.
 UNWIND $rows AS row
@@ -383,7 +389,7 @@ UNWIND [q IN rs WHERE q.basis_date = rs[0].basis_date AND q.disclosed_at = rs[0]
 
 ### 6.2 M2 valid_to (v0.2.0)
 
-**사업보고서 본문 LLM 추출 (근거 source_type = DART_DOC)**
+**사업보고서 본문 추출, LLM·규칙 (근거 source_type = DART_DOC)**
 - 범위 키: `(filer_id, 'DART_DOC', rel_type)`. 섹션은 키에 넣지 않는다(같은 유형이 해마다 다른 목차 번호로 나올 수 있음).
 - 보고서 순서·다음 보고서 N·하한은 6장과 같다: (basis_date, rcept_no) 오름차순, `valid_to = max(N.rcept_dt, disclosed_at)`.
 - **N은 같은 범위 키의 관계가 1건 이상 추출된 보고서만 친다**(보수적, M1의 "0건이면 닫지 않음"과 같은 원칙). 추출 0건은 "실제로 보증이 없어짐"과 "추출 실패·섹션 미탐지"를 구분할 수 없기 때문이다. 대신 5.5 보고서 단위 스냅샷이 같은 출처의 더 새 보고서가 있으면 옛 행을 숨긴다.
