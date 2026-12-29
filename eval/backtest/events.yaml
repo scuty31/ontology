@@ -1,0 +1,24 @@
+# F-30 백테스트 사건 목록 (T-116). as_of는 D-399, 사건일은 docs/reports/planning_m3_kickoff.md 4장.
+- case_id: taeyoung_2023
+  entity_id: "00153861"
+  event_type: CREDITOR_MGMT_START
+  event_date: 2023-12-28
+  as_of: 2023-12-27
+  label_file: eval/backtest/labels/taeyoung_2023.csv
+  notes: "태영건설. 사건일은 워크아웃 신청일이고 개시일이 아니다. EventType에 신청 단계 값이 없어 가장 가까운 값을 골랐다(확인 필요, docs/reports/t116_report.md 4장). 라벨은 확정했다(D-446, 판정용 47)."
+
+- case_id: winia_2023
+  entity_id: "00300557"
+  event_type: REHABILITATION_FILING
+  event_date: 2023-10-04
+  as_of: 2023-10-03
+  label_file: eval/backtest/labels/winia_2023.csv
+  notes: "위니아. 회생 신청. 라벨은 T-116 범위 밖이라 아직 없다."
+
+- case_id: sambu_2025
+  entity_id: "00125974"
+  event_type: REHABILITATION_FILING
+  event_date: 2025-02-24
+  as_of: 2025-02-23
+  label_file: eval/backtest/labels/sambu_2025.csv
+  notes: "삼부토건. 회생 신청. 라벨은 T-116 범위 밖이라 아직 없다."

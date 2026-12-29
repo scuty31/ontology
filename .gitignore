@@ -19,3 +19,17 @@ dist/
 htmlcov/
 .idea/
 .vscode/
+
+
+# --- T-116: 개인 이름이 든 재확인 파일은 PC에만 둔다 (D-446) ---
+docs/qa/T-116_recheck/names_01.csv
+docs/qa/T-116_recheck/names_1[013478].csv
+docs/qa/T-116_recheck/s9_names_0[1679].csv
+docs/qa/T-116_recheck/s9_names_1[0123478].csv
+docs/qa/T-116_recheck/sections_01.csv
+docs/qa/T-116_recheck/unnamed_check_01.csv
+docs/qa/T-116_recheck/unnamed_check_1[1247].csv
+docs/qa/T-116_recheck/not_in_report.csv
+docs/qa/T-116_recheck/not_in_report_s9.csv
+docs/qa/T-116_recheck/verify10_names.csv
+docs/qa/T-116_recheck/verify10b_names.csv
