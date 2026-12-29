@@ -167,7 +167,8 @@ def build_graph(*, entities, relations, evidence, financials=(), activities=()) 
     for row in activities:
         subject = _iri("extraction", row["extraction_id"])
         graph.add((subject, RDF.type, KG.ExtractionActivity))
-        _write_fields(graph, subject, row, ("extraction_id", "model_id", "prompt_version", "pipeline_version"))
+        _write_fields(graph, subject, row, ("extraction_id", "model_id", "prompt_version", "rule_version",
+                                             "pipeline_version"))
     return graph
 
 

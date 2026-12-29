@@ -33,6 +33,9 @@ ENHANCEMENTS = {
     "책임준공": "COMPLETION_GUARANTEE",
     "기타": "OTHER",
 }
+RULE_ONLY, LLM_COLUMNS, LLM_ONLY = 0, 1, 2  # representative route order A > B > C (spec 17.5)
+# Values outside the merge key: only the representative candidate's value survives a merge.
+UNKEYED_PROPS = ("amount_basis", "enhancement_type", "product", "purchase_ratio", "sales_ratio")
 
 
 class ExtractPolicy(BaseModel):
@@ -74,6 +77,11 @@ class PostprocessOutput(BaseModel):
     _review: list[dict] = PrivateAttr(default_factory=list)
     _observations: Counter = PrivateAttr(default_factory=Counter)
     _ratio_mismatch_ids: set[str] = PrivateAttr(default_factory=set)
+    # Merge losses, recorded only for groups with at least one rule candidate
+    _merged_ids: list[str] = PrivateAttr(default_factory=list)
+    _discarded_activities: list[dict] = PrivateAttr(default_factory=list)
+    _discarded_values: list[dict] = PrivateAttr(default_factory=list)
+    _lost_enhancements: list[dict] = PrivateAttr(default_factory=list)
 
 
 class CandidateFields(_RelationFields):
@@ -96,6 +104,13 @@ class _Candidate:
     raw: dict
     chunk_id: str
     ratio_mismatch: bool
+    route: int
+
+
+def _route(result: ExtractionResult) -> int:
+    if result.rule_version is None:
+        return LLM_ONLY
+    return RULE_ONLY if result.model is None else LLM_COLUMNS
 
 
 def _normalize(text: str) -> str:
@@ -177,7 +192,7 @@ def _resolve(resolver: Resolver, name: str, filer_id: str) -> tuple[str, float, 
 
 
 def _candidate(raw: dict, chunk: Chunk, filing: FilingMeta, basis: date, extraction_id: str,
-               resolver: Resolver, policy: ExtractPolicy, observations: Counter) -> _Candidate:
+               route: int, resolver: Resolver, policy: ExtractPolicy, observations: Counter) -> _Candidate:
     text = raw.get("evidence_text")
     if isinstance(text, str) and (not _normalize(text) or _normalize(text) not in _normalize(chunk.text)):
         raise _Drop("NO_EVIDENCE_MATCH", "candidate evidence absent from normalized chunk")
@@ -256,10 +271,11 @@ def _candidate(raw: dict, chunk: Chunk, filing: FilingMeta, basis: date, extract
     mk = llm_merge_key(props.get("amount_orig"), props.get("currency"), creditor, start, end)
     props["extraction_id"] = extraction_id
     relation = Relation(relation_id="", rel_type=rel_type, src_id=src, dst_id=dst, props=props,
-                        basis_date=basis, disclosed_at=filing.rcept_dt, method="LLM",
+                        basis_date=basis, disclosed_at=filing.rcept_dt,
+                        method="LLM" if route == LLM_ONLY else "RULE",
                         confidence=confidence, evidence_ids=[evidence_id])
     return _Candidate(relation, evidence, tuple(e for e in (src_entity, dst_entity) if e is not None),
-                      mk, raw, chunk.chunk_id, ratio_mismatch)
+                      mk, raw, chunk.chunk_id, ratio_mismatch, route)
 
 
 def postprocess(results: Iterable[ExtractionResult], chunks: dict[str, Chunk], resolver: Resolver,
@@ -270,10 +286,12 @@ def postprocess(results: Iterable[ExtractionResult], chunks: dict[str, Chunk], r
     for result in results:
         chunk = chunks.get(result.chunk_id)
         receipt = chunk.rcept_no if chunk else None
-        activity_id = make_extraction_id(result.model, result.prompt_version, PIPELINE_VERSION)
+        activity_id = make_extraction_id(result.model, result.prompt_version, PIPELINE_VERSION,
+                                         result.rule_version)
         activities[activity_id] = ExtractionActivity(extraction_id=activity_id, model_id=result.model,
                                                      prompt_version=result.prompt_version,
-                                                     pipeline_version=PIPELINE_VERSION)
+                                                     pipeline_version=PIPELINE_VERSION,
+                                                     rule_version=result.rule_version)
         if result.status != "OK":
             _drop(out, policy, "EXTRACTION_FAILED", result.status, result.chunk_id, receipt)
             continue
@@ -291,7 +309,8 @@ def postprocess(results: Iterable[ExtractionResult], chunks: dict[str, Chunk], r
                     raise ValueError("invalid annual report name")
                 year, month = period
                 basis = date(year, month, monthrange(year, month)[1])
-                item = _candidate(raw, chunk, filing, basis, activity_id, resolver, policy, out._observations)
+                item = _candidate(raw, chunk, filing, basis, activity_id, _route(result), resolver, policy,
+                                  out._observations)
             except _Drop as error:
                 _drop(out, policy, error.reason, str(error), result.chunk_id, receipt, raw)
             except (ValueError, DecimalException, OverflowError) as error:
@@ -309,15 +328,18 @@ def postprocess(results: Iterable[ExtractionResult], chunks: dict[str, Chunk], r
 def _merge(groups: Iterable[list[_Candidate]], out: PostprocessOutput, policy: ExtractPolicy) -> None:
     by_id = defaultdict(list)
     for group in groups:
-        group.sort(key=lambda item: (item.evidence.evidence_id, _json_key(item.relation.props)))
+        group.sort(key=lambda item: (item.route, item.evidence.evidence_id, _json_key(item.relation.props)))
         primary = group[0]
         rel = primary.relation
-        evidence_ids = sorted({item.evidence.evidence_id for item in group})
+        leading = [item for item in group if item.route == primary.route]
+        # Representative-route evidence first, so later LLM evidence cannot change a rule relation's ID.
+        evidence_ids = sorted({item.evidence.evidence_id for item in leading})
+        evidence_ids += sorted({item.evidence.evidence_id for item in group} - set(evidence_ids))
         rid = make_relation_id(rel.rel_type, rel.src_id, rel.dst_id, rel.basis_date, None,
                                evidence_ids[0], merge_key=primary.merge_key)
         by_id[rid].append((group, rel.model_copy(update={
             "relation_id": rid, "evidence_ids": evidence_ids,
-            "confidence": max(item.relation.confidence for item in group),
+            "confidence": max(item.relation.confidence for item in leading),
         })))
     evidence, entities = {}, {}
     for rid, entries in sorted(by_id.items()):
@@ -329,6 +351,8 @@ def _merge(groups: Iterable[list[_Candidate]], out: PostprocessOutput, policy: E
             continue
         group, relation = entries[0]
         out.relations.append(relation)
+        if len(group) > 1 and group[0].route != LLM_ONLY:
+            _record_merge(rid, group, out)
         if any(item.ratio_mismatch for item in group):
             out._ratio_mismatch_ids.add(rid)
         for item in group:
@@ -339,6 +363,29 @@ def _merge(groups: Iterable[list[_Candidate]], out: PostprocessOutput, policy: E
                     entities[key] = entity
     out.evidence = [evidence[key] for key in sorted(evidence)]
     out.entities = [entities[key] for key in sorted(entities)]
+
+
+def _record_merge(rid: str, group: list[_Candidate], out: PostprocessOutput) -> None:
+    """Record what the merge (case 1) did not keep. The first candidate is the representative."""
+    out._merged_ids.append(rid)
+    kept = group[0].relation.props
+    activities = sorted({item.relation.props["extraction_id"] for item in group} - {kept["extraction_id"]})
+    out._discarded_activities += [{"relation_id": rid, "extraction_id": ident} for ident in activities]
+    values, lost = set(), defaultdict(set)
+    for item in group[1:]:
+        props = item.relation.props
+        values.update((key, props[key]) for key in UNKEYED_PROPS
+                      if props.get(key) is not None and props[key] != kept.get(key))
+        if item.route != group[0].route:
+            values.add(("confidence", item.relation.confidence))
+        kind = props.get("enhancement_type")
+        if kind != kept.get("enhancement_type"):
+            lost[kind].add(item.evidence.evidence_id)
+    out._discarded_values += [{"relation_id": rid, "field": key, "value": value}
+                              for key, value in sorted(values, key=lambda pair: (pair[0], str(pair[1])))]
+    out._lost_enhancements += [
+        {"relation_id": rid, "kept": kept.get("enhancement_type"), "lost": kind, "evidence_ids": sorted(ids)}
+        for kind, ids in sorted(lost.items())]
 
 
 def review_queue_items(out: PostprocessOutput) -> list[dict]:
@@ -354,6 +401,14 @@ def drop_report(out: PostprocessOutput) -> dict:
         "dropped": dict(sorted(Counter(item["reason"] for item in out.dropped).items())),
         "observations": dict(sorted(out._observations.items())),
         "ratio_filer_mismatch_relation_ids": sorted(out._ratio_mismatch_ids),
+        "merged_relation_count": len(out._merged_ids),
+        "merged_relation_ids": sorted(out._merged_ids),
+        "discarded_activity_count": len(out._discarded_activities),
+        "discarded_activities": out._discarded_activities,
+        "discarded_value_count": len(out._discarded_values),
+        "discarded_values": out._discarded_values,
+        "lost_enhancement_type_count": len(out._lost_enhancements),
+        "lost_enhancement_types": out._lost_enhancements,
     }
 
 

@@ -89,18 +89,38 @@ def _ftc_valid_to(basis: date, months: Mapping[str, bool]) -> date | None:
     return date(int(following[:4]), int(following[4:]), 1)
 
 
-def _m2_reject_reason(relation: Relation, activities: set[str]) -> str | None:
+def _m2_reject_reason(relation: Relation, activities: Mapping[str, str | None] | set[str],
+                      sources: Mapping[str, str | None] | None = None) -> str | None:
+    """activities: 활동 ID -> rule_version(집합이면 모두 규칙 버전 없음), sources: 근거 ID -> source_type."""
     props = relation.props
     extraction_id = props.get("extraction_id")
-    if (relation.method == "LLM") != (extraction_id is not None):
+    cited = {(sources or {}).get(ident) for ident in relation.evidence_ids}
+    from_text = relation.method == "RULE" and not cited & {"DERIVED", "USER"}  # 원문 규칙 추출(spec 17.7)
+    if (relation.method == "LLM" or from_text) != (extraction_id is not None):
         return "extraction_id_rule"
-    if extraction_id is not None and str(extraction_id) not in activities:
-        return "extraction_not_found"
+    if from_text and cited != {"DART_DOC"}:
+        return "rule_evidence_source"
+    if extraction_id is not None:
+        if str(extraction_id) not in activities:
+            return "extraction_not_found"
+        rule_version = activities[str(extraction_id)] if isinstance(activities, Mapping) else None
+        if (relation.method == "RULE") != (rule_version is not None):
+            return "extraction_activity_mismatch"
     if props.get("amount_krw") is not None and props.get("currency") != "KRW":
         return "amount_krw_non_krw"
     if relation.rel_type == "CREDIT_ENHANCEMENT" and props.get("enhancement_type") not in ENHANCEMENT_TYPES:
         return "missing_enhancement_type"
     return None
+
+
+def _valid_versions(item: ExtractionActivity) -> bool:
+    """모델 검증을 거치지 않은 값(model_copy 등)도 있으므로 세 조합을 다시 본다."""
+    versions = (item.model_id, item.prompt_version, item.rule_version)
+    try:
+        item.check_versions(*versions, item.pipeline_version)
+    except ValueError:
+        return False
+    return all(value.strip() for value in (*versions, item.pipeline_version) if value is not None)
 
 
 class _Rejects:
@@ -212,6 +232,9 @@ class GraphLoader:
         if not ids:
             return set()
         return {r["id"] for r in self._run(query, ids=ids)}
+
+    def _lookup(self, query: str, ids: list[str]) -> dict[str, str | None]:
+        return {r["id"]: r["value"] for r in self._run(query, ids=ids)} if ids else {}
 
     # ------------------------------------------------------------------ 스키마
     def _fulltext_analyzer(self) -> str:
@@ -346,7 +369,7 @@ class GraphLoader:
                     rejected.add("duplicate_extraction_id", ident)
             elif not EXTRACTION_ID.fullmatch(ident):
                 rejected.add("invalid_extraction_id", ident)
-            elif not all(value.strip() for value in (item.model_id, item.prompt_version, item.pipeline_version)):
+            elif not _valid_versions(item):
                 rejected.add("invalid_props", ident)
             else:
                 accepted.append(item)
@@ -359,7 +382,7 @@ class GraphLoader:
             self._run(
                 "UNWIND $rows AS row MERGE (n:ExtractionActivity {extraction_id: row.extraction_id}) "
                 "SET n.model_id = row.model_id, n.prompt_version = row.prompt_version, "
-                "n.pipeline_version = row.pipeline_version",
+                "n.pipeline_version = row.pipeline_version, n.rule_version = row.rule_version",
                 rows=[item.model_dump() for item in batch],
             )
             updated += len(existing)
@@ -437,14 +460,18 @@ class GraphLoader:
             ent_ids = sorted({x for r in batch for x in (r.src_id, r.dst_id)})
             have_ev = self._existing(
                 "MATCH (n:Evidence) WHERE n.evidence_id IN $ids RETURN n.evidence_id AS id", ev_ids)
+            # 근거 출처는 RULE 관계만 본다(원문 규칙 추출과 파생·가설의 구분)
+            sources = self._lookup(
+                "MATCH (n:Evidence) WHERE n.evidence_id IN $ids "
+                "RETURN n.evidence_id AS id, n.source_type AS value",
+                sorted({e for r in batch if r.method == "RULE" for e in r.evidence_ids}))
             have_ent = self._existing(
                 "MATCH (n:Entity) WHERE n.entity_id IN $ids RETURN n.entity_id AS id", ent_ids)
             extraction_ids = sorted({str(r.props["extraction_id"]) for r in batch
-                                     if r.method == "LLM" and r.props.get("extraction_id") is not None})
-            have_extractions = self._existing(
-                "MATCH (n:ExtractionActivity) WHERE n.extraction_id IN $ids RETURN n.extraction_id AS id",
-                extraction_ids,
-            ) if extraction_ids else set()
+                                     if r.method in {"LLM", "RULE"} and r.props.get("extraction_id") is not None})
+            have_extractions = self._lookup(
+                "MATCH (n:ExtractionActivity) WHERE n.extraction_id IN $ids "
+                "RETURN n.extraction_id AS id, n.rule_version AS value", extraction_ids)
             by_type: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
             for r in batch:
                 if not r.relation_id:
@@ -464,7 +491,7 @@ class GraphLoader:
                     rej.add("src_not_found", r.relation_id)
                 elif r.dst_id not in have_ent:
                     rej.add("dst_not_found", r.relation_id)
-                elif reason := _m2_reject_reason(r, have_extractions):
+                elif reason := _m2_reject_reason(r, have_extractions, sources):
                     rej.add(reason, r.relation_id)
                 else:
                     try:

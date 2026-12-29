@@ -24,9 +24,10 @@ from kgraph.resolve.directory import find_corpcode_zip
 from .gold_tools import RECEIPT, load_gold
 from .metrics import Endpoint, GoldNormalized, ScoredRelation, evaluate
 
-RunKey = tuple[str, str, str]
-ERROR_COLUMNS = ("model_id", "prompt_version", "pipeline_version", "doc_key", "rcept_no", "rel_type",
-                 "error", "subject", "object", "amount", "currency", "evidence", "relation_id", "gold_id")
+# model, prompt, pipeline and rule versions. A version the run did not use is an empty string.
+RunKey = tuple[str, str, str, str]
+ERROR_COLUMNS = ("model_id", "prompt_version", "pipeline_version", "rule_version", "doc_key", "rcept_no",
+                 "rel_type", "error", "subject", "object", "amount", "currency", "evidence", "relation_id", "gold_id")
 
 
 @dataclass
@@ -115,16 +116,19 @@ def load_predictions(relations_path: Path) -> list[PredRun]:
     entities = _read_indexed(paths["entities"], Entity, "entity_id")
     evidence = _read_indexed(paths["evidence"], Evidence, "evidence_id")
     activities = _read_indexed(paths["extraction_activities"], ExtractionActivity, "extraction_id")
-    run_keys = {key: (item.model_id, item.prompt_version, item.pipeline_version) for key, item in activities.items()}
+    run_keys = {key: (item.model_id or "", item.prompt_version or "", item.pipeline_version, item.rule_version or "")
+                for key, item in activities.items()}
     runs = {key: PredRun(key) for key in run_keys.values()}
     for rel in _read_indexed(paths["relations"], Relation, "relation_id").values():
-        if rel.method != "LLM":
-            raise ValueError(f"Prediction {rel.relation_id} is not an LLM relation")
+        if rel.method not in {"LLM", "RULE"}:
+            raise ValueError(f"Prediction {rel.relation_id} is not an extracted relation")
         try:
             run = runs[run_keys[rel.props.get("extraction_id")]]
             relation_evidence = [evidence[ident] for ident in rel.evidence_ids]
         except KeyError as error:
             raise ValueError(f"Prediction {rel.relation_id} has missing provenance: {error}") from error
+        if (rel.method == "RULE") != bool(run.key[3]):
+            raise ValueError(f"Prediction {rel.relation_id} does not match its extraction activity")
         primary = relation_evidence[0]
         run.relations.append(ScoredRelation(rel.relation_id, primary.rcept_no or "", rel.rel_type,
                                            _endpoint(rel.src_id, entities.get(rel.src_id)),
@@ -247,6 +251,10 @@ def _md(value) -> str:
     return str(value).replace("|", r"\|").replace("\r", " ").replace("\n", " ")
 
 
+def _run_label(key: RunKey) -> str:
+    return " / ".join(part for part in key if part)
+
+
 def _markdown(report, errors):
     lines = ["# 추출 평가", "", "## 1. 판정 요약", "",
              f"정답 문서 {report['gold_documents']}건 · 정답 결함 {len(report['gold_dropped'])}건."]
@@ -254,8 +262,8 @@ def _markdown(report, errors):
         lines.append("초안 기준 — 판정 무효")
     lines.extend(["정답 ID 순서의 탐욕 배정은 전체 TP를 최대화한다고 보장하지 않는다.", "",
                   "## 2. 프롬프트 버전 비교", "",
-                  "| 모델 | 프롬프트 | 파이프라인 | GUARANTEES P/R/F1 | CREDIT_ENHANCEMENT P/R/F1 | SUPPLIES_TO P/R/F1 | SC-07 | SC-08 | SC-09 | SC-09 통과율 | 예측 | 대상 문서 |",
-                  "|---|---|---|---|---|---|---|---|---|---|---:|---:|"])
+                  "| 모델 | 프롬프트 | 파이프라인 | 규칙 | GUARANTEES P/R/F1 | CREDIT_ENHANCEMENT P/R/F1 | SUPPLIES_TO P/R/F1 | SC-07 | SC-08 | SC-09 | SC-09 통과율 | 예측 | 대상 문서 |",
+                  "|---|---|---|---|---|---|---|---|---|---|---|---:|---:|"])
     for run in report["runs"]:
         values = (*run["key"], *map(_prf, run["by_type"].values()), *run["decisions"].values(),
                   run["sc09"]["decision"], _fmt(run["sc09"]["rate"]), run["prediction_count"], report["gold_documents"])
@@ -263,7 +271,7 @@ def _markdown(report, errors):
     lines.extend(["", "## 3. 층별 지표와 섹션 진단", "",
                   "| 실행 | 층 | 유형 | P/R/F1 | 청크 안 R |", "|---|---|---|---|---|"])
     for run in report["runs"]:
-        label = _md(" / ".join(run["key"]))
+        label = _md(_run_label(run["key"]))
         for stratum, scores in run["by_stratum"].items():
             for kind, score in scores.items():
                 lines.append(f"| {label} | {stratum} | {kind} | {_prf(score)} | {_fmt(score['in_chunk_recall'])} |")
@@ -275,13 +283,13 @@ def _markdown(report, errors):
                   "", "## 4. TP 쌍 필드 일치율", "",
                   "| 실행 | 필드 | 일치 | 양쪽 값 있음 | 한쪽만 있음 | 일치율 |", "|---|---|---:|---:|---:|---:|"])
     for run in report["runs"]:
-        label = _md(" / ".join(run["key"]))
+        label = _md(_run_label(run["key"]))
         for name, counts in run["fields"].items():
             lines.append(f"| {label} | {name} | {counts['match']} | {counts['both']} | {counts['one_side']} | {_fmt(counts['agreement'])} |")
     lines.extend(["", "## 5. SC-09 근거 대조", ""])
     for run in report["runs"]:
         sc09 = run["sc09"]
-        lines.append(f"- {_md(' / '.join(run['key']))} · PASS {sc09['passed']}, FAIL {sc09['failed']}, "
+        lines.append(f"- {_md(_run_label(run['key']))} · PASS {sc09['passed']}, FAIL {sc09['failed']}, "
                      f"UNVERIFIABLE {sc09['unverifiable']}, 정답셋 밖 예측 {run['outside_gold']}.")
         for issue in sc09["issues"]:
             lines.append(f"  - {issue['status']} · {_md(issue['evidence_id'])} · {_md(issue['rcept_no'])} · {_md(issue['reason'])}")

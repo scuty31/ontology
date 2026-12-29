@@ -13,9 +13,10 @@ from typing import Annotated, Literal
 from uuid import uuid4
 
 import anthropic
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model, field_validator, model_validator
 
 from kgraph.common.config import Settings
+from kgraph.common.models import ExtractionActivity
 from kgraph.extract.budget import Ledger, Pricing, Usage, ZERO, load_pricing, write_json
 from kgraph.extract.sections import Chunk
 from kgraph.ingest.dart.filings import FilingMeta, annual_report_period
@@ -71,8 +72,9 @@ def tool_schema(allow_member_of_group: bool = False) -> dict:
 
 class ExtractionResult(BaseModel):
     chunk_id: str
-    model: str
-    prompt_version: str
+    model: str | None = None
+    prompt_version: str | None = None
+    rule_version: str | None = None
     relations: list[dict] = Field(default_factory=list)
     input_tokens: int = 0
     output_tokens: int = 0
@@ -83,6 +85,11 @@ class ExtractionResult(BaseModel):
     attempts: int = 0
     cache_hit: bool = False
     usage: Usage = Field(default_factory=Usage)
+
+    @model_validator(mode="after")
+    def _check_versions(self):
+        ExtractionActivity.check_versions(self.model, self.prompt_version, self.rule_version)
+        return self
 
 
 class Halt(RuntimeError):
@@ -268,7 +275,8 @@ class LlmExtractor:
         write_json(path, {"model": self.model, "prompt_version": self.prompt_version,
                           "chunk_id": result.chunk_id, "allow_member_of_group": self.allow_member_of_group,
                           "request_context": self.request_context,
-                          "result": result.model_dump(mode="json"), "response": response})
+                          "result": result.model_dump(mode="json", exclude={"rule_version"}),
+                          "response": response})
         return result
 
     def batch_result(self, chunk_id: str, response) -> ExtractionResult:

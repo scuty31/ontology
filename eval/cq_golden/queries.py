@@ -37,7 +37,7 @@ def _provenance_rows(svc, relation_id):
     if edge is None:
         return [], []
     extraction_id = edge.props.get("extraction_id")
-    activity = svc.get_extraction_activity(extraction_id) if edge.method == "LLM" and extraction_id else None
+    activity = svc.get_extraction_activity(extraction_id) if extraction_id else None
     activity_columns = ([activity.extraction_id, activity.model_id, activity.prompt_version,
                          activity.pipeline_version] if activity else [None] * 4)
     return [

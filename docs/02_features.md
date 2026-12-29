@@ -1,6 +1,6 @@
 # 02. 기능 목록 (Features)
 
-- 문서 버전: **v0.2.21** (2026-12-27, planner — v0.2.21: F-30 SC-13의 보는 순위를 판정용 라벨 수로 변경(D-418), 발주처와 채권 규칙(D-416·D-417), F-33 우선순위 Must(D-412). SC 기준값 불변 / v0.2.20 (2026-12-27, T-117): **SC 기준값 불변**. F-33을 추출 방식 ②로 다시 씀(D-408~D-410), F-15 역할 문구, F-30 태영건설 라벨 규칙과 네 가지 결과(D-403·D-407) / v0.2.19 (2026-12-27): **D-398(M3 착수, 사용자 확정), SC 기준값 불변** — F-25 점수순 정렬·경로의 회사 이름, F-30 사건 3건·라벨 정의·금융회사 판정 규칙. **D-399(백테스트 규칙 5건, 사용자 확정)** — F-05 FY2022 판 선택·위니아, F-30 확인 기간·순위·기준값 조정 시점. F-13 수혜 가설 문구 정리 / v0.2.18 (2026-12-26): E-1 (가) 사용자 결정 반영, F-12·F-22 노출 거르기 규칙 수정(조건을 먼저 적용하고 대표를 고름), 거르지 않은 응답·`/paths`·SC 불변 / v0.2.17 (2026-12-23, planner T-100): **D-367, SC 기준값 불변** — F-15·F-16 "M2 구현 완료·측정 미달, 운영 실행·SC 판정 M3", F-29 M3 재사용, 새 F-33 표 규칙 기반 관계 추출(M3, [제안] Must 후보, 확정은 T-104 뒤), M2 RULE·SHACL 변경 없음 / v0.2.16 (2026-12-23): D-359·T-98 CR-21 반영 — F-16 처리 순서 (3) 자기 지칭어 가드, (4) 미해소·PER·ANO 끝점은 확신도에 곱하지 않음, (5) 임계값 적용 대상 명시. SC 수치·범위·DoD 불변 / v0.2.15 (2026-12-14): D-304·D-305·D-307 반영 — F-14 XI.1 추가·별도 주석 대체·`rules_version`, F-15 프롬프트 v2 공급계약 기준, F-29 공급 정답 범위·검수 방식, 3장 U-14. SC 수치·범위·DoD 불변 / v0.2.14 (2026-12-10): D-258 (a) 사용자 결정 2026-12-10 — F-15 출력 스키마 선택 필드 `product`(SUPPLIES_TO 품목 원문)·AC 1줄, F-16 CR-13 문구 정리, F-29 정답 형식 선택 키·검수 칸·AC 1줄, 3장 U-12·U-13 / v0.2.13 (2026-12-09): D-256 판정 4건 반영 — F-09 `compute_valid_to(*, ftc_completeness)`·`load_ftc_completeness`·`--ftc-manifest`·적재 전 검사 4개(+`extraction_not_found`), F-05 `[첨부정정]` 제외 적용 범위, F-29 매칭 규칙(D-252 (8)), F-15 Q7 (b) AC 보류 표시 — 새 결정 없음 / v0.2.12: CR-20(D-254) LLM 관계 ID 병합 키 판별자(0.4·F-00·F-16·F-29), F-05 `[첨부정정]` 제외(D-250), F-16 T-77 확정 사항(D-248·D-253·D-254), F-29 정답 범위·SC 판정 정의(D-252), F-09 추출 활동 입력 kind(D-248) — 새 결정 없음, 결정 문구 반영만 / v0.2.11: D-237 반영 F-00·F-15 추출 기본 모델 Haiku 5.5·품질 게이트·예산 배정 / v0.2.10 (2026-12-07): M2 착수 뒤 동기화(정의·명칭, 범위 변경 없음) — F-00 공정위 키 `DATA_API_KEY`·0.3 비밀값 목록, F-07 T-62 실측·T-63 시그니처, F-05 원문 저장·T-70 파싱 규칙, F-14 20% 분모·제목 기준 선택, F-15 비용 통제 문구(D-189~D-203) / v0.2.9: 스키마 v0.2.0 변경 요청 CR-12~CR-19 반영(0.4·0.5·F-00·F-04·F-07·F-09·F-10·F-11·F-12·F-14·F-15·F-16·F-24·F-28·F-29), D-173 금액 기준·외화 표시(F-24) / v0.2.8: F-03 M2 확장(C-6 수집 매니페스트·FY2021/2023/2024, T-51) / v0.2.7: D-161 반영 — F-12·F-22 M2(P-1) 확장 소절, F-00 M2 환경 설정(공정위·Anthropic 키, 예산 $300), F-07 출처, F-15 모델·상한 / v0.2.6: M1 조건 C-1 결과 상한 구별(F-12 내부 키·F-22 헤더, D-157) / v0.2: 온톨로지 v0.1.0 변경 요청 CR-01~CR-09 반영 / v0.2.1: F-00 구현(T-03) 중 인터페이스 확인 요청 반영 / v0.2.2: 온톨로지 v0.1.1(T-17, D-66~D-71, CR-10) 반영 / v0.2.3: 온톨로지 v0.1.2(T-17 추가, D-75~D-80, CR-11) 반영(T-17b) / v0.2.4: F-12·F-22 명세 보완(T-21a, D-92~D-94) / v0.2.5: 스키마 v0.1.3(D-109)·F-03 지표(D-108) 반영(T-17d). 변경 내역은 아래 "변경 이력")
+- 문서 버전: **v0.2.23** (2026-12-28, planner — v0.2.23: F-33 반대쪽 회사와 보증 종류 규칙(D-427, T-119 캔버스 2.8), 경우 2·3은 T-121(D-424). SC 기준값 불변 / v0.2.22 (2026-12-28): CR-22 반영(원문 규칙 추출의 출처 기록, 0.4·F-00·F-09·F-15·F-16·F-33), F-33 경우 2의 기준과 보고 항목(D-419), F-33 미결정 2·4번(D-412), F-13 `top_k`와 K, F-30 한국금융지주 설명(D-420). SC 기준값 불변 / v0.2.21 (2026-12-27): F-30 SC-13의 보는 순위를 판정용 라벨 수로 변경(D-418), 발주처와 채권 규칙(D-416·D-417), F-33 우선순위 Must(D-412). SC 기준값 불변 / v0.2.20 (2026-12-27, T-117): **SC 기준값 불변**. F-33을 추출 방식 ②로 다시 씀(D-408~D-410), F-15 역할 문구, F-30 태영건설 라벨 규칙과 네 가지 결과(D-403·D-407) / v0.2.19 (2026-12-27): **D-398(M3 착수, 사용자 확정), SC 기준값 불변** — F-25 점수순 정렬·경로의 회사 이름, F-30 사건 3건·라벨 정의·금융회사 판정 규칙. **D-399(백테스트 규칙 5건, 사용자 확정)** — F-05 FY2022 판 선택·위니아, F-30 확인 기간·순위·기준값 조정 시점. F-13 수혜 가설 문구 정리 / v0.2.18 (2026-12-26): E-1 (가) 사용자 결정 반영, F-12·F-22 노출 거르기 규칙 수정(조건을 먼저 적용하고 대표를 고름), 거르지 않은 응답·`/paths`·SC 불변 / v0.2.17 (2026-12-23, planner T-100): **D-367, SC 기준값 불변** — F-15·F-16 "M2 구현 완료·측정 미달, 운영 실행·SC 판정 M3", F-29 M3 재사용, 새 F-33 표 규칙 기반 관계 추출(M3, [제안] Must 후보, 확정은 T-104 뒤), M2 RULE·SHACL 변경 없음 / v0.2.16 (2026-12-23): D-359·T-98 CR-21 반영 — F-16 처리 순서 (3) 자기 지칭어 가드, (4) 미해소·PER·ANO 끝점은 확신도에 곱하지 않음, (5) 임계값 적용 대상 명시. SC 수치·범위·DoD 불변 / v0.2.15 (2026-12-14): D-304·D-305·D-307 반영 — F-14 XI.1 추가·별도 주석 대체·`rules_version`, F-15 프롬프트 v2 공급계약 기준, F-29 공급 정답 범위·검수 방식, 3장 U-14. SC 수치·범위·DoD 불변 / v0.2.14 (2026-12-10): D-258 (a) 사용자 결정 2026-12-10 — F-15 출력 스키마 선택 필드 `product`(SUPPLIES_TO 품목 원문)·AC 1줄, F-16 CR-13 문구 정리, F-29 정답 형식 선택 키·검수 칸·AC 1줄, 3장 U-12·U-13 / v0.2.13 (2026-12-09): D-256 판정 4건 반영 — F-09 `compute_valid_to(*, ftc_completeness)`·`load_ftc_completeness`·`--ftc-manifest`·적재 전 검사 4개(+`extraction_not_found`), F-05 `[첨부정정]` 제외 적용 범위, F-29 매칭 규칙(D-252 (8)), F-15 Q7 (b) AC 보류 표시 — 새 결정 없음 / v0.2.12: CR-20(D-254) LLM 관계 ID 병합 키 판별자(0.4·F-00·F-16·F-29), F-05 `[첨부정정]` 제외(D-250), F-16 T-77 확정 사항(D-248·D-253·D-254), F-29 정답 범위·SC 판정 정의(D-252), F-09 추출 활동 입력 kind(D-248) — 새 결정 없음, 결정 문구 반영만 / v0.2.11: D-237 반영 F-00·F-15 추출 기본 모델 Haiku 5.5·품질 게이트·예산 배정 / v0.2.10 (2026-12-07): M2 착수 뒤 동기화(정의·명칭, 범위 변경 없음) — F-00 공정위 키 `DATA_API_KEY`·0.3 비밀값 목록, F-07 T-62 실측·T-63 시그니처, F-05 원문 저장·T-70 파싱 규칙, F-14 20% 분모·제목 기준 선택, F-15 비용 통제 문구(D-189~D-203) / v0.2.9: 스키마 v0.2.0 변경 요청 CR-12~CR-19 반영(0.4·0.5·F-00·F-04·F-07·F-09·F-10·F-11·F-12·F-14·F-15·F-16·F-24·F-28·F-29), D-173 금액 기준·외화 표시(F-24) / v0.2.8: F-03 M2 확장(C-6 수집 매니페스트·FY2021/2023/2024, T-51) / v0.2.7: D-161 반영 — F-12·F-22 M2(P-1) 확장 소절, F-00 M2 환경 설정(공정위·Anthropic 키, 예산 $300), F-07 출처, F-15 모델·상한 / v0.2.6: M1 조건 C-1 결과 상한 구별(F-12 내부 키·F-22 헤더, D-157) / v0.2: 온톨로지 v0.1.0 변경 요청 CR-01~CR-09 반영 / v0.2.1: F-00 구현(T-03) 중 인터페이스 확인 요청 반영 / v0.2.2: 온톨로지 v0.1.1(T-17, D-66~D-71, CR-10) 반영 / v0.2.3: 온톨로지 v0.1.2(T-17 추가, D-75~D-80, CR-11) 반영(T-17b) / v0.2.4: F-12·F-22 명세 보완(T-21a, D-92~D-94) / v0.2.5: 스키마 v0.1.3(D-109)·F-03 지표(D-108) 반영(T-17d). 변경 내역은 아래 "변경 이력")
 - 참조: `docs/01_prd.md` (시나리오, 성공 기준 SC-xx, Competency Questions CQ-xx), `docs/04_ontology_spec.md`(온톨로지 명세), `ontology/neo4j_mapping.md`(저장 매핑 — F-09/F-10/F-11/F-12 구현 기준)
 - 기술 스택은 **[제안]** 상태다(PRD Q1~Q3). 아래 시그니처는 제안 스택(Python 3.11 + FastAPI + Neo4j + React/TS)을 전제로 작성했으며, 스택이 바뀌면 planner가 이 문서를 개정한다.
 - 관계 유형 코드(`HOLDS_SHARES` 등)는 **기능 간 교환용 논리 코드**다. 온톨로지 클래스/프로퍼티 IRI와의 매핑은 ontology-architect가 `docs/04_ontology_spec.md`에서 정의하며, 프로그래머는 그 매핑을 따른다.
@@ -72,6 +72,11 @@
 | | | **D-399, 사용자 확정**(백테스트 규칙 5건). (1) **F-05**: FY2022 원문의 판 선택, 위니아 추가 (2) **F-30**: 확인 기간 6개월, 가설 기업 순위 제외, SC-13 기준값 조정은 엔진 실행 전까지만. 완료 조건 1줄 추가 (3) **F-13**: "비활성화 가능" 문구를 D-398 ⑥(가설로만 표시, 상한 0.1)으로 정리 | F-05, F-13, F-30 |
 | v0.2.20 | 2026-12-27 | **T-117, SC 기준값 불변**. (1) **F-33**(D-408 사용자 확정, D-409·D-410): 추출 방식 ②로 M3 채택. 규칙과 Haiku가 나눠 맡는 일, 두 단계, 애매한 칸 이름의 확인 방법, 50문서 판정, 스키마에 넘길 세 경로, 미결정 4건. "규칙 미분류 청크만 LLM"과 "판정은 확인용 20문서" 문구를 바꿨다. 유료 호출 승인액은 $0 (2) **F-15·F-16**: 머리 설명을 방식 ②에 맞춤 (3) **F-30**(D-403·D-407 사용자 확정): 태영건설 라벨의 판정 규칙과 네 가지 결과, 완료 조건 1줄, 미결정 1건 | 1장, F-15, F-16, F-30, F-33 |
 | v0.2.21 | 2026-12-27 | (1) **F-30**: SC-13에서 보는 순위를 판정용 라벨 수(K)로 바꿈, 기준값 0.5와 기준선 조건은 불변(D-418 사용자 확정). 발주처 규칙(D-416 사용자 확정), 채권이 확인된 공동 주주(D-417 pm 결정), 라벨 값 `CLIENT`, 지표와 완료 조건, 미결정 질문에 평가 방식 추가 (2) **F-33**: 우선순위 Must(D-412) | 1장, F-30, F-33 |
+| v0.2.22 | 2026-12-28 | **W6 문구 반영, SC 기준값·매칭 규칙·판정 규칙 불변.** (1) **CR-22**(ontology-architect, 스키마 v0.2.2, spec 17장, D-421): 원문 규칙 추출 관계도 `extraction_id` 필수, `ExtractionActivity`에 `rule_version` 추가와 세 조합, `make_extraction_id`에 규칙 버전, F-09 적재 전 검사와 저장, F-16 대표 경로·근거 순서·한 번에 합치기·보고서. 완료 조건을 F-00·F-09·F-16에 1줄씩 추가 (2) **F-33**: 경우 2의 기준을 "표 쪽에도 모두 있고 값이 같음"으로 좁힘(spec 17.5), 합치기 보고 항목(D-419), 스키마 절을 T-118 결과로 바꿈, 미결정 2번 해소·4번 일부 해소(D-412) | 0.4, F-00, F-09, F-16, F-33 |
+| | | (3) **F-13**: `top_k` 기본값 50이 백테스트의 K보다 작을 수 있어 F-30이 직접 넘긴다고 적음(기본값 불변, D-418) (4) **F-30**: 한국금융지주는 채권이 확인돼 일반 규칙으로도 판정용이라고 고침(D-420, D-422). 판정은 그대로 | F-13, F-30 |
+| | | (5) **F-15**(CR-22, spec 17.12): `ExtractionResult`의 `model`·`prompt_version`을 선택으로 바꾸고 `rule_version` 추가, `raw_response_path`를 지금 코드와 같이 선택으로 표기. 캐시 형식 불변 | F-15 |
+| | | (6) **T-119 캔버스 초안에 맞춤**: F-16 회귀 기준의 예외(`"rule_version": null` 키), F-09 거부 사유 이름 2개와 검사 순서, F-33 `skipped_rows`·표의 네 부류·추출 범위(F-15 프롬프트 v4), F-33 1단계 완료 조건을 T-119(F-16 출력까지)와 T-120(F-29 점수)으로 나눔 | F-09, F-16, F-33 |
+| v0.2.23 | 2026-12-28 | **D-427(T-119 QA 1회차 뒤 수정, 캔버스 2.8), SC 기준값 불변.** (1) **F-33**: 여러 회사가 나오는 섹션에서 반대쪽 회사를 정하는 규칙, 못 정한 표는 `AMBIGUOUS`, `section_chunks`·`other_party_name`·`PendingTable.note` 추가, 지급 의무인지 모르는 보증은 건너뛰고 셈 (2) **F-16·F-33**: 경우 2·3의 구현을 T-121로 미뤘다고 고침(D-424) | F-16, F-33 |
 
 ---
 
@@ -196,6 +201,8 @@ class Evidence(BaseModel):
     section_id: str | None = None        # 사업보고서 목차 번호(예: "XI.3") = F-14 Chunk.section_id. method=LLM 관계의 근거는 필수
     source_text_sha1: str | None = None  # LLM에 준 청크 원문(UTF-8)의 SHA-1, 소문자 hex 40자 = F-14 Chunk.text_sha1. method=LLM 근거 필수
                                          # SC-09 검증: (rcept_no, section_id)로 청크 재생성 → sha1 대조 → 정규화 snippet 부분 문자열 검사(spec 16.2)
+    # [v0.2.22, CR-22] 원문 규칙 추출 관계(아래 props의 extraction_id 규칙)의 근거도 LLM 관계와 같이 snippet·section_id·source_text_sha1이 필수다.
+    #   근거는 모두 DART_DOC이어야 한다(spec 17.7)
     # [v0.2.9, CR-14] snippet 500자 초과는 **말줄임표 없이 앞 500자**로 자른다(말줄임표를 붙이면 부분 문자열 검사가 깨짐).
     #   doc_locator는 사람이 보는 위치 설명(예: "XI.3 채무보증 내역 표 2행"), 기계 검증 키는 section_id + source_text_sha1
     # [v0.2.9, CR-18] FTC_API 근거: api_endpoint 필수("appnGroupSttusList" | "affiliationCompSttusList"),
@@ -227,6 +234,8 @@ class Relation(BaseModel):
                                 #   그 밖(M1 DART_API·공정위 MEMBER_OF_GROUP·픽스처 고정 ID)은 위 6개 값 공식 그대로 → 기존 ID 불변(재적재 0).
                                 #   ID 형식 ^rel:[0-9a-f]{16}$ 불변. 이유: 같은 청크·같은 발췌문에서 금액·채권자·기간만 다른 병합 그룹이
                                 #   같은 ID를 내던 빈틈(D-253) 제거. 스키마 v0.2.1(architect)
+                                # [v0.2.22, CR-22] F-16이 만드는 규칙 추출 관계(method=RULE)도 LLM 관계와 같은 7개 값 공식을 쓴다
+                                #   (`neo4j_mapping.md` 2.4)
     rel_type: RelType
     src_id: str
     dst_id: str
@@ -263,8 +272,12 @@ class Relation(BaseModel):
         #   purchase_ratio: float | None — %, 0~100. **매출처(dst)가 공시**한 "매출처 매입 중 이 공급사 비중". sales_ratio와 섞지 않는다
         #   product: str | None          — 품목 원문
         #   amount_orig / currency / amount_krw — 매출액이 공시된 경우만(선택, 위 GUARANTEES 규칙과 같음)
-        # [v0.2.9, CR-14] 모든 유형 공통: extraction_id: str — **method == "LLM"이면 필수, 그 밖 method는 키 금지**.
-        #   "ext:"+sha1(model_id|prompt_version|pipeline_version)[:16] = ids.make_extraction_id(). ExtractionActivity 레코드를 가리킨다
+        # [v0.2.22, CR-22] 모든 유형 공통: extraction_id: str — v0.2.9의 "LLM이면 필수, 그 밖 method는 금지"를 대체(spec 17.2·17.7)
+        #   - method == "LLM": 필수. rule_version이 없는 활동을 가리킨다
+        #   - method == "RULE"이고 근거에 DERIVED·USER가 하나도 없음(원문 규칙 추출): 필수. rule_version이 있는 활동을 가리킨다
+        #   - method == "RULE"이고 근거에 DERIVED나 USER가 하나라도 있음(파생·가설): 키 금지
+        #   - method == "STRUCTURED_API": 키 금지
+        #   값은 관계마다 1개이며 ids.make_extraction_id()로 만든다(공식은 아래 ExtractionActivity)
         # MEMBER_OF_GROUP: 전용 props 없음. 출처는 근거 source_type(FTC_API / DART_DOC)로 구분, method는 STRUCTURED_API 또는 LLM만
     basis_date: date            # 보고 기준일 (예: 2023-12-31)
     disclosed_at: date          # 근거 공시 접수일
@@ -274,6 +287,8 @@ class Relation(BaseModel):
     confidence: float = Field(ge=0, le=1)
         # [v0.2, CR-08] STRUCTURED_API 기본 1.0. 단 끝점 엔터티 해소가 FUZZY면 해소 점수(1.0 미만, F-08).
         # LLM: LLM confidence x 해소 점수(F-16)
+        # [v0.2.22, CR-22] 원문 규칙 추출(RULE): 추출 경로마다 정해 둔 값 x 해소 점수(F-16과 같은 계산, spec 17.8).
+        #   경로 A는 임시 1.0, 경로 B는 T-121 캔버스에서 정한다(D-412). 1.0은 정확도 100%가 아니라 모델 확신도가 없다는 뜻이다
     evidence_ids: list[str] = Field(min_length=1)
 
 EventType = Literal[
@@ -310,11 +325,22 @@ class FinancialFact(BaseModel):
     evidence_ids: list[str] = Field(min_length=1)
 
 class ExtractionActivity(BaseModel):
-    # [v0.2.9, CR-14] LLM 추출 설정 1개(실행 단위 아님, spec 16.2). F-16이 출력, F-09가 :ExtractionActivity 노드로 적재
-    extraction_id: str          # "ext:"+sha1(model_id|prompt_version|pipeline_version)[:16] = ids.make_extraction_id()
-    model_id: str               # 모델 공급자의 모델 ID 원문(F-15 --model 설정값)
-    prompt_version: str         # F-15 프롬프트 버전
+    # [v0.2.9, CR-14] 추출 설정 1개(실행 단위 아님, spec 16.2). F-16이 출력, F-09가 :ExtractionActivity 노드로 적재
+    # [v0.2.22, CR-22] 규칙 추출도 담는다: model_id·prompt_version은 선택으로 바뀌고 rule_version이 추가됨(spec 17.2~17.4)
+    extraction_id: str          # ids.make_extraction_id(). 해시 입력은 경로마다 다르다
+                                #   C: "ext:"+sha1(model_id|prompt_version|pipeline_version)[:16]  (v0.2.9와 같음, 기존 ID 불변)
+                                #   B: "ext:"+sha1(model_id|prompt_version|pipeline_version|rule_version)[:16]
+                                #   A: "ext:"+sha1(||pipeline_version|rule_version)[:16]  (모델·프롬프트는 빈 문자열)
+    model_id: str | None = None         # 모델 공급자의 모델 ID 원문(F-15 --model 설정값). 모델을 쓰지 않으면 None, 규칙 이름을 넣지 않는다
+    prompt_version: str | None = None   # 관계 추출(F-15) 또는 칸 뜻 판단(F-33) 프롬프트 버전. 두 프롬프트의 버전 이름은 서로 달라야 한다
     pipeline_version: str       # F-16 후처리(단위 정규화·해소·confidence 계산) 버전
+    rule_version: str | None = None     # F-33 RULES_VERSION. 코드가 표의 행을 읽은 활동에만
+    # 아래 세 조합만 받는다. 그 밖은 검증 오류. 버전 문자열에 "|"를 쓸 수 없다
+    #   경로                           method  model_id·prompt_version  rule_version
+    #   A 규칙만                       RULE    둘 다 없음               있음
+    #   B LLM이 칸 뜻, 코드가 행       RULE    둘 다 있음               있음
+    #   C LLM만                        LLM     둘 다 있음               없음
+    # method가 RULE이어도 B는 LLM을 쓴 관계다. A와 B는 활동의 model_id 유무로 구분한다
     # 실행별 토큰·비용은 F-15 리포트에만 남기고 그래프에 넣지 않는다
 
 # ---- 질의 결과 모델 (F-11~F-13, F-17, F-22 공용) ----
@@ -517,8 +543,12 @@ class ImpactResult(BaseModel):
       ```python
       def make_fact_id(entity_id: str, fiscal_year: int, account: str, fs_div: str) -> str
           # [CR-15] make_id("fin", entity_id, str(fiscal_year), account, fs_div)  → "fin:" + 16 hex
-      def make_extraction_id(model_id: str, prompt_version: str, pipeline_version: str) -> str
+      def make_extraction_id(model_id: str | None, prompt_version: str | None, pipeline_version: str,
+                             rule_version: str | None = None) -> str
           # [CR-14] make_id("ext", model_id, prompt_version, pipeline_version)  → "ext:" + 16 hex
+          # [v0.2.22, CR-22] rule_version이 없으면 위 공식 그대로(기존 ID 불변). 있으면 해시 입력 끝에 더한다:
+          #   make_id("ext", model_id or "", prompt_version or "", pipeline_version, rule_version)
+          #   값에 "|"가 있으면 ValueError(spec 17.4)
       def make_group_id(ftc_group_code: str | None, group_name: str | None = None) -> str
           # [CR-16] 코드가 있으면 "GRP:" + 코드(해시 아님), 없으면 "GRP:NAME-" + sha1(normalize_corp_name(group_name))[:12]
           #   둘 다 없거나 빈 문자열이면 ValueError
@@ -541,6 +571,7 @@ class ImpactResult(BaseModel):
   - [ ] [v0.2.9, M2] M1 픽스처·M1 JSONL(새 필드 없음)이 새 모델로 그대로 읽히고 직렬화 왕복이 같다(하위호환), 기존 `ids` 함수 결과 불변
   - [ ] [v0.2.12, CR-20] (D-254 반영, 2026-12-09) `tests/common/test_ids_merge_key.py`(T-83 캔버스 S5): ① `merge_key` 생략 = `None` = `""` 세 ID가 같고 6개 값 공식 직접 계산값과 같음 ② 같은 6개 값에 채권자만·금액만·통화만·시작일만·종료일만 다른 `llm_merge_key` 5쌍 → ID 모두 다름 ③ 같은 키 → 같은 ID ④ `llm_merge_key(100, …) == llm_merge_key(100.0, …) == llm_merge_key(Decimal("100"), …)` ⑤ 금액 정규화 예시 6개 ⑥ 채권자 이름에 `|`·`,`·`"`·한글 — 다른 이름이면 다른 키, `json.loads`로 원래 칸 복원 ⑦ 모든 칸 None → `'["","","","",""]'`, 이 키를 넣은 ID ≠ 인자 생략 ID ⑧ 오류 입력(bool·NaN·inf 금액, 문자열·`datetime` 날짜, 숫자 통화) → 지정 예외 ⑨ ID 형식 `^rel:[0-9a-f]{16}$`. 그리고 (S6) 기존 `tests/common/test_ids.py`·`test_ids_qa.py`·`test_fixtures.py`·`test_fixtures_m2.py`가 수정 없이 통과(M1·FTC·픽스처 ID 불변)
   - [ ] [v0.2.9, M2] 픽스처 M2 행: 신용보강 `enhancement_type` 전부 영문 코드, LLM 관계 전부 `extraction_id`(가리키는 `extraction_activities.jsonl` 행 존재), 그 밖 method 관계에는 없음, LLM 관계 근거 전부 DART_DOC + `section_id` + `source_text_sha1`(40 hex) + snippet, FTC 근거 `api_endpoint` ∈ {`appnGroupSttusList`, `affiliationCompSttusList`}, KRW 아닌 금액에 `amount_krw` 없음, FinancialFact 전부 `fact_id`
+  - [ ] [v0.2.22, CR-22] `make_extraction_id`: 경로 A·B·C의 값이 0.4 공식과 같고(직접 계산한 sha1과 비교), `rule_version`을 생략하면 예전 ID와 같으며, 값에 `|`가 있으면 `ValueError`. `ExtractionActivity`는 0.4의 세 조합만 통과하고 그 밖은 검증 오류. 픽스처에는 규칙 관계를 더하지 않는다(spec 17.11 권고, 위 픽스처 AC는 그대로)
 
 ### F-01 DART API 클라이언트 (M1, Must)
 
@@ -961,7 +992,23 @@ class ImpactResult(BaseModel):
     - **FinancialFact**: MERGE 키 = `fact_id` 하나(기존 4속성 MERGE 대체). 기존 `:FinancialFact` 노드가 있으면 fact_id를 채운 뒤 제약 생성. `(:FinancialFact)-[:FACT_OF]->(:Entity)`, `value_krw`는 FLOAT 그대로.
     - **ExtractionActivity**: 새 메서드 `load_extraction_activities(items: Iterable[ExtractionActivity]) -> LoadStats` — `:ExtractionActivity` 노드, `extraction_id` MERGE. CLI `--all` 순서: ensure_schema → entities → evidence → extraction_activities → relations → financials → compute_valid_to. ~~입력 파일 경로는 M2 적재 캔버스에서 확정(제안 `data/normalized/extraction/activities.jsonl`).~~ [v0.2.12] **(D-248 반영, 2026-12-09)** 추출 활동 입력 kind = **`extraction_activities`**(픽스처 파일 이름과 같음 — `{input_dir}/extraction_activities/*.jsonl` 또는 `{input_dir}/extraction_activities.jsonl`, 기존 입력 파일 찾기 규칙, 상세 `docs/specs/T-66.md` R8). [제안] 경로 `extraction/activities.jsonl`은 쓰지 않는다(pm 확정, D-248 (2)). F-16 출력도 같은 kind 폴더: `data/normalized/{relations,evidence,entities,extraction_activities}/llm_{tag}.jsonl`(D-248 (9)).
     - **M2 관계 속성 변환**: `start_date`·`end_date` → DATE, `amount_krw` → INTEGER, `amount_orig`·`sales_ratio`·`purchase_ratio` → FLOAT, 나머지 STRING. Evidence `section_id`·`source_text_sha1` 저장(없으면 속성 없음). 집단 엔터티 `controlling_person_name`·`group_category`, 레이블 `:BusinessGroup`·`:AnonymousCounterparty`.
-    - **적재 전 검사 추가 ~~3개~~ 4개(거부 + 사유 집계)** [v0.2.13] **(D-256 반영, 2026-12-09)**: `amount_krw`가 있는데 `currency != "KRW"` → `amount_krw_non_krw`, CREDIT_ENHANCEMENT에 `enhancement_type` 없음 또는 코드 목록 밖 → `missing_enhancement_type`, method=LLM 관계에 `extraction_id` 없음(또는 다른 method에 있음) → `extraction_id_rule`. ~~가리키는 ExtractionActivity 노드가 없으면 evidence 미존재와 같이 거부.~~ 가리키는 ExtractionActivity 노드가 없으면 → `extraction_not_found`(4번째 검사, D-248 (3)). 4개 검사는 기존 검사(빈 ID·중복 ID·유형·근거·끝점) 다음에 `extraction_id_rule` → `extraction_not_found` → `amount_krw_non_krw` → `missing_enhancement_type` 순서(상세 `docs/specs/T-66.md` R5). 기존 3개 검사의 의미는 그대로.
+    - **적재 전 검사 추가 ~~3개~~ 4개(거부 + 사유 집계)** [v0.2.13] **(D-256 반영, 2026-12-09)**: `amount_krw`가 있는데 `currency != "KRW"` → `amount_krw_non_krw`, CREDIT_ENHANCEMENT에 `enhancement_type` 없음 또는 코드 목록 밖 → `missing_enhancement_type`, method=LLM 관계에 `extraction_id` 없음(또는 다른 method에 있음) → `extraction_id_rule`. ~~가리키는 ExtractionActivity 노드가 없으면 evidence 미존재와 같이 거부.~~ 가리키는 ExtractionActivity 노드가 없으면 → `extraction_not_found`(4번째 검사, D-248 (3)). 4개 검사는 기존 검사(빈 ID·중복 ID·유형·근거·끝점) 다음에 `extraction_id_rule` → `extraction_not_found` → `amount_krw_non_krw` → `missing_enhancement_type` 순서(상세 `docs/specs/T-66.md` R5). 기존 3개 검사의 의미는 그대로. [v0.2.22] `extraction_id_rule`의 기준은 아래 CR-22 항목이 대체한다.
+    - **[v0.2.22, CR-22] 추출 활동 검사와 저장**(spec 17.7·17.12, `neo4j_mapping.md` 2.4·3장):
+      - `extraction_id_rule`은 `method`와 근거의 `source_type`으로 판단한다. 그래서 적재기의 근거 조회가 `source_type`도 돌려줘야 한다.
+
+        | `method` | 근거 | `extraction_id` |
+        |---|---|---|
+        | LLM | 적재기는 출처를 보지 않는다(SHACL이 본다) | 필수 |
+        | RULE | DERIVED·USER가 하나도 없음(원문 규칙 추출) | 필수 |
+        | RULE | DERIVED나 USER가 하나라도 있음(파생·가설). 원문 근거가 섞여 있어도 같다 | 금지 |
+        | STRUCTURED_API | - | 금지 |
+
+      - `extraction_not_found`: 활동 조회 대상에 LLM뿐 아니라 RULE 관계도 넣는다. 빠뜨리면 규칙 관계가 모두 거부된다.
+      - **활동의 짝**: LLM은 `rule_version`이 없는 활동, RULE은 있는 활동만 가리킬 수 있다. 어긋나면 거부한다.
+      - **원문 규칙 추출의 근거**: 모두 DART_DOC이어야 하며, DART_API가 섞이면 거부한다(D-421 (3)).
+      - **사유 이름과 검사 순서**(T-119 캔버스 2.2): `extraction_id_rule` → `rule_evidence_source`(새, 원문 규칙 추출에 DART_DOC이 아닌 근거가 있음) → `extraction_not_found` → `extraction_activity_mismatch`(새, 활동의 짝이 어긋남) → `amount_krw_non_krw` → `missing_enhancement_type`. 위 v0.2.13의 순서를 대체한다.
+      - `load_extraction_activities`: `rule_version`을 저장하고, 0.4의 세 조합이 아니면 `invalid_props`로 거부한다. 없는 값은 속성을 만들지 않는다.
+      - 제약 9·인덱스 16과 `compute_valid_to()`는 그대로다. `valid_to`는 `method`가 아니라 근거 출처로 계산하므로 규칙 추출 관계에는 DART_DOC 규칙이 적용된다.
     - **`compute_valid_to()` M2 규칙**: 0.5 [v0.2.9, CR-17] — DART_DOC 범위 키 `(filer_id, "DART_DOC", rel_type)`·추출 1건 이상 보고서만 N, FTC 범위 키 `("FTC_API", api_endpoint, rel_type)`·다음 지정년월 완전 수집(F-07 매니페스트 요약)일 때만 N의 1일 — [v0.2.13] **(D-256 반영, 2026-12-09)** 완전 수집 판정은 `compute_valid_to(ftc_completeness=load_ftc_completeness(매니페스트))`로 넘기며(CLI `--ftc-manifest`), 범위 키 선택은 주 근거 `source_type`(DART_API·DART_DOC·FTC_API)으로 한다(D-248 (1), T-66 R6). M1 STRUCTURED_API(DART_API) 규칙·결과는 그대로.
 - **완료 조건**:
   - [ ] 픽스처 적재 2회 후 노드·관계 수 동일(멱등)
@@ -985,6 +1032,7 @@ class ImpactResult(BaseModel):
   - [ ] [v0.2.9, CR-15] FinancialFact 2회 적재 후 노드 수 동일(fact_id MERGE), 같은 fact_id 값 변경 시 덮어씀
   - [ ] [v0.2.9, CR-12·CR-14] ~~적재 전 검사 3개 각각 거부 테스트(`amount_krw_non_krw`·`missing_enhancement_type`·`extraction_id_rule`)~~ [v0.2.13] 적재 전 검사 4개 각각 거부 테스트(`amount_krw_non_krw`·`missing_enhancement_type`·`extraction_id_rule`·`extraction_not_found`, D-248 (3)) **(D-256 반영, 2026-12-09)**, M2 날짜 props가 DATE·`amount_krw`가 INTEGER(타입 검사 질의)
   - [ ] [v0.2.9, CR-17] M2 픽스처 적재 후 `compute_valid_to()` 결과가 `ontology/examples_m2.ttl`의 `kg:validTo`와 일치(예: FY2022 보증 → FY2025 보고서 접수일, 2025-05 지정 소속 → 2026-05-01), 추출 0건 보고서는 닫지 않음, 다음 지정년월이 불완전 수집이면 닫지 않음, M1 관계 valid_to 불변
+  - [ ] [v0.2.22, CR-22] 원문 규칙 RULE + 활동 → 적재, 원문 규칙 RULE + 활동 없음 → 거부, 파생 RULE + 활동 → 거부, STRUCTURED_API + 활동 → 거부, `method`와 활동의 짝이 어긋남 → 거부. D-421 (3)의 두 경우(DERIVED와 원문 근거가 섞인 관계에 활동이 있음, RULE 근거에 DART_API가 섞임)도 거부
 
 ### F-10 RDF 내보내기(FIBO 정렬) + SHACL 검증 (M2, Should)
 
@@ -1302,6 +1350,7 @@ for target:
                    top_k: int = 50, listed_only: bool = True) -> ImpactResult
   class ImpactParams(BaseModel): ...   # config/impact.yaml 로드, 위 표 값
   ```
+  - [v0.2.22] **`top_k` 기본값 50은 백테스트의 K보다 작을 수 있다.** K는 판정용 라벨 수이고(D-418, F-30), 네 가지 결과는 각각 자기 라벨 수를 K로 쓴다. 기본값으로 부르면 순위 목록이 K에 못 미치게 잘려 재현율이 실제보다 낮게 나올 수 있다. 그래서 F-30은 기본값에 기대지 않고 필요한 순위까지 나오도록 `top_k`를 직접 넘긴다. 넘길 값은 F-30 캔버스에서 정하며, 순위에서 빼는 수혜 가설 기업도 `top_k`에 세는지 함께 확인한다. 기본값은 그대로 둔다
   - `limitations` 기본 문구: 공시 관계만 반영, 비공시 PF/ABCP 미포함, 익명 거래처 미반영 등
 - **완료 조건**:
   - [ ] 픽스처에서 손으로 계산한 점수와 일치(5개 케이스)
@@ -1339,7 +1388,7 @@ for target:
 
 ### F-15 LLM 관계 추출기 (M2, Must, 난이도 상)
 
-> [v0.2.17] **D-367 — M2 구현 완료·측정 미달(T-79, D-366), 운영 실행·SC 판정은 M3.** Haiku 5.5 3회차 개발용 재현율 SC-07 0.113·SC-08 0.151(`docs/reports/t79_report.md`). 유니버스 실행(T-80)과 SC-07·08·09 판정은 M3에서, [v0.2.20] 추출 방식은 ②로 정해졌다(D-408, 사용자). M3에서 F-15는 **표 밖 문장**을 맡고, 애매한 표는 칸 뜻만 판단한다. 표의 행은 F-33이 읽는다. 유료 호출 승인액은 $0이다. SC 기준값·인터페이스·AC 불변.
+> [v0.2.17] **D-367 — M2 구현 완료·측정 미달(T-79, D-366), 운영 실행·SC 판정은 M3.** Haiku 5.5 3회차 개발용 재현율 SC-07 0.113·SC-08 0.151(`docs/reports/t79_report.md`). 유니버스 실행(T-80)과 SC-07·08·09 판정은 M3에서, [v0.2.20] 추출 방식은 ②로 정해졌다(D-408, 사용자). M3에서 F-15는 **표 밖 문장**을 맡고, 애매한 표는 칸 뜻만 판단한다. 표의 행은 F-33이 읽는다. 유료 호출 승인액은 $0이다. SC 기준값·인터페이스·AC 불변. [v0.2.22] 다만 `ExtractionResult`의 버전 칸은 아래 인터페이스의 CR-22대로 바뀐다.
 
 - **설명**: Claude API로 청크에서 관계를 구조화 추출. 출력은 JSON 스키마 강제(tool use 또는 structured output). 모델명은 설정값(PRD Q3).
 - **출력 스키마**:
@@ -1367,22 +1416,27 @@ for target:
   - [v0.2.9, CR-19] **`rel_type` 허용 값**: GUARANTEES, CREDIT_ENHANCEMENT, SUPPLIES_TO, 그리고 **MEMBER_OF_GROUP은 Q7 (b) 경로(사업보고서 계열회사 현황 추출)를 쓸 때만**(설정으로 켬, 기본 꺼짐). **HOLDS_SHARES는 출력하지 않는다**(정형 API F-03이 있음) — 위 예시의 `HOLDS_SHARES`는 v0.2.9부터 허용 값이 아니다. 도구(JSON) 스키마 enum에서 빼고, 응답에 나오면 F-16이 폐기(사유 `REL_TYPE_NOT_ALLOWED`).
   - [v0.2.9, CR-12] `enhancement_type`은 **원문 한글 그대로**(채무보증 | 채무인수 | 자금보충 | 책임준공 | 기타) 낸다 — 영문 코드·GUARANTEES 전환은 F-16이 한다. `amount_basis`: 원문이 한도인지 잔액(실행액)인지. 둘 다 있으면 BALANCE 값 1건, 알 수 없으면 UNSPECIFIED. `currency`는 ISO 4217 3자리. `amount`는 원문 숫자, 단위는 `amount_unit_raw`(곱하기는 F-16).
   - [v0.2.14] **(D-258 (a) 사용자 결정 2026-12-10) 선택 필드 `product`**: SUPPLIES_TO 관계의 **거래 품목 원문 문자열**(예: "반도체 기판"). 원문에 품목이 없으면 `null`이거나 키를 생략한다(둘 다 허용, 같은 뜻). 원문 표기 그대로 — 요약·번역·분류 코드화·여러 품목 합치기 재작성 금지(원문 한 칸에 여러 품목이 적혀 있으면 그 칸 그대로). 빈 문자열은 `null`과 같게 본다(도구 스키마에서 금지하거나 F-15가 `null`로 바꿈 — T-76 후속 캔버스에서 정함). SUPPLIES_TO가 아닌 유형은 `null`(값이 와도 F-16이 저장하지 않음). 이 필드는 F-16 [CR-13] "`product` 원문"의 입력이고 0.4 SUPPLIES_TO `props.product`로 그대로 간다. 필수 필드·TP 판정 조건이 아니다.
-  - [v0.2.9, CR-14] `ExtractionResult`의 `model`·`prompt_version`은 F-16이 `ExtractionActivity`(+ F-16 `pipeline_version`)를 만드는 입력이다. `model`은 모델 ID 원문(설정값) 그대로.
+  - [v0.2.9, CR-14] `ExtractionResult`의 `model`·`prompt_version`은 F-16이 `ExtractionActivity`(+ F-16 `pipeline_version`)를 만드는 입력이다. `model`은 모델 ID 원문(설정값) 그대로. [v0.2.22, CR-22] `rule_version`도 같은 입력이다. 모델을 쓰지 않은 결과(경로 A)는 `model`과 `prompt_version`을 비운다.
 - **인터페이스**:
   ```python
   class LlmExtractor:
       def __init__(self, settings: Settings, model: str, prompt_version: str): ...
       def extract(self, chunk: Chunk) -> ExtractionResult
   class ExtractionResult(BaseModel):
-      chunk_id: str; model: str; prompt_version: str
+      chunk_id: str
+      # [v0.2.22, CR-22] model·prompt_version은 선택으로 바뀌고 rule_version이 추가됨(spec 17.12, 구현 T-119).
+      #   허용 조합은 0.4 ExtractionActivity의 A·B·C 세 가지뿐이다. LlmExtractor.extract()의 결과는 C다
+      model: str | None = None
+      prompt_version: str | None = None
+      rule_version: str | None = None     # F-33 RULES_VERSION. LLM만 쓴 결과(C)는 None
       relations: list[dict]     # 위 스키마
       input_tokens: int; output_tokens: int; latency_ms: int
-      raw_response_path: Path   # data/raw/llm/{chunk_id}_{prompt_version}.json
+      raw_response_path: Path | None = None   # data/raw/llm/{chunk_id}_{prompt_version}.json. LLM 응답이 없으면 None(지금 코드와 같음)
   # CLI: python -m kgraph.extract.run --rcept-list targets.txt --model <설정값> --budget-usd 50
   ```
   - 프롬프트는 `src/kgraph/extract/prompts/{prompt_version}.md`로 버전 관리
   - [v0.2.15] **(D-304·D-305 반영, 2026-12-14) 프롬프트 v2의 공급계약 기준**: 프롬프트 v2부터 II.4의 건별 수주현황 표(발주처별 도급액·완성공사액·계약잔액)에서는 SUPPLIES_TO를 출력하지 않는다. II.4의 주요 매출처와 거래처가 적힌 매출실적은 지금처럼 출력한다. XI.1 실적표는 당기 판매·공급금액이 0보다 큰 계약만 당기 금액으로 출력한다. 이 XI.1 조건은 확정이다(사용자 결정 2026-12-14, 3장 U-14). 상세 기준은 `docs/specs/T-92.md` 2.3이며 정답셋과 같은 기준을 쓴다. 짝이 되는 F-14 규칙 v2는 T-92 단계 C에서 기본값이 된다. 프롬프트 v2는 실행할 때 `--prompt-version v2`로 지정한다(CLI 기본값은 `v1`).
-  - 같은 (chunk_id, model, prompt_version)은 캐시 재사용, 재호출 없음
+  - 같은 (chunk_id, model, prompt_version)은 캐시 재사용, 재호출 없음. [v0.2.22, CR-22] `rule_version`을 더해도 캐시 형식은 바뀌지 않는다
   - 예산(`--budget-usd`) 초과 예상 시 중단
   - [v0.2.7, D-161 (1)(2)] ~~모델은 Haiku 5.5·Sonnet 5.5를 F-29 정답셋으로 비교해 SC-07·08을 넘는 것 중 싼 쪽, Opus 5.5는 둘 다 미달일 때만 시험.~~ ([v0.2.11] 아래 D-237 항목으로 대체) 추출 대상은 PRD Q4 (b) 유니버스(약 300~500사 × 3개년). **M2 전체 LLM 비용 상한 $300**(실행별 `--budget-usd`의 합이 이를 넘지 않게, 50% 사용 시 pm 알림). 대량 실행은 Batch API(50% 할인) 사용을 검토한다. 위 CLI 예시의 `50`은 예시값이다.
   - [v0.2.10, D-189 (3)·D-192·D-199·D-200] **비용 통제(실행 규칙)**:
@@ -1407,7 +1461,7 @@ for target:
 
 ### F-16 추출 후처리·적재 정책 (M2, Must)
 
-> [v0.2.17] **D-367 — M2 구현 완료·측정 미달(T-79, D-366), 운영 실행·SC 판정은 M3.** M2에서는 LLM 관계를 적재하지 않는다(T-81b M3). `f16-0.2.0` 후처리는 M3에서 F-15·F-33 출력에 그대로 쓴다. 인터페이스·AC 불변. [v0.2.20] 다만 F-33 관계의 출처 기록(`method`, 추출 활동)은 T-118 결과에 맞춰 T-119에서 고친다(F-33).
+> [v0.2.17] **D-367 — M2 구현 완료·측정 미달(T-79, D-366), 운영 실행·SC 판정은 M3.** M2에서는 LLM 관계를 적재하지 않는다(T-81b M3). `f16-0.2.0` 후처리는 M3에서 F-15·F-33 출력에 그대로 쓴다. 인터페이스·AC 불변. [v0.2.20] 다만 F-33 관계의 출처 기록(`method`, 추출 활동)은 T-118 결과에 맞춰 T-119에서 고친다(F-33). [v0.2.22] 고칠 내용은 아래 [CR-22] 항목이다. 금액·해소·임계값 규칙은 바뀌지 않는다.
 
 - **설명**: LLM 결과를 검증·정규화해 `Relation`으로 만들고 F-09로 적재 가능한 JSONL을 쓴다.
 - **처리 순서**: (1) `evidence_text`가 청크 원문에 존재하는지 검사(공백·줄바꿈 정규화 후 부분 문자열) — 없으면 폐기(SC-09) (2) 금액 단위 정규화(원/천원/백만원/억원, 외화는 원통화 보존 + KRW 환산 없음 표시) (3) subject/object 엔터티 해소(F-08), 익명은 `ANONYMOUS` 엔터티(보고 회사별 고유, ID는 `ids.make_anonymous_id(보고회사 corp_code, 원문명)` = `ANO:` 형식 [v0.2, CR-06]). Evidence `filer_id` = 보고 회사(CR-05). [v0.2.16, CR-21] **(D-359·T-98 반영, 2026-12-23) 자기 지칭어 가드**: 해소 전에 subject·object가 자기 지칭어(`config/extract_policy.yaml` `self_reference_names`, 공백·바깥 괄호 한 쌍 제거 뒤 완전 일치, 부분 일치 아님)이면 `UNR:` 엔터티를 만들지 않고 폐기(`SELF_REFERENCE`, 검토 대기열 기본 사유). 보고 회사로 바꾸지 않는다(지칭 대상은 문맥이 정함 — 지주회사 보고서의 자회사 항목 등, `docs/reports/t98_confidence_rule.md` 4.3) (4) ~~confidence = LLM confidence x 해소 점수~~ [v0.2.16, CR-21] confidence = LLM confidence × (**해소된 끝점** 점수의 최솟값, 해소된 끝점이 없으면 1). 해소된 끝점 = 기준 엔터티 ID를 얻은 끝점(CORP_CODE·EXACT·ALIAS 1.0, FUZZY 0.9~0.9999). 미해소(`UNR:`)·인물(`PER:`)·익명(`ANO:`) 끝점은 곱하지 않는다(해소기의 미해소 점수 0.0을 쓰지 않음). 미해소 끝점은 `UNR:` 엔터티(`is_resolved=false`)로 출력·적재하고, 미해소 끝점이 있는 관계 수는 후처리 리포트에 유형별로 집계한다(검토 대기열에 넣지 않음). F-08 CR-08·스키마 16.16과 같은 규칙 (5) 임계값(`config/extract_policy.yaml`, 기본 0.6) 미만은 `data/normalized/review_queue.jsonl`로 [v0.2.16, CR-21] — 임계값은 (4)의 confidence에 적용하며 미해소 여부는 폐기 사유가 아니다 (6) 같은 관계가 정형 API와 겹치면 정형 API 우선, LLM 관계는 evidence만 추가
@@ -1426,6 +1480,10 @@ for target:
   PIPELINE_VERSION: str         # [v0.2.9, CR-14] F-16 후처리 버전(~~모듈 상수 또는 ExtractPolicy 필드 — 캔버스에서 정함~~)
                                 # [v0.2.12] (D-248 반영, 2026-12-09) 모듈 상수 PIPELINE_VERSION = "f16-0.1.0" = 정책 yaml 값
                                 #   (불일치 시 오류). CR-20(D-254)은 T-77 review 전 반영이라 f16-0.1.0 유지
+                                # [v0.2.22, CR-22] 지금 값은 "f16-0.2.0"(CR-21). 이 값이 바뀌면 경로 C의 활동 ID도 바뀐다.
+                                #   T-119는 LLM 결과만 넣었을 때 출력이 전과 같은지 시험하고, 같으면 f16-0.2.0을 유지한다(spec 17.4).
+                                #   예외는 extraction_activities에 "rule_version": null 키가 생기는 것 하나다. 이 키 말고는 같아야 한다.
+                                #   다르면 버전을 올리지 않고 멈춰 pm에게 묻는다(T-119 캔버스 2.2)
   ```
   - [v0.2.9] **스키마 v0.2.0 규칙**(spec 16.2~16.5, `neo4j_mapping.md` 2.4). 위 처리 순서 (1)~(6)에 다음을 더한다:
     - **[CR-19] 유형 제한**: LLM 결과의 `rel_type`이 HOLDS_SHARES이면 관계를 만들지 않고 폐기(`REL_TYPE_NOT_ALLOWED`). MEMBER_OF_GROUP은 Q7 (b) 설정이 켜졌을 때만 받는다. 기존 (6)(정형 API와 겹치면 정형 우선, LLM은 evidence만 추가)은 그대로 — 이때 관계는 STRUCTURED_API이므로 `extraction_id`를 붙이지 않고, 추가된 DART_DOC 근거에는 `section_id`·`source_text_sha1`을 채운다.
@@ -1435,12 +1493,22 @@ for target:
     - **[CR-14] 추출 출처**: `ExtractionActivity(extraction_id=ids.make_extraction_id(model, prompt_version, PIPELINE_VERSION), …)`를 설정마다 1개 출력하고, method=LLM 관계 전부 `props.extraction_id`. Evidence: `source_type="DART_DOC"`, `section_id = chunk.section_id`, `source_text_sha1 = chunk.text_sha1`, `snippet` = 원문 발췌(500자 초과 시 말줄임표 없이 앞 500자), `doc_locator`에 섹션 ID 포함(표시용), `filer_id` = 보고 회사.
     - **[CR-14] 중복 합치기**: 한 문서(rcept_no) 안에서 (rel_type, src_id, dst_id, basis_date, amount_orig, currency, creditor_name, start_date, end_date)가 같은 후보(여러 청크에서 같은 행이 나온 경우)는 관계 1개 + 근거 여러 개로 합친다. 주 근거(`evidence_ids[0]`) = evidence_id 사전순 첫 건, ~~`relation_id`는 이 주 근거로 `ids.make_relation_id`~~ [v0.2.12, CR-20] **(D-254 반영, 2026-12-09) `relation_id`는 이 주 근거와 병합 키로 `ids.make_relation_id`**: 병합 그룹 키 = (rel_type, src_id, dst_id, basis_date, `mk`), `mk = ids.llm_merge_key(amount_orig, currency, creditor_name, start_date, end_date)`(인자는 props에 저장하는 정규화 뒤 값, 없으면 None — 병합 키 정규화를 F-16에서 따로 만들지 않는다), `relation_id = ids.make_relation_id(rel_type, src, dst, basis_date, None, 주 근거 ID, merge_key=mk)` — LLM 관계는 예외 없이 `merge_key`를 준다(0.4 `Relation.relation_id` 주석). confidence는 후보 중 최댓값 ~~**[제안 — spec에 규칙 없음, 3장 U-09]**~~ [v0.2.12] **(D-248 반영, 2026-12-09) U-09 확정**.
       - [v0.2.12] **(D-253 반영, 2026-12-09) 관계 ID 충돌 `RELATION_ID_CONFLICT`**: 병합 키가 다른 그룹 2개 이상이 같은 `relation_id`를 내면 그 그룹은 전부 관계로 내지 않고, 후보마다 `dropped` 사유 `RELATION_ID_CONFLICT`로 보낸다(검토 대기열 기본 사유에 추가). 그 그룹에만 쓰이던 근거는 내지 않는다(하나만 남기면 틀린 금액 적재 위험, 둘 다 내면 F-09 중복 ID 검사가 거부). **(D-254 반영)** CR-20 `merge_key` 도입 뒤에는 이 검사를 **방어선으로 유지**한다 — 기대 0건, 1건 이상이면 버그로 리포트. T-79·T-80 리포트에 건수(기대 0) 기록.
+    - **[v0.2.22, CR-22] 여러 추출 경로의 출처와 병합**(spec 17.2~17.6). 경로가 C(LLM만) 하나면 위 [CR-14] 규칙과 결과가 같다.
+      - **경로와 `method`**: 입력 결과의 버전 칸으로 경로를 정한다. `rule_version`만 있으면 A(RULE), 모델·프롬프트·`rule_version`이 모두 있으면 B(RULE), 모델·프롬프트만 있으면 C(LLM)다. 활동은 `ids.make_extraction_id(model, prompt_version, PIPELINE_VERSION, rule_version)`로 만들고, A·B·C 관계 모두 `props.extraction_id`를 갖는다. 근거에 넣는 값은 세 경로가 같다.
+      - **입력과 출력**: A·B·C 결과를 **`postprocess` 한 번에 모두 넣고** 합친 출력 한 벌만 적재한다. 경로별로 따로 적재하지 않는다. 한 청크에 경로별 결과가 여러 개 올 수 있다. 다시 적재할 때 앞선 추출 관계를 지우는 일은 건수 확인, 백업, 사용자 확인 뒤에만 한다(D-419 (3), D-421).
+      - **비교 범위**: 같은 문서(`rcept_no`) 안에서만 합친다.
+      - **대표 경로**: A > B > C 순서로 하나를 고른다. 관계의 값, `method`, `extraction_id`는 대표 경로의 것이다. `confidence`는 **대표 경로 후보들**의 최댓값이며, 경로가 여럿 일치해도 올리지 않는다.
+      - **근거 순서**: `evidence_ids` = 대표 경로의 근거(사전순) + 나머지 경로의 근거(사전순). 첫 근거가 주 근거다. 그래서 LLM 결과를 나중에 더해도 규칙 관계의 `relation_id`가 바뀌지 않는다.
+      - **세 경우의 처리**: F-33 "두 경로가 같은 관계를 낸 경우"를 따른다. 후보를 (경로 순위, 근거 ID, 값의 JSON) 순으로 정렬하고, 경우 1을 모두 끝낸 뒤 경우 2를 그 결과의 표 쪽 관계(A·B)하고만 비교한다. 문장끼리는 비교하지 않는다. 입력 순서가 결과를 바꾸지 않는다.
+      - **보고서**: 경우 1~3의 건수와 목록. 합치면서 남지 않는 정보 두 가지(대표가 아닌 경로의 활동, 그 경로에만 있던 병합 키 밖의 값과 `confidence`)의 건수와 관계 ID 목록.
+      - 경우 2·3은 T-121 전에는 생기지 않는다. [v0.2.23] 구현은 T-121로 미뤘다(D-424).
     - [v0.2.12] **(D-248 반영, 2026-12-09) Q7 (b) 경로 미구현**: D-191로 Q7 (a)(공정위 API)가 확정되어 M2에서는 Q7 (b)를 쓰지 않는다. 아래 [CR-16] 집단 생성, MEMBER_OF_GROUP 받기, 처리 순서 (6)(정형 API와 겹침 → LLM은 근거만 추가)은 **구현을 보류**한다 — 범위 축소가 아니라 쓰지 않는 분기 보류(D-248 (8)). M2 LLM 유형(GUARANTEES·CREDIT_ENHANCEMENT·SUPPLIES_TO)에는 정형 API 대응 관계가 없어 (6)이 일어나지 않는다. MEMBER_OF_GROUP 결과는 관계 0·`REL_TYPE_NOT_ALLOWED`, Q7 (b) 설정을 켜면 오류(`docs/specs/T-77.md` P7). 위 [CR-19] 문구의 "Q7 (b) 설정이 켜졌을 때만 받는다"·"기존 (6)은 그대로"와 아래 [CR-16]은 Q7 (b)를 켜는 시점(별도 작업)의 규칙으로 남긴다.
     - **[CR-16] 집단(Q7 (b))**: 사업보고서에서 나온 집단은 공정위 코드가 없으므로 `ids.make_group_id(None, 집단명)` = `GRP:NAME-…`, `group_category = "UNKNOWN"`(공정위 자료로만 판정). 동일인 이름이 있으면 `controlling_person_name`.
 - **완료 조건**:
   - [ ] [v0.2.9, CR-12] 유형 매핑 테스트: "채무보증" → GUARANTEES(enhancement_type 없음), 나머지 4개 → CREDIT_ENHANCEMENT + 영문 코드, 유형 없는 신용보강 폐기. 외화 금액(USD)은 `amount_orig`·`currency`만 있고 `amount_krw` 없음, KRW는 `amount_krw == amount_orig`, 금액 있는 관계 전부 `amount_basis`
   - [ ] [v0.2.9, CR-13] filer가 공급사면 `sales_ratio`, 매출처면 `purchase_ratio`(한 관계에 둘이 섞이지 않음)
   - [ ] [v0.2.9, CR-14] LLM 관계 전부 `extraction_id`가 출력 `extraction_activities`의 ID, 근거 전부 `section_id`·`source_text_sha1`(= 청크 sha1)·snippet ≤ 500자(600자 원문 → 말줄임표 없는 앞 500자이고 원문 부분 문자열), 중복 합치기 테스트(같은 행이 두 청크에서 → 관계 1·근거 2, 주 근거 = 사전순 첫 evidence_id)
+  - [ ] [v0.2.22, CR-22] LLM 결과만 넣으면 출력이 고치기 전과 같다. 예외는 `extraction_activities`에 `"rule_version": null` 키가 생기는 것 하나이고, 이 키 말고는 같아야 한다. 후처리 보고서는 기존 키의 값이 같고, 새로 더한 키는 0이거나 빈 목록이다. 규칙 결과에서 나온 관계는 `method = RULE`이고 `rule_version`이 있는 활동을 가리킨다. 병합 키가 같은 A와 C 후보 → 관계 1, 값·활동·주 근거는 A의 것, 근거는 둘 다 남고 `relation_id`는 A만 넣었을 때와 같다. 입력 순서를 바꿔도 출력이 같다. 경우 2·3의 시험은 그 구현과 같은 작업에서 한다
   - [ ] [v0.2.12, CR-20] (D-254 반영, 2026-12-09) 같은 청크·같은 발췌문에서 채권자만 다른 두 후보, 금액만 다른 두 후보 → 각각 관계 2·`RELATION_ID_CONFLICT` 0·두 `relation_id` 다름·검토 대기열 0. 충돌 방어선은 `make_relation_id`가 같은 값을 돌려주게 바꾼 시험(monkeypatch)에서 관계 0·`RELATION_ID_CONFLICT` 2·검토 대기열 2. ID 판별자 자체는 F-00 AC(T-83 캔버스 S5)로 검증
   - [ ] [v0.2.9, CR-19] HOLDS_SHARES 결과 → 관계 0·`REL_TYPE_NOT_ALLOWED` 집계, Q7 (b) 꺼짐에서 MEMBER_OF_GROUP 결과 → 관계 0
   - [ ] 원문에 없는 evidence_text를 넣은 테스트 케이스가 100% 폐기
@@ -1783,7 +1851,7 @@ for target:
 - [v0.2.20] **(D-403·D-407 사용자 확정, 2026-12-27) 태영건설 라벨의 판정 규칙**. SC-13 기준값은 그대로다.
   - **공동 출자만인 회사**: 태영건설과 같은 법인의 공동 주주로만 확인된 회사는 빼고 판정한다.
   - **공동 출자와 대출이 함께 있는 금융회사**: 한화생명, 삼성생명, 동양생명보험은 뺀다. pm은 같은 경우의 다른 금융회사에도 적용하기로 했다(D-407, pm 결정).
-  - **한국금융지주**: 넣는다. 지급보증 승인 기록만 있고 실행 여부와 금액은 확인되지 않았다고 라벨 비고에 적는다. 이 회사에만 적용하는 예외다.
+  - **한국금융지주**: 넣는다(D-407 사용자 확정). ~~지급보증 승인 기록만 있고 실행 여부와 금액은 확인되지 않았다고 라벨 비고에 적는다. 이 회사에만 적용하는 예외다.~~ [v0.2.22, D-420 (1)·D-422 (3)] 종속기업인 한국투자부동산신탁이 시행법인의 지분 5.9%를 자기 몫으로 갖고 있고, 이자가 아닌 미지급금 33,000천원을 받을 것이 있음이 원문에서 확인됐다. 대출이 아닌 채권이 있으므로 예외가 아니라 일반 규칙으로도 판정용이다. 사용자 결정은 그대로 두고 라벨의 관계 유형과 이유 문구만 이 사실에 맞춘다.
   - **KISCO홀딩스**: 넣는다. 비상장 자회사 환영철강공업의 매출 1위 거래처가 태영건설이다.
   - [v0.2.21] **공사 발주처(D-416 사용자 확정)**: 태영건설에 공사를 맡긴 상장 발주처는 공사가 진행 중이고 계약금액이 확인된 곳만 넣는다.
     - 적용 방법(pm 결정): 진행 중인지는 2023-12-27 당시로 본다. 2023년 말 진행률이 100% 미만이거나, 진행률이 없으면 완성기한이 그 뒤이고 준공·해지 기록이 없어야 한다. 계약금액은 그 공사의 도급계약금액이며 보증 한도, 예납보증 금액, 남은 공사금액만으로는 인정하지 않는다.
@@ -1879,10 +1947,14 @@ for target:
 
 - **한 청크에 표와 문장이 섞인 경우**: 청크가 아니라 표 단위로 나눈다. F-15에 보낼 글에서는 모든 표를 `[표 k]` 표시로 바꾸고 문장만 남긴다. `chunk_id`와 근거 검사에 쓰는 원문은 원래 `Chunk` 그대로다. F-15 결과의 근거가 표의 행이면 버리고 수를 센다. 문장이 없는 청크는 보내지 않는다.
 - **캐시**: F-15 캐시의 키는 (`chunk_id`, `model`, `prompt_version`)이다. 표를 뺀 입력에는 새 `prompt_version`을 써야 예전 결과가 재사용되지 않는다.
-- **두 경로가 같은 관계를 낸 경우** [제안]: 같은 문서 안에서 F-16 정규화 뒤의 값으로 비교한다.
-  1. F-16 병합 키까지 같으면 관계 1건으로 합치고 근거를 모두 남긴다.
-  2. 유형과 양 끝점이 같고, 문장 쪽에 적힌 금액·통화·채권자·기간이 표 쪽 관계 **정확히 1건**과 어긋나지 않으면 새 관계를 만들지 않고 근거만 더한다.
-  3. 값이 다르거나 맞는 표 쪽 관계가 2건 이상이면 합치지 않고 둘 다 남기며, 건수와 목록을 보고한다.
+- **두 경로가 같은 관계를 낸 경우** [v0.2.22, CR-22 확정(spec 17.5, D-419·D-421)]: 같은 문서 안에서 F-16 정규화 뒤의 값으로 비교한다. 대표 경로와 근거 순서는 F-16 [CR-22]를 따른다.
+  1. F-16 병합 키까지 같으면 관계 1건으로 합친다. 값·`method`·활동은 대표 경로의 것을 쓰고 모든 경로의 근거를 남긴다.
+  2. 유형과 양 끝점이 같고, 문장에 적힌 값이 표 쪽 관계 **정확히 1건**과 맞으면 새 관계를 만들지 않고 그 관계에 문장 근거만 더한다. 표 쪽 관계의 값, 활동, ID는 바뀌지 않는다.
+     - **"맞음"의 기준**: 문장에 적힌 금액·통화·채권자·시작일·종료일이 표 쪽에도 **모두 있고 값이 같아야** 한다. 문장에 적힌 값이 표 쪽에 비어 있으면 3번으로 본다. 합치면 문장에만 있는 금액이 사라지기 때문이다.
+  3. 값이 다르거나 맞는 표 쪽 관계가 2건 이상이면 합치지 않는다. 각 관계가 자기 `method`와 활동을 갖고, 건수와 목록을 보고한다.
+- **합치기에서 보고할 것** [v0.2.22, D-419]: F-16 보고서의 항목(F-16 [CR-22])에 더해 다음을 T-121 보고서에 적는다.
+  - 표 쪽 값이 비어 있어 합치지 못한 건수와 목록. 같은 거래가 2건으로 남아 정밀도가 낮아지고, 노출 합산(CQ-17)에 같은 보증이 두 번 더해질 수 있다. 합산이 겹치는지는 T-81b 적재 전에 확인한다.
+  - 합치면서 매출 비중이 사라진 건수. 많으면 pm이 이 처리를 다시 정한다.
 
 #### 단계
 
@@ -1898,16 +1970,17 @@ for target:
 
 - **입력**: `Chunk`(F-14 규칙 v2), 보고 회사 이름(F-05 `FilingMeta`), 섹션 제목(`Chunk.section_title`)
 - **출력**: ① F-15 `ExtractionResult`와 같은 형식의 관계 ② 처리하지 못한 표의 목록 ③ 표 수 집계(읽음·애매함·모양 미지원·무관)
+  - [v0.2.22, CR-22] 지금 `ExtractionResult`는 `model`과 `prompt_version`이 필수라 경로 A를 담을 수 없다. T-119에서 둘을 선택으로 바꾸고 `rule_version`을 더한다(spec 17.12). 규칙 결과는 `rule_version = RULES_VERSION`이고, 경로 A에서는 `model`과 `prompt_version`을 비운다. F-15 캐시 형식은 바꾸지 않는다.
 - **인터페이스 [제안]** (T-119 캔버스에서 확정, Haiku 쪽은 T-121 캔버스):
   ```python
   # src/kgraph/extract/rules.py
-  RULES_VERSION: str                      # 예: "rules-0.1.0". 규칙이나 사전을 바꾸면 올린다
+  RULES_VERSION: str                      # 예: "rules-0.1.0". 규칙이나 사전을 바꾸면 올린다. "|"는 쓸 수 없다
 
   class ColumnReading(BaseModel):         # 표 하나의 칸 뜻
       rel_type: RelType
       counterparty_col: int               # 상대방 칸, 또는 "계약상대방 :"이 든 설명 칸
       counterparty_role: Literal["SUBJECT", "OBJECT"]   # 상대방이 관계의 어느 쪽인가
-      other_party_col: int | None         # 없으면 반대쪽은 보고 회사
+      other_party_col: int | None         # 없으면 반대쪽은 other_party_name, 그것도 없으면 보고 회사
       attr_cols: dict[str, int]           # F-15 필드 이름 -> 열 번호
 
   class PendingTable(BaseModel):          # 관계를 만들지 않은 표
@@ -1916,29 +1989,42 @@ for target:
       header: list[list[str]]; row_count: int
       ambiguous_names: list[str]
       candidate: ColumnReading | None     # 규칙이 짐작한 칸 뜻. 1단계에서는 기록만 한다
+      note: str | None = None             # [v0.2.23] 반대쪽 회사를 못 정한 표: "OWNER_UNCLEAR: <가장 가까운 묶음 제목 또는 없음>". T-121이 쓴다
 
   class RuleOutput(BaseModel):
       result: ExtractionResult            # 만든 관계가 없으면 relations = []
       pending: list[PendingTable]
-      table_counts: dict[str, int]
+      table_counts: dict[str, int]        # 키: "READ" | "AMBIGUOUS" | "UNSUPPORTED_SHAPE" | "IRRELEVANT"
+      skipped_rows: list[dict]            # [v0.2.22] 건너뛴 행: chunk_id, table_index, row_index, reason. IRRELEVANT 표의 행은 넣지 않는다
 
-  def extract_rules(chunk: Chunk, *, filer_name: str) -> RuleOutput
-  def read_rows(chunk: Chunk, table_index: int, reading: ColumnReading, *, filer_name: str) -> list[dict]
-      # 규칙이 정한 칸 뜻과 Haiku가 답한 칸 뜻에 같은 함수를 쓴다
-  def text_without_tables(chunk: Chunk) -> str | None     # 문장이 없으면 None
+  def extract_rules(chunk: Chunk, *, filer_name: str, section_chunks: Sequence[Chunk] | None = None) -> RuleOutput
+      # [v0.2.23] section_chunks: 같은 문서, 같은 섹션의 청크(문서 순서). 없으면 그 청크만 본다
+  def read_rows(chunk: Chunk, table_index: int, reading: ColumnReading, *, filer_name: str,
+                other_party_name: str | None = None) -> list[dict]
+      # 규칙이 정한 칸 뜻과 Haiku가 답한 칸 뜻에 같은 함수를 쓴다. 열 번호가 표 밖이면 ValueError
 
   # 2단계(T-121)
+  def text_without_tables(chunk: Chunk) -> str | None     # 문장이 없으면 None
   def judge_columns(table: PendingTable, chunk: Chunk) -> ColumnReading | None
       # 답이 없거나 열 번호가 표 밖이면 None. 그 표는 목록에 남는다
   ```
+  - [v0.2.22] **표의 네 부류**(T-119 캔버스 2.4). 모든 표는 정확히 하나에 들고, 네 부류의 합은 전체 표 수와 같다.
+
+    | 부류 | 조건 |
+    |---|---|
+    | `READ` | 유형이 하나로 정해지고, 상대방 칸과 속성 칸이 서로 다른 열에 있고, 방향이 정해짐 |
+    | `AMBIGUOUS` | `READ`가 아니고, 회사 칸(역할이 분명하거나 애매한 것)과 속성 칸이 서로 다른 열에 있음. 유형이 둘로 남거나 방향을 모르는 표도 든다. [v0.2.23] 반대쪽이 어느 회사인지 정할 수 없는 표도 든다 |
+    | `UNSUPPORTED_SHAPE` | 머리 행이 없음, 또는 사전의 이름이 첫 열에 세로로 놓임 |
+    | `IRRELEVANT` | 나머지. 관계를 만들지 않고 수만 센다 |
 
 #### 규칙
 
 - **표 분류**: 한 유형으로 읽으려면 상대방 칸과 속성 칸이 서로 다른 열에 하나씩 있어야 한다. 설명 칸 `계약상대방 :`이 있으면 그 칸이 상대방 칸을 대신한다. 이름은 정규화한 뒤 완전히 같을 때만 맞는 것으로 본다. CREDIT_ENHANCEMENT에는 신용보강의 종류나 약정 내용 칸이 반드시 필요하다.
 - **칸 이름 사전**: `config/`의 규칙 파일에 둔다. **개발용 30문서의 머리 칸 이름 전수 분류(상대방·속성·애매함·제외, 미분류 0을 스크립트로 확인)는 T-119에서 한다**(D-410). 검색어나 길이로 미리 거르지 않고, 제외한 이름에는 이유를 적는다.
-- **보증 방향**: 칸 이름이 보증을 준 쪽인지 받은 쪽인지로 정한다. 한쪽 칸만 있으면 반대쪽은 보고 회사다. 방향을 알 수 없으면 애매한 표로 남긴다.
+- **보증 방향**: 칸 이름이 보증을 준 쪽인지 받은 쪽인지로 정한다. 한쪽 칸만 있으면 반대쪽은 보고 회사다. [v0.2.23, D-427] 다만 같은 섹션에 다른 회사의 묶음 제목이 있거나 묶음·번호 제목에 `자회사`·`종속회사`·`종속기업`이 있으면, 그 표에 걸린 제목이 법인 이름이면 그 회사를, 걸린 제목이 없고 표 제목에 자기 지칭어가 있으면 보고 회사를 쓴다. 나머지와, 걸린 제목이 있는데 표 제목에 자기 지칭어도 있는 표는 애매한 표로 남긴다. 걸린 제목이 보고 회사 이름이면 보고 회사다. 칸에 적힌 자기 지칭어는 이렇게 정한 회사가 보고 회사일 때만 보고 회사 이름으로 바꾸고, 아니면 그 행을 건너뛰고 센다(D-428). 표 바로 앞 문장에서 보고 회사가 아닌 법인 이름이 주어이거나, 자기 지칭어와 보고 회사 이름 없이 다른 법인 이름만 있으면, 묶음 제목이 없어도 애매한 표로 남긴다. 표에 걸린 묶음 제목의 회사와 같은 이름은 예외다(D-430). 거래 표에도 똑같이 적용한다(T-119 캔버스 2.8). 방향을 알 수 없으면 애매한 표로 남긴다.
 - **거래 방향**: 칸 이름, 섹션, 표 제목으로 매출처와 매입처를 구분한다. 정할 수 없으면 애매한 표로 남긴다.
 - **정답셋과 같은 거래 범위**(F-29): II.4 건별 수주현황 표에서는 SUPPLIES_TO를 만들지 않는다. XI.1 실적표에서는 당기 금액이 0보다 큰 계약만 만든다.
+- [v0.2.22] **추출 범위**: 무엇을 관계로 보는지는 F-15 프롬프트 v4(`src/kgraph/extract/prompts/v4.md`)의 추출 기준을 따른다. 예를 들어 이행·하자보증만 적힌 행은 관계로 만들지 않는다. [v0.2.23] 종류 칸에 적힌 보증이 지급 의무인지 알 수 없으면 건너뛰고 센다. 규칙과 LLM의 범위가 다르면 T-121에서 합칠 수 없기 때문이다. 표에 적용하는 세부는 T-119 캔버스 2.5와 2.8에 있고, 다르면 2.8이 먼저다. 신용보강 표에서 종류를 알 수 없는 행과, XI.1에서 우선협상대상자 선정·기본협약처럼 공급계약이 아닌 공시의 행은 건너뛰고 센다(D-430).
 - **행 읽기**: 합계·소계 행, 빈 행, 상대방이 빈 행은 관계로 만들지 않는다. 익명 거래처는 원문대로 두고 실명을 추정하지 않는다.
 - **근거**: `evidence_text`는 표의 행 원문이다. F-16의 원문 일치 검사를 규칙 관계에도 똑같이 적용한다.
 
@@ -1969,36 +2055,41 @@ for target:
 
 #### 스키마에 넘기는 내용 (T-118, ontology-architect)
 
-`kg:method`에 어떤 값을 쓸지는 T-118에서 정한다. 관계가 만들어지는 경로는 셋이다.
+[v0.2.22] **T-118에서 정해졌다**(스키마 v0.2.2, D-421, 변경 요청 CR-22). 원본은 `docs/04_ontology_spec.md` 17장이다. 관계가 만들어지는 경로는 셋이다.
 
-| 경로 | 칸 뜻 | 행·문장 읽기 | 기록에 필요한 정보 |
-|---|---|---|---|
-| A. 규칙만 | 규칙 | 코드 | 규칙 버전, 후처리 버전 |
-| B. LLM이 칸 뜻을 판단 | Haiku | 코드 | 모델, 칸 뜻 프롬프트 버전, 규칙 버전, 후처리 버전 |
-| C. LLM만 | - | Haiku | 모델, 프롬프트 버전, 후처리 버전 |
+| 경로 | 칸 뜻 | 행·문장 읽기 | `method` | 추출 활동에 적는 버전 |
+|---|---|---|---|---|
+| A. 규칙만 | 규칙 | 코드 | RULE | 규칙, 후처리 |
+| B. LLM이 칸 뜻을 판단 | Haiku | 코드 | RULE | 모델, 칸 뜻 프롬프트, 규칙, 후처리 |
+| C. LLM만 | - | Haiku | LLM | 모델, 추출 프롬프트, 후처리 |
 
 - 세 경로 모두 근거에 `section_id`, `source_text_sha1`, 원문 발췌를 남긴다.
-- 한 관계가 두 경로에서 나올 수 있다. 이때 method와 추출 활동을 어떻게 남길지 정해야 한다. 지금 F-16은 근거 ID가 사전순으로 가장 앞선 후보의 추출 활동 하나만 남긴다.
-- 지금 F-16은 모든 관계에 `method="LLM"`을 넣고, `ExtractionActivity`에는 규칙 버전 칸이 없다. **따라서 F-16을 전혀 고치지 않고 쓸 수는 없다.** 금액·해소·병합 규칙은 유지하고 출처 기록만 T-118 결과에 맞춰 T-119에서 고친다.
+- A와 B는 `method`가 같다. 보고서와 화면에서 나눌 때는 추출 활동의 `model_id` 유무를 본다. `method = RULE`만 보고 "LLM을 쓰지 않았다"고 적지 않는다.
+- 칸 뜻 프롬프트와 F-15 추출 프롬프트의 버전 이름은 서로 달라야 한다.
+- 한 관계가 여러 경로에서 나오면 대표 경로의 `method`와 활동 하나만 남긴다(F-16 [CR-22]).
+- 고치기 전 F-16은 모든 관계에 `method="LLM"`을 넣고, `ExtractionActivity`에는 규칙 버전 칸이 없다. 금액·해소 규칙과 병합 키는 유지하고, 출처 기록과 여러 경로의 병합을 고친다. 고칠 코드 목록은 spec 17.12에 있다. [v0.2.23] 경우 2·3, 규칙과 LLM 결과를 함께 넣는 실행, 합산 점수는 T-121로 미뤘고 나머지는 T-119에서 한다(D-424).
 
 #### 의존과 완료 조건
 
 - **의존**: F-14, F-15(`ExtractionResult` 형식, 표 밖 문장), F-16, F-29, T-118
 - **완료 조건 [제안]** (구현 캔버스에서 확정)
 
-  1단계(T-119, T-120)
-  - [ ] LLM 호출 없이 청크 입력부터 F-16 출력과 F-29 점수까지 실행된다
+  1단계 — T-119(규칙 구현. 정밀도와 재현율은 재지 않는다) [v0.2.22, 두 작업으로 나눔]
+  - [ ] LLM 호출 없이 청크 입력부터 F-16 출력까지 실행된다
   - [ ] 같은 `Chunk`와 같은 `RULES_VERSION`이면 출력이 같다
   - [ ] 개발용 30문서의 머리 칸 이름이 모두 분류되고, 미분류 0을 스크립트로 확인했다
   - [ ] 애매한 표에서 나온 관계가 0건이고, 그 표가 모두 목록에 있다
   - [ ] 규칙 관계의 근거 발췌 불일치가 0건이다
   - [ ] II.4 건별 수주현황 표와 당기 금액이 없는 XI.1 계약에서 SUPPLIES_TO가 나오지 않는다
+
+  1단계 — T-120($0 측정)
+  - [ ] LLM 호출 없이 T-119의 출력으로 F-29 점수까지 낸다
   - [ ] 위 "1단계 보고"의 값과 애매한 칸 이름의 확인 결과가 보고서에 있다
 
   2단계(T-121, 비용 승인 뒤)
   - [ ] 표와 문장이 섞인 청크에서 표가 F-15 입력에 들어가지 않고, 표의 행을 근거로 쓴 F-15 결과가 버려진다(모의 응답)
   - [ ] Haiku의 칸 뜻 답에서 열 번호가 표 밖이면 관계를 만들지 않는다(모의 응답)
-  - [ ] 두 경로가 같은 관계를 낸 세 경우를 시험한다
+  - [ ] 두 경로가 같은 관계를 낸 세 경우를 시험한다. [v0.2.22, D-419] 위 "합치기에서 보고할 것"이 T-121 보고서에 있다
   - [ ] SC-07·08·09 판정 보고서에 50문서 점수와 개발용·확인용 점수가 따로 있다
 
 #### 미결정
@@ -2006,9 +2097,9 @@ for target:
 | # | 질문 | 권장 답 | 결정 | 시점 |
 |---|---|---|---|---|
 | ~~1~~ **해소(D-412)**: Must | 우선순위를 Must로 둘 것인가? 예전 [제안]은 T-104에서 한 유형이라도 미달이면 Must가 아니라고 했다 | Must. 방식 ②를 골랐으므로 T-80과 SC-07·08 판정이 이 기능에 달려 있다 | pm | T-119 캔버스 |
-| 2 | 확인을 통과한 애매한 칸 이름은 언제부터 관계를 만드는가? | T-120 안에서 통과한 이름만 켜고 `RULES_VERSION`을 올려 $0으로 다시 잰다. 켜기 전과 후의 값을 모두 보고한다 | pm | T-120 캔버스 |
+| ~~2~~ **해소(D-412 (3))**: T-120에서 확인(표 10개 이상, 오독 10% 이하)을 통과한 이름만 켠다 | 확인을 통과한 애매한 칸 이름은 언제부터 관계를 만드는가? | 권장대로 정했다. 1단계에서는 목록으로만 남기고, T-120에서 통과한 이름만 켠 뒤 `RULES_VERSION`을 올려 $0으로 다시 잰다. 켜기 전과 후의 값을 모두 보고한다 | pm | 절차는 T-120 캔버스 |
 | 3 | 규칙이 읽지 못하는 모양의 표를 LLM에 통째로 맡길 것인가? 사용자가 정한 LLM의 몫은 애매한 칸 뜻과 표 밖 문장뿐이다 | 맡기지 않고 목록만 남긴다. T-120에서 그 안의 정답 행 수를 본 뒤 필요하면 사용자에게 묻는다 | pm → 사용자 | T-120 뒤 |
-| 4 | 규칙 관계의 `confidence`는 얼마인가? F-16은 이 값에 회사 이름 연결 점수를 곱해 0.6 미만을 검토 대기열로 보낸다 | 경로 A와 B 모두 1.0으로 고정하고, 경로 구분은 출처 기록으로 한다. T-120에서 정밀도를 본 뒤 다시 정한다 | pm | T-119 캔버스 |
+| 4 **일부 해소(D-412 (4))**: 경로 A는 임시 1.0 | 규칙 관계의 `confidence`는 얼마인가? F-16은 이 값에 회사 이름 연결 점수를 곱해 0.6 미만을 검토 대기열로 보낸다 | ~~경로 A와 B 모두 1.0으로 고정~~ 경로 A는 T-119에서 임시로 1.0을 쓴다. 정확도 100%가 아니라 모델 확신도가 없다는 뜻이다. **남은 것**: ① T-120에서 정밀도를 잰 뒤 A의 값을 다시 정한다 ② B의 값을 정한다 | pm | ① T-80으로 적재하기 전 ② T-121 캔버스 |
 
 ---
 

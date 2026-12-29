@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 EntityKind = Literal["ORG", "PERSON", "GROUP", "ANONYMOUS"]
 Market = Literal["KOSPI", "KOSDAQ", "KONEX", "UNLISTED", "UNKNOWN"]
@@ -111,9 +111,25 @@ class FinancialFact(BaseModel):
 
 class ExtractionActivity(BaseModel):
     extraction_id: str
-    model_id: str
-    prompt_version: str
+    model_id: str | None = None
+    prompt_version: str | None = None
     pipeline_version: str
+    rule_version: str | None = None
+
+    @staticmethod
+    def check_versions(model: str | None, prompt_version: str | None, rule_version: str | None,
+                       *others: str) -> None:
+        """[CR-22] A(규칙만), B(모델·프롬프트·규칙), C(모델·프롬프트) 세 조합만 받는다."""
+        if (model is None) != (prompt_version is None) or (model is None and rule_version is None):
+            raise ValueError("versions must be rule only, model+prompt+rule, or model+prompt")
+        values = [value for value in (model, prompt_version, rule_version, *others) if value is not None]
+        if any(not value or "|" in value for value in values):
+            raise ValueError("versions must not be empty or contain '|'")
+
+    @model_validator(mode="after")
+    def _check_versions(self) -> "ExtractionActivity":
+        self.check_versions(self.model_id, self.prompt_version, self.rule_version, self.pipeline_version)
+        return self
 
 
 class ExposureRatio(BaseModel):

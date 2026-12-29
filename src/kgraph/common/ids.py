@@ -111,8 +111,15 @@ def make_fact_id(entity_id: str, fiscal_year: int, account: str, fs_div: str) ->
     return make_id("fin", entity_id, str(fiscal_year), account, fs_div)
 
 
-def make_extraction_id(model_id: str, prompt_version: str, pipeline_version: str) -> str:
-    return make_id("ext", model_id, prompt_version, pipeline_version)
+def make_extraction_id(model_id: str | None, prompt_version: str | None, pipeline_version: str,
+                       rule_version: str | None = None) -> str:
+    """[CR-22] rule_version이 없으면 3개 값 공식(기존 ID 불변), 있으면 해시 입력 끝에 더한다."""
+    parts = [model_id or "", prompt_version or "", pipeline_version]
+    if rule_version:
+        parts.append(rule_version)
+    if any("|" in part for part in parts):
+        raise ValueError("버전 문자열에 '|'를 쓸 수 없습니다")
+    return make_id("ext", *parts)
 
 
 def make_group_id(ftc_group_code: str | None, group_name: str | None = None) -> str:

@@ -60,7 +60,13 @@ def test_amount_krw_none_or_krw_not_rejected():
 
 def test_llm_with_known_extraction_passes_and_non_llm_with_id_fails():
     assert _m2_reject_reason(rel(method="LLM", props={"extraction_id": EXT}), {EXT}) is None
-    assert _m2_reject_reason(rel(method="RULE", props={"extraction_id": EXT}), {EXT}) == "extraction_id_rule"
+    # T-119(spec 17.11): RULE은 근거 출처로 나눈다. 원문 규칙 추출은 활동 필수, 파생·가설과 정형 API는 금지.
+    rule, plain = {EXT: "rules-0.1.0"}, {"ev:q": "DART_DOC"}
+    assert _m2_reject_reason(rel(method="RULE", props={"extraction_id": EXT}), rule, plain) is None
+    assert _m2_reject_reason(rel(method="RULE"), rule, plain) == "extraction_id_rule"
+    assert _m2_reject_reason(rel(method="RULE", props={"extraction_id": EXT}), rule,
+                             {"ev:q": "DERIVED"}) == "extraction_id_rule"
+    assert _m2_reject_reason(rel(props={"extraction_id": EXT}), rule, plain) == "extraction_id_rule"
 
 
 def test_none_m2_props_are_kept_none_and_holds_shares_untouched():
