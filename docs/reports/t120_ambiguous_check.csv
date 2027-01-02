@@ -1,0 +1,159 @@
+name,chunk_id,table_index,rel_type,output,verdict,reason
+금융기관,20240318000427_III.3_001_438817a0,12,GUARANTEES,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 MULTI_NAME_UNSPLIT 2.
+금융기관,20260318000474_XI.2_000_66552978,1,GUARANTEES,G11,DIRECTION,"금융기관이 제공하고 연결실체가 받은 지급·공탁보증을 반대로 출력함. 건너뜀 PERFORMANCE_GUARANTEE 4, TOTAL 2, UNKNOWN_GUARANTEE_KIND 5."
+금융기관,20240322000905_XI.2_000_c97e8c73,3,GUARANTEES,G1,OK,"공탁보증 제공 금융기관에서 수취 연결회사로 읽음. 건너뜀 PERFORMANCE_GUARANTEE 1, TOTAL 1."
+금융기관,20240307000835_XI.2_000_629efc14,2,GUARANTEES,G2,OK,은행이 제공하고 연결회사가 받는 지급보증. 지급보증금액이 대시인 행은 비고.
+금융기관,20250321001834_XI.2_000_53675bf9,3,GUARANTEES,G11,TYPE,포괄여신한도 등은 여신 한도이고 이 행에서 지급의무 보증이 확인되지 않는다. 이 행까지 G로 냈으므로 지급보증의 방향 오류보다 TYPE을 우선했다.
+금융기관,20250318000473_III.3_000_53c210bc,5,GUARANTEES,G1,OK,지급보증 제공 은행에서 수취 연결회사로 읽음. 건너뜀 PERFORMANCE_GUARANTEE 2.
+금융기관,20250320001744_III.3_002_4c42ba6d,2,GUARANTEES,G3,COLUMN,중도금 대출 금융기관을 채무자로 출력함. 현장별 수분양자 보증이다. 건너뜀 TOTAL 1.
+금융기관,20240320000670_XI.2_000_be30e3a1,3,GUARANTEES,G2,COLUMN,"구분 칸이 보증 대상 채무자를 가리키는데 금융기관 칸을 채무자로 출력함. 건너뜀 PERFORMANCE_GUARANTEE 3, TOTAL 1, UNKNOWN_GUARANTEE_KIND 2."
+금융기관,20250318000822_III.5_001_543d0c10,3,GUARANTEES,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 PERFORMANCE_GUARANTEE 1.
+금융기관,20240328001001_III.3_002_3233b068,3,GUARANTEES,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 PERFORMANCE_GUARANTEE 4.
+금융기관,20260313001362_XI.2_000_05478777,5,GUARANTEES,G2,OK,"지급·공탁보증의 제공 기관에서 수취 회사로 읽음. 건너뜀 PERFORMANCE_GUARANTEE 7, TOTAL 1, UNKNOWN_GUARANTEE_KIND 2."
+금융기관,20240320001841_III.3_000_2b7b0504,3,GUARANTEES,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 PERFORMANCE_GUARANTEE 1.
+금융기관,20250318001407_XI.2_000_6e7f9112,1,GUARANTEES,G1,UNSURE,"유일한 출력의 약정사항이 수입신용장약정이다. 별도의 지급보증인지 신용장 개설 한도인지 표만으로 구분하기 어렵다. 건너뜀 PERFORMANCE_GUARANTEE 1, TERMINATED 1."
+금융기관,20250317000848_III.3_000_8621fd35,3,GUARANTEES,0,NO_OUTPUT,"행 판독기가 관계를 출력하지 않음. 건너뜀 PERFORMANCE_GUARANTEE 6, TOTAL 1, UNKNOWN_GUARANTEE_KIND 3."
+금융기관,20250814002546_III.5_000_0e366c67,1,GUARANTEES,G3,TYPE,이행 성격의 계약·선금 보증을 채무 지급보증으로 출력함. 건너뜀 PERFORMANCE_GUARANTEE 1.
+금융기관,20240318000335_III.3_001_b98cabcd,1,GUARANTEES,G1,OK,"공탁보증을 제공한 기관에서 수취 연결실체로 읽음. 건너뜀 PERFORMANCE_GUARANTEE 3, TOTAL 1, UNKNOWN_GUARANTEE_KIND 5."
+금융기관,20240320001012_III.3_002_578e0519,1,GUARANTEES,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 PERFORMANCE_GUARANTEE 2.
+금융기관,20260318001480_XI.2_000_075352b8,5,GUARANTEES,G1,OK,지급보증 제공 기관에서 수취 연결실체로 읽음. 건너뜀 PERFORMANCE_GUARANTEE 1.
+발행회사,20260417000431_XI.2_000_df6ae66c,3,CREDIT_ENHANCEMENT,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 UNKNOWN_GUARANTEE_KIND 1.
+발행회사,20260312001405_XI.2_000_5c574b38,5,CREDIT_ENHANCEMENT,CE5,OK,자금보충 약정 제공사에서 발행 SPC로 읽음.
+발행회사,20260316001619_XI.2_002_f5c3298c,2,CREDIT_ENHANCEMENT,CE5,OK,종속회사 항목의 자금보충 제공사와 발행 SPC를 읽음.
+발행회사,20250318001402_XI.2_002_cc749bd6,5,CREDIT_ENHANCEMENT,G3 CE24,OWNER,코오롱글로벌 항목의 제공사를 지주사 코오롱으로 출력함.
+발행회사,20260323001569_XI.2_000_b383a09b,10,CREDIT_ENHANCEMENT,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 BLANK_ROW 1.
+발행회사,20240321001950_XI.2_000_abf5a8d5,18,CREDIT_ENHANCEMENT,G1,OK,제공한 지급보증을 발행 SPC 대상 G로 읽음.
+발행회사,20240318000506_XI.2_000_9bceb2f1,14,CREDIT_ENHANCEMENT,CE1,OK,보고 회사가 발행 SPC에 제공한 책임준공을 CE로 읽음.
+발행회사,20260312000856_XI.2_001_03f62b49,0,CREDIT_ENHANCEMENT,G9,OK,이어지는 표에서 지급보증 제공 보고 회사와 발행 SPC를 읽음.
+발행회사,20260901000001_XI.2_000_4db1b838,14,CREDIT_ENHANCEMENT,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 BLANK_ROW 1.
+발행회사,20250813001129_XI.2_000_cd136bfd,9,CREDIT_ENHANCEMENT,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 BLANK_ROW 1.
+발행회사,20240328001465_XI.2_003_a3919f1d,8,CREDIT_ENHANCEMENT,G3 CE30,OK,"발행 SPC별 연대보증, 자금보충, 책임준공을 계약 유형에 맞게 읽음."
+발행회사,20250310001018_XI.2_000_fd7f85c6,8,CREDIT_ENHANCEMENT,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 BLANK_ROW 1.
+발행회사,20240321000865_XI.2_000_7cd18909,13,CREDIT_ENHANCEMENT,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 BLANK_ROW 1.
+발행회사,20260331003871_XI.2_002_0bc22387,3,CREDIT_ENHANCEMENT,G5 CE16,OK,발행사별 연대보증과 조건부 자금보충·책임준공·채무인수를 읽음.
+발행회사,20250331002970_XI.2_001_c5cde6ac,2,CREDIT_ENHANCEMENT,CE23,OK,발행사별 책임준공과 조건부 채무인수를 CE로 읽음.
+발행회사,20240319000658_XI.2_000_f3a23bac,4,CREDIT_ENHANCEMENT,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 BLANK_ROW 1.
+발행회사,20260320001246_XI.2_001_20df9e44,10,CREDIT_ENHANCEMENT,CE5,OK,시행사에 대한 조건부 채무인수가 CE로 출력됨. 준공책임은 별도 출력이 없음.
+발행회사,20240320001975_XI.2_000_28d20ade,10,CREDIT_ENHANCEMENT,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 BLANK_ROW 1.
+발행회사,20240329003141_XI.2_002_56e8e387,0,CREDIT_ENHANCEMENT,G63 CE97,OK,"이어지는 발행사 표에서 연대보증은 G, 자금보충과 책임준공은 CE로 읽음. 건너뜀 TOTAL 1."
+발행회사,20260318000074_XI.2_000_b37970ac,6,CREDIT_ENHANCEMENT,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 BLANK_ROW 1.
+발행회사,20250312001016_XI.2_003_d3aa2b1c,12,CREDIT_ENHANCEMENT,G1 CE3,OWNER,[주요 종속회사]의 포스코이앤씨가 보강한 G 1건과 CE 3건의 주어를 POSCO홀딩스로 냈다(D-449).
+법인명,20260310002820_XI.2_000_de9096c2,2,GUARANTEES,G9,OWNER,"주석에서 SDN의 보증인은 삼성디스플레이㈜, SAS의 보증인은 SEA다. 출력은 두 건 모두 삼성전자다."
+법인명,20260318000997_XI.2_000_d8e30b5e,1,GUARANTEES,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 MULTI_NAME_UNSPLIT 4.
+법인명,20260311004398_X_000_34c2c870,1,GUARANTEES,G6,OK,공항 임차료 지급 의무를 보증한 회사와 해당 법인을 읽음.
+법인명,20250321001604_X_000_d972facd,1,GUARANTEES,G35,OK,보고 회사의 종속기업 지급보증에서 법인명 채무자를 읽음. 건너뜀 TERMINATED 5.
+법인명,20240318000916_XI.2_000_33128bc2,3,GUARANTEES,G24,OK,"제공받은 보증 없음이 명시된 항목에서 보고 회사와 법인명 채무자를 읽음. 건너뜀 TERMINATED 5, TOTAL 7."
+법인명,20240318000420_X_000_ff87bab2,4,GUARANTEES,G3,OK,회사에서 대주주·특수관계인 법인으로 제공한 지급보증을 읽음. 건너뜀 TERMINATED 5.
+법인명,20250317000918_X_000_1376dd6e,0,GUARANTEES,G41,OK,LS ELECTRIC의 해외종속기업 보증에서 법인명을 채무자로 읽음. 건너뜀 TERMINATED 3.
+법인명,20261116001583_XI.2_000_347ef71c,31,GUARANTEES,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 PERFORMANCE_GUARANTEE 1.
+법인명,20260311003822_X_000_fbb70ce4,1,GUARANTEES,G1,OK,"자금조달용 채무보증을 제공한 회사와 종속기업을 읽음. 건너뜀 TERMINATED 4, TOTAL 1."
+법인명,20240321001950_X_000_fa24ab36,1,GUARANTEES,G7,TYPE,신용공여 표에서 연대보증과 별개인 대여금 행도 G로 출력함. 건너뜀 TERMINATED 3.
+법인명,20250320001700_X_000_c5e24409,1,GUARANTEES,G6,OK,차입 관련 지급보증 행에서 보고 회사와 법인명 채무자를 읽음. 건너뜀 TERMINATED 1.
+법인명,20260310003071_X_000_3270d456,1,GUARANTEES,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 TERMINATED 1.
+법인명,20260319000606_X_000_f5fba35c,0,GUARANTEES,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 UNKNOWN_GUARANTEE_KIND 1.
+법인명,20260323001295_X_000_987cd026,1,SUPPLIES_TO,S5,TYPE,배당수익 등을 대주주와의 공급 관계로 출력함.
+법인명,20260318000474_X_000_7f3154be,3,GUARANTEES,G2,OK,대여 글 다음의 차입보증 표에서 종속기업 채무자를 읽음. 건너뜀 MULTI_NAME_UNSPLIT 15.
+법인명,20240320001973_X_000_617f34d1,3,GUARANTEES,G12,OK,"채무보증 현황에서 보고 회사와 법인명 채무자를 읽음. 건너뜀 TERMINATED 9, TOTAL 2."
+법인명,20240321001440_X_000_e5accbe1,11,GUARANTEES,G2,OK,제공한 대외지급보증·연대보증의 법인 채무자를 읽음.
+법인명,20250311000974_X_000_ce9f35df,1,GUARANTEES,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 TERMINATED 2.
+법인명,20240328001001_XI.2_000_e28fc753,1,GUARANTEES,G1,OK,법인명(채무자)와 보고 회사를 지급보증의 양 끝으로 읽음. 건너뜀 TOTAL 1.
+보증처,20240821000569_III.3_008_ec64738c,8,GUARANTEES,G3,OK,"하도급대금·공탁·지급보증 제공 기관과 수취 회사의 방향이 맞음. 건너뜀 PERFORMANCE_GUARANTEE 8, UNKNOWN_GUARANTEE_KIND 2."
+보증처,20260323000945_XI.2_001_96fc0965,2,GUARANTEES,G1,COLUMN,"관계기업이 채무자인 차입금 보증에서 대출기관을 상대방으로 출력함. 건너뜀 PERFORMANCE_GUARANTEE 1, TOTAL 1."
+보증처,20240320001313_XI.2_001_f5031c9a,0,GUARANTEES,G8,DIRECTION,"건설공제·보험기관이 제공하는 보증을 보고 회사가 제공한 것으로 출력함. 건너뜀 PERFORMANCE_GUARANTEE 26, TOTAL 1."
+보증처,20250814003137_XI.2_000_e3179131,1,GUARANTEES,0,NO_OUTPUT,"행 판독기가 관계를 출력하지 않음. 건너뜀 PERSON 6, TOTAL 1."
+보증처,20240320001212_III.3_000_297fd4bf,18,GUARANTEES,G1,COLUMN,반복된 보증처 머리말을 상대방으로 출력함. 같은 행에 실제 대상을 적은 칸이 있음. 건너뜀 REPEATED_HEADER 2.
+보증처,20240313000912_III.3_000_1329a0bd,3,GUARANTEES,G2,DIRECTION,"보증보험을 제공한 보험사와 받은 회사를 거꾸로 출력함. 건너뜀 PERFORMANCE_GUARANTEE 5, TOTAL 1."
+보증처,20250814002318_XI.2_000_2755a300,21,GUARANTEES,G1,OK,"제공받은 외화지급보증의 기관을 제공자로 읽음. 건너뜀 PERFORMANCE_GUARANTEE 5, TERMINATED 2, TOTAL 1."
+보증처,20250325001056_XI.2_000_ac7d9f28,4,GUARANTEES,G1,TYPE,태양광발전소 에너지효율을 보증한 행에서 성능을 보증한 것을 채무보증으로 냈다. 수혜자 대신 보증처도 읽었다.
+보증처,20250711000031_III.3_001_0d26e638,1,GUARANTEES,G6,DIRECTION,건설기계대여대금·선급금 지급보증과 공탁보증의 제공자는 보증처이고 당사가 받았는데 반대로 냈다.
+보증처,20250814001709_XI.2_000_3b602d85,23,GUARANTEES,G3,OK,"차입 연대보증과 원화지급보증을 제공한 기관·회사를 제공자로 읽음. 건너뜀 PERFORMANCE_GUARANTEE 5, TOTAL 1."
+보증처,20250814001175_XI.2_000_0ba254cd,3,GUARANTEES,G2,COLUMN,실제 제공 특수관계자가 별도 칸에 있는데 조합·은행을 제공자로 출력함.
+보증처,20250311001270_X_000_dcd78a1e,1,GUARANTEES,G12,COLUMN,현지 법인이 채무자인 여신 보증에서 대출기관을 채무자로 출력함. 건너뜀 PERFORMANCE_GUARANTEE 8.
+보증처,20260318001395_XI.2_001_bb3b8be1,20,GUARANTEES,0,NO_OUTPUT,"행 판독기가 관계를 출력하지 않음. 건너뜀 PERFORMANCE_GUARANTEE 7, TOTAL 2, UNKNOWN_GUARANTEE_KIND 1."
+보증처,20250317000967_XI.2_000_c6e4ad7d,4,GUARANTEES,0,NO_OUTPUT,"행 판독기가 관계를 출력하지 않음. 건너뜀 PERFORMANCE_GUARANTEE 2, TOTAL 1."
+보증처,20240320001636_X_000_de01ccc4,9,GUARANTEES,G1,DIRECTION,차입에 대해 보증을 제공받았다는 앞 글과 보증처 행의 관계를 반대로 출력함.
+보증처,20260630001001_XI.2_000_685b3a0a,19,GUARANTEES,G5,UNSURE,지급보증과 공탁보증은 명시됐으나 건기대(현장별보증)가 어떤 지급 의무인지 이 표에서 확정하기 어렵다.
+보증처,20250605000503_III.3_002_98134293,7,GUARANTEES,G4,OK,"하도급대금·원화 보증을 제공한 보증처와 받은 회사의 방향이 맞음. 건너뜀 PERFORMANCE_GUARANTEE 9, PERSON 1, TOTAL 1, UNKNOWN_GUARANTEE_KIND 1."
+보증처,20250812000779_XI.2_000_fcaccfc5,3,GUARANTEES,G1,OK,"이행보증과 함께 표시된 공탁보증을 제공 기관에서 회사로 읽음. 건너뜀 PERFORMANCE_GUARANTEE 4, TOTAL 1."
+보증처,20250312001090_XI.2_002_ff14d37e,2,GUARANTEES,G6 CE3,TYPE,"차입금 담보 제공 행에서도 관계를 출력함. 건너뜀 PERFORMANCE_GUARANTEE 6, TOTAL 4, UNKNOWN_GUARANTEE_KIND 1."
+보증처,20240320001715_III.3_001_99dfd5c5,2,GUARANTEES,G4,UNSURE,요약표는 제공받은 지급보증이라고 하나 앞 글은 계약이행보증 등 합계만 써서 지급 의무가 포함됐는지 확정하기 어려움. 건너뜀 TOTAL 1.
+보증처,20260312001146_III.3_000_031da239,7,GUARANTEES,0,NO_OUTPUT,"행 판독기가 관계를 출력하지 않음. 건너뜀 BLANK_PARTY 1, UNIDENTIFIED_NAME 1."
+보증처,20260325001239_XI.2_000_b296eb22,19,GUARANTEES,G2,OK,선급금지급보증과 하도급지급보증은 대금 지급 의무가 명시됐다. 두 공제조합에서 보고 회사로 읽었다.
+보증처,20260318000753_III.3_000_9d82fb10,1,GUARANTEES,G1,TYPE,출력 전체가 임직원 개인의 우리사주 취득 대출을 보증한 행임.
+보증처,20240523000216_XI.2_000_fb0ae171,12,GUARANTEES,G3,OK,"자재대금 지급보증을 제공한 수입신용장 개설 은행과 받은 회사의 방향이 맞음. 건너뜀 PERFORMANCE_GUARANTEE 12, TERMINATED 2, TOTAL 1."
+보증처,20240312001061_III.3_000_6fca79ca,3,GUARANTEES,G1,UNSURE,수출보험 등으로만 적혀 실제 지급보증 포함 여부를 확정하기 어려움. 건너뜀 PERFORMANCE_GUARANTEE 1.
+보증처,20240321001182_X_000_20766751,3,GUARANTEES,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 PERFORMANCE_GUARANTEE 2.
+보증처,20250814001988_XI.2_003_356f1712,1,GUARANTEES,0,NO_OUTPUT,"행 판독기가 관계를 출력하지 않음. 건너뜀 PERFORMANCE_GUARANTEE 14, TOTAL 1."
+보증처,20260318001659_III.3_000_28f03f56,3,GUARANTEES,G1,COLUMN,차입 주체인 종속기업이 내용 칸에 명시되나 보증처 은행을 채무자로 출력함. 건너뜀 UNKNOWN_GUARANTEE_KIND 1.
+보증처,20250318001306_III.3_002_8eff20c1,7,GUARANTEES,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 PERFORMANCE_GUARANTEE 4.
+보증처,20240321001523_III.5_000_56668160,10,GUARANTEES,G5,OK,"외화 지급 및 수입신용장 발행을 제공한 기관에서 수취 회사로 읽음. 건너뜀 PERFORMANCE_GUARANTEE 3, TOTAL 2."
+성명,20250317001024_X_001_ea6ecf3d,0,GUARANTEES,G55,OK,"종속기업을 채무자로 적은 무역금융·단기차입 보증을 읽음. 건너뜀 TERMINATED 26, TOTAL 1."
+성명,20260331003871_XI.2_000_26347693,16,GUARANTEES,G33,OK,앞 글에 명시된 제공 회사와 해외 현지 법인 채무자를 읽음.
+성명,20240328001643_X_000_37bbddf1,1,GUARANTEES,G2,OK,"담보 절 아래에 있으나 두 행이 명시적으로 지급보증이고, 보증처와 법인명을 구분함. 건너뜀 TOTAL 1."
+성명,20250509000499_XI.2_000_ef8cec37,3,GUARANTEES,G4,OK,앞 글의 지급보증 제공 회사와 관계회사를 읽음. 건너뜀 TOTAL 2.
+성명,20240320000873_X_000_13d03225,1,GUARANTEES,G5,OK,해외법인 현지금융의 지급보증에서 법인명과 채권자 칸을 구분함. 건너뜀 TOTAL 2.
+성명,20240319000626_X_000_a8505fc2,1,GUARANTEES,G17,OK,본사가 해외법인의 자금조달을 보증한다. 기말이 € 0인 종료 행도 일부 나왔으나 유형과 방향은 같다.
+성명,20260318001112_X_000_58712047,1,GUARANTEES,G4,OK,"국내 보증 없음 다음에 나오는 해외 채무보증에서 법인 채무자를 읽음. 건너뜀 TERMINATED 2, TOTAL 1."
+성명,20260323000945_X_000_43930268,1,GUARANTEES,G2,OK,"모회사 제공 운영자금 지급보증에서 수혜 해외법인을 읽음. 건너뜀 PERFORMANCE_GUARANTEE 4, TERMINATED 1, TOTAL 2."
+성명,20240322000503_X_000_51261b98,1,GUARANTEES,G5,OK,특수관계자에 제공한 지급보증에서 자금조달 법인을 채무자로 읽음. 건너뜀 TERMINATED 2.
+성명,20240318000459_XI.2_000_548a7047,4,GUARANTEES,0,NO_OUTPUT,"행 판독기가 관계를 출력하지 않음. 건너뜀 PERFORMANCE_GUARANTEE 1, TOTAL 1."
+성명,20240314000698_X_000_3d7231ab,1,GUARANTEES,0,NO_OUTPUT,"행 판독기가 관계를 출력하지 않음. 건너뜀 TERMINATED 2, TOTAL 2."
+성명,20250311001275_XI.2_000_a5ac6232,1,GUARANTEES,G28,TYPE,정부보조금 관련 이행보증과 계약 이행보증도 G로 냈다. 현지 자금조달 보증의 방향도 뒤집혔으나 유형을 우선했다.
+성명,20260323000924_XI.2_000_68f87c43,3,GUARANTEES,G5 CE1,OK,"법인별 자금보충과 차입금 지급보증을 CE와 G로 읽음. 건너뜀 PERFORMANCE_GUARANTEE 1, TOTAL 1."
+성명,20260318001444_X_000_3cd1d745,3,GUARANTEES,G2,DIRECTION,표 아래 주석에서 회사가 받는다고 명시했다. 한국해양진흥공사가 제공한 두 대출 보증을 반대로 출력했다.
+성명,20250318001202_X_000_78b50780,1,GUARANTEES,0,NO_OUTPUT,"행 판독기가 관계를 출력하지 않음. 건너뜀 TERMINATED 2, TOTAL 1, UNKNOWN_GUARANTEE_KIND 2."
+성명,20240320001838_X_000_0d9ca7a4,1,GUARANTEES,G19,OK,해외 자회사 운영자금 보증에서 회사와 법인명 채무자를 읽음. 건너뜀 TOTAL 1.
+성명,20260513000644_XI.2_000_cb0b6caa,8,GUARANTEES,G2,OK,본사 차입 보증과 주주간협약에 따른 보증분담을 종속기업에 대한 보증으로 읽었다. 하나은행 이행보증은 제외됐다.
+성명,20250318001131_X_000_e452d39b,1,GUARANTEES,0,NO_OUTPUT,"행 판독기가 관계를 출력하지 않음. 건너뜀 PERFORMANCE_GUARANTEE 5, TOTAL 2."
+성명,20240320001712_XI.2_000_430d35de,5,GUARANTEES,0,NO_OUTPUT,"행 판독기가 관계를 출력하지 않음. 건너뜀 TERMINATED 2, TOTAL 2."
+성명,20240314001786_XI.2_000_1d5ee0bf,1,GUARANTEES,G19,OK,"보고 회사의 운영자금 보증에서 해외 법인명을 채무자로 읽음. 건너뜀 TERMINATED 16, TOTAL 1."
+성명,20260311004487_X_000_ae238d52,7,GUARANTEES,G1,OK,약정한도를 적은 차입보증에서 제공 회사와 관계회사를 읽음.
+성명,20250312000522_X_000_bb5e7141,3,GUARANTEES,G1,OK,차입금 채무보증에서 계열회사 법인명을 채무자로 읽음.
+성명,20250313001390_XI.2_000_bf690d41,1,GUARANTEES,G4,OK,앞 글의 해외계열회사 자금조달 지급보증과 상대방 법인을 읽음. 건너뜀 TOTAL 2.
+성명,20260312000856_X_000_8e52d85b,1,GUARANTEES,G15,OK,자회사 등 채무를 당사가 보증했다. 제62기말이 대시인 일부 행은 종료 행으로 비고에만 남긴다.
+성명,20240319000815_X_000_4e6ab9b9,1,GUARANTEES,G6,OK,본사 제공 차입금 보증에서 계열회사 법인명을 채무자로 읽음. 건너뜀 TOTAL 3.
+성명,20240325000791_X_000_d93f0808,10,GUARANTEES,G18,DIRECTION,"계열사의 현지금융 보증을 앞의 수취 보증 글과 연결해 방향을 뒤집음. 건너뜀 TERMINATED 4, TOTAL 5."
+성명,20260320000872_XI.2_001_7b264c68,0,GUARANTEES,G13,OK,"해외법인 운영자금 지급보증이 표의 법인명 대상임. 건너뜀 TERMINATED 8, TOTAL 1."
+성명,20260320001289_X_000_bfad2d49,1,GUARANTEES,0,NO_OUTPUT,행 판독기가 관계를 출력하지 않음. 건너뜀 UNKNOWN_GUARANTEE_KIND 1.
+성명,20250314001659_X_000_b521e201,1,GUARANTEES,G10,OK,지급보증 내역의 공동기업 등 법인을 채무자로 읽음. 동일 행 중복 출력은 비고. 건너뜀 TERMINATED 12.
+특수관계자명,20250314001304_X_000_d617701b,2,GUARANTEES,G1,OK,운전자금용 차입금 지급보증에서 보고 회사와 특수관계자를 읽음.
+특수관계자명,20240417000531_X_000_a4d8b150,11,GUARANTEES,G2,DIRECTION,제공한 쪽은 ㈜에코프로이고 보고 회사가 받았다. 출력은 그 반대다(D-449).
+특수관계자명,20240321001790_X_000_f9550bab,7,GUARANTEES,G8,UNSURE,공사관련 연대보증 7건의 지급·이행 의무 구별이 불가능하다(D-449). 당기 대시인 종료 행도 출력됐다.
+특수관계자명,20250318000565_X_000_a9979254,1,GUARANTEES,G6,OK,특수관계자에게 제공한 지급보증에서 종속기업을 채무자로 읽음. 건너뜀 TOTAL 2.
+특수관계자명,20250320001474_X_000_0de1d517,28,GUARANTEES,CE1,OK,지급보증금액 머리말보다 행 비고의 자금보충 유형을 읽어 CE로 출력함.
+특수관계자명,20250318001091_X_000_2633a777,1,SUPPLIES_TO,S1,OK,"당기 매출액이 있는 거래에서 해당 특수관계자를 거래상대로 읽음. 건너뜀 NO_CURRENT_AMOUNT 20, TOTAL 1."
+특수관계자명,20260323001211_X_000_814fda02,1,SUPPLIES_TO,S10,OK,"재화·용역 거래 표의 매출 칸과 매출 외·매입 칸을 구분함. 건너뜀 NO_CURRENT_AMOUNT 9, TOTAL 1."
+특수관계자명,20250318001201_X_000_15a75b29,3,SUPPLIES_TO,S1,OK,자산 매입 및 기타수익 칸이 아닌 당기 매출에 해당하는 거래를 읽음. 건너뜀 NO_CURRENT_AMOUNT 9.
+특수관계자명,20260813001480_X_000_64324193,3,GUARANTEES,G5,OK,"파생상품 거래의 명시적 지급보증에서 종속기업과 제공 회사를 읽음. 건너뜀 PERFORMANCE_GUARANTEE 1, TERMINATED 5, TOTAL 5."
+특수관계자명,20240329003259_X_000_e347cff7,9,SUPPLIES_TO,S5,OK,당사의 매출을 해당 특수관계자로 읽었다. 그 외 기타는 구별되지 않는 익명 상대가 일부 포함된 사례다.
+특수관계자명,20240328001260_X_000_9654c201,3,SUPPLIES_TO,0,NO_OUTPUT,"행 판독기가 관계를 출력하지 않음. 건너뜀 NO_CURRENT_AMOUNT 1, TOTAL 1."
+회사명,20240313001665_X_000_551c3668,1,SUPPLIES_TO,S7,OK,"이자수익·자산취득과 나뉜 매출 칸의 거래를 읽음. 건너뜀 NO_CURRENT_AMOUNT 3, TOTAL 1."
+회사명,20240417000540_X_000_36f22024,6,GUARANTEES,G3,OK,대출 지급보증을 제공한 회사와 보증 대상 종속기업을 읽음. 건너뜀 PERFORMANCE_GUARANTEE 7.
+회사명,20250312000991_II.3_000_a5c2c771,1,SUPPLIES_TO,S5,COLUMN,원재료 매입의 공급자가 매입처 칸에 있지만 매입 회사명을 공급자로 출력함. 건너뜀 TOTAL 1.
+회사명,20260318001395_XI.2_002_4ab1baa8,8,GUARANTEES,G4 CE2,OK,특수관계자의 차입보증과 신용보강에서 해당 회사를 상대방으로 읽음. 건너뜀 TOTAL 1.
+회사명,20260311004566_X_000_4817f007,0,GUARANTEES,G5,OK,해외 종속기업 자금차입을 보증한 보고 회사와 법인을 읽음. 건너뜀 TOTAL 1.
+회사명,20240320001849_X_000_b9a5879c,1,SUPPLIES_TO,S29,OK,매출 등과 이자수익·배당수익·매입·비용이 분리된다. 매출이 있는 거래만 한컴에서 회사명 열의 특수관계자로 나왔다.
+회사명,20250311001184_XI.2_000_d64b3dac,13,GUARANTEES,G1,OK,회사명과 보증처가 분리된 연대보증 표에서 회사명을 채무자로 읽음.
+회사명,20250402002504_X_000_863db727,1,GUARANTEES,G2,OK,받은 지급보증의 제공자를 특수관계법인으로 읽고 은행 칸과 구분함.
+회사명,20240313001271_X_000_001fcfdc,3,SUPPLIES_TO,S9,OK,"매입·배당금수익과 구분된 매출액의 상대방을 읽음. 건너뜀 NO_CURRENT_AMOUNT 4, TOTAL 1."
+회사명,20250319001012_XI.2_000_6c957af3,13,GUARANTEES,G1,OK,주요 종속회사 항목의 천연가스 공급계약 보증에서 실제 제공 종속회사와 상대방을 읽음.
+회사명,20240313001769_II.4_000_c04ec886,5,SUPPLIES_TO,S7,TYPE,건설 부문의 회사별 국내·해외 매출 집계를 개별 상대방에 대한 공급으로 출력함. 건너뜀 TOTAL 2.
+회사명,20250714000206_X_000_dd3ff527,7,SUPPLIES_TO,S4,OK,"당기 매출이 있는 특수관계자를 거래 상대방으로 읽음. 건너뜀 NO_CURRENT_AMOUNT 7, PERSON 1, TOTAL 1."
+회사명,20250321001956_III.3_001_1bbce116,1,GUARANTEES,G1,OK,구매카드 대위변제 지급보증에서 채무 법인과 제공 회사를 읽음.
+회사명,20250326001039_XI.2_000_47e01701,9,GUARANTEES,G5,OK,지배기업의 종속기업 차입금 보증에서 회사명과 금융기관을 구분함.
+회사명,20250312000986_X_000_07df60a6,1,GUARANTEES,G4,OK,대주주 등 채무의 연대보증에서 채무 법인명을 읽음. 건너뜀 TOTAL 1.
+회사명,20260311003927_X_000_0ccd5abb,1,GUARANTEES,G17,UNSURE,연결실체 내 보증으로 제공사를 개별 행에서 특정하기 어렵다. 총계의 40건도 회사로 출력된 것은 비고로 남긴다.
+회사명,20250320000941_X_000_f7fa6c61,1,GUARANTEES,G6,OK,연대보증을 제공한 보고 회사와 특수관계 회사를 읽음.
+회사명,20250325000058_X_000_6caa4274,20,SUPPLIES_TO,S34,TYPE,"전전기 거래 표를 현 평가 범위의 공급 관계로 출력함. 건너뜀 NO_CURRENT_AMOUNT 4, TOTAL 1."
+회사명,20240228008553_X_000_57034cb5,1,GUARANTEES,G5,OK,"운영자금 채무보증에서 해외 종속기업과 보증 제공사를 읽음. 건너뜀 TERMINATED 1, TOTAL 1."
+회사명,20250605000503_II.3_000_bbf3cdca,1,SUPPLIES_TO,0,NO_OUTPUT,"행 판독기가 관계를 출력하지 않음. 건너뜀 SELF_PAIR 3, TOTAL 1."
+회사명,20240821000569_II.4_000_a4cf7d29,1,SUPPLIES_TO,0,NO_OUTPUT,"행 판독기가 관계를 출력하지 않음. 건너뜀 SELF_PAIR 4, TOTAL 1."
+회사명,20250318000862_XI.2_000_1ca30504,11,GUARANTEES,G1,OK,차입금 지급보증에서 대주단과 차입 법인을 구분함.
+회사명,20250317001029_XI.2_000_ded36471,1,GUARANTEES,G25,OK,"지배회사가 종속회사에 준 운영자금 보증에서 제공자와 채무자를 읽음. 건너뜀 TERMINATED 2, TOTAL 1."
+회사명,20260323001569_XI.2_000_b383a09b,8,GUARANTEES,G4,OK,"BTL 표에서 지급보증액이 있는 법인을 보증 대상으로 읽음. 건너뜀 TERMINATED 2, TOTAL 1."
+회사명,20240320002050_III.3_000_1a92dc86,16,GUARANTEES,G6,COLUMN,지급보증대상 칸에 차입 주체가 따로 적혀 있으나 회사명 칸을 그 대신 읽음.
+회사명,20260319001225_XI.2_000_d5a00e31,3,GUARANTEES,G1,OK,시설자금 차입 지급보증에서 관계기업을 채무자로 읽음.
+회사명,20260706000279_X_000_9808b241,5,GUARANTEES,G17,OK,채무보증 내역에서 지급보증처와 구분된 회사명을 채무자로 읽음. 건너뜀 TOTAL 4.
+회사명,20240319000660_X_000_5cdf7865,16,GUARANTEES,G1,TYPE,"출력 전체의 상대방이 구별되지 않는 단일 대주주 표기이며, 받은 지급보증을 반대 방향으로도 출력함."
+회사명,20260316001619_XI.2_000_b684c5c1,8,GUARANTEES,G9,OK,보고서 본사가 아닌 해당 주요 자회사를 보증자로 읽음.
+회사명,20250813000868_XI.2_003_c7c6d6a8,5,GUARANTEES,G1 CE7,OK,"특수관계자의 채무에 대한 연대보증과 채무인수를 각각 G와 CE로 읽음. 건너뜀 TERMINATED 1, TOTAL 1."
