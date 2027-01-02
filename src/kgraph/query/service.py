@@ -14,9 +14,10 @@ from __future__ import annotations
 import logging
 import re
 from datetime import date, datetime
+from time import monotonic
 from typing import Any, Literal, get_args
 
-from neo4j import GraphDatabase, NotificationDisabledClassification
+from neo4j import GraphDatabase, NotificationDisabledClassification, Query
 from neo4j.exceptions import Neo4jError
 
 from kgraph.common.config import Settings, get_settings
@@ -24,6 +25,7 @@ from kgraph.common.models import (
     AmountBasis, Entity, Event, EventType, Evidence, ExposureRatio, ExtractionActivity,
     FinancialFact, PathEdge, RelType,
 )
+from kgraph.query.deadline import RequestTimeout, current_budget, is_database_timeout, remaining
 
 log = logging.getLogger(__name__)
 
@@ -120,9 +122,32 @@ class GraphService:
         self.close()
 
     def _run(self, query: str, **params: Any) -> list[dict[str, Any]]:
+        left = remaining()
+        if left is not None and left <= 0:
+            raise RequestTimeout("Request deadline exhausted before sending a graph query")
+        budget = current_budget()
         session = self._driver.session(database=self._database) if self._database else self._driver.session()
         with session as s:
-            return [r.data() for r in s.run(query, **params)]
+            database_query = query
+            if left is not None:
+                left = remaining()
+                if left <= 0:
+                    raise RequestTimeout("Request deadline exhausted before sending a graph query")
+                database_query = Query(query, timeout=left, metadata={"app": "kgraph-api",
+                                                                      "request_id": budget.request_id})
+            started = monotonic()
+            if budget is not None:
+                budget.query_count += 1
+                budget.last_query_text = query
+            try:
+                return [r.data() for r in s.run(database_query, **params)]
+            except Neo4jError as error:
+                if is_database_timeout(error):
+                    raise RequestTimeout("Database ended the graph query at its deadline") from error
+                raise
+            finally:
+                if budget is not None:
+                    budget.last_query_ms = (monotonic() - started) * 1000
 
     @staticmethod
     def _entity(props: dict[str, Any]) -> Entity:
@@ -189,6 +214,8 @@ class GraphService:
                 f"CALL db.index.fulltext.queryNodes('{_FULLTEXT_NAME}', $q) YIELD node AS n, score "
                 f"WHERE true {flt}RETURN properties(n) AS p, score LIMIT {_CANDIDATE_CAP}", q=_lucene_phrase(q))
         except Neo4jError as e:   # 인덱스 없음·질의 구문 오류: 부분일치 결과만 사용
+            if is_database_timeout(e):
+                raise
             log.warning("fulltext 검색 실패(%s) - 부분일치 결과만 사용", getattr(e, "code", type(e).__name__))
             ft = []
         for r in ft:

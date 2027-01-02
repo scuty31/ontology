@@ -1,8 +1,12 @@
 """F-22 REST API. Start with uvicorn kgraph.api.main:app."""
 from __future__ import annotations
 
+import json
+import logging
+import re
 from contextlib import asynccontextmanager, ExitStack
 from datetime import date
+from time import monotonic
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, FastAPI, Query, Request, Response
@@ -10,18 +14,31 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from neo4j import GraphDatabase
-from neo4j.exceptions import DriverError, Neo4jError
+from neo4j.exceptions import (
+    AuthError, ClientError, ConfigurationError, ConnectionAcquisitionTimeoutError, DriverError,
+    Forbidden, Neo4jError, ServiceUnavailable, SessionExpired, TransientError,
+)
 from pydantic import BaseModel, BeforeValidator, Field
 from starlette.exceptions import HTTPException
 
 from kgraph.common.config import Settings, get_settings
 from kgraph.common.models import Entity, Evidence, ExposureItem, FinancialFact, Path, PathEdge, RelType
+from kgraph.query.deadline import RequestTimeout, current_budget, is_database_timeout, request_deadline
 from kgraph.query.paths import (
     DEFAULT_EXPOSURE_LIMIT, DEFAULT_PATH_LIMIT, MAX_EXPOSURE_LIMIT, MAX_PATH_LIMIT,
     MAX_PATH_ROWS, PathFinder, Side,
 )
 from kgraph.query.service import GraphService
 from kgraph.store.loader import GraphLoader
+
+REQUEST_TIMEOUT_S = 10.0
+_CONNECTION_TIMEOUT_S = 5.0
+_EXEMPT_ROUTES = {"/api/v1/health", "/api/v1/meta/coverage"}
+_LOG_PARAMETERS = frozenset(
+    "id src dst max_hops rel_types direction as_of sides min_share_ratio limit offset years".split()
+)
+_CYPHER_LINE = re.compile(r"\b(?:MATCH|OPTIONAL|UNWIND|RETURN|CALL|YIELD|WITH|CREATE|MERGE)\b")
+_LOG = logging.getLogger("kgraph.api")
 
 RelTypes = Annotated[list[RelType] | None, Query(description="미지정 시 전 관계 유형을 조회합니다.")]
 PathRelTypes = Annotated[list[RelType] | None, Query(description=(
@@ -123,7 +140,7 @@ class Health(BaseModel):
 
 
 class ErrorDetail(BaseModel):
-    code: Literal["NOT_FOUND", "INVALID_ARG", "UPSTREAM", "INTERNAL"]
+    code: Literal["NOT_FOUND", "INVALID_ARG", "UPSTREAM", "INTERNAL", "TIMEOUT"]
     message: str
 
 
@@ -142,15 +159,65 @@ def get_entity_or_404(graph: GraphService, entity_id: str) -> Entity:
     return entity
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def _classify_db_error(exc: Exception) -> tuple[int, str]:
+    if isinstance(exc, RequestTimeout) or is_database_timeout(exc):
+        return 504, "TIMEOUT"
+    if isinstance(exc, (ServiceUnavailable, SessionExpired, ConnectionAcquisitionTimeoutError)):
+        return 503, "DB_UNAVAILABLE"
+    if isinstance(exc, TransientError):
+        return 503, "DB_TRANSIENT"
+    if isinstance(exc, (AuthError, Forbidden, ConfigurationError)):
+        return 503, "DB_AUTH"
+    if isinstance(exc, ClientError):
+        return 500, "DB_QUERY"
+    return 503, "DB_OTHER"
+
+
+def _log_graph(request: Request, status: int, kind: str, exc: Exception | None = None) -> None:
+    budget = current_budget()
+    if budget is None:
+        return
+    route = getattr(request.scope.get("route"), "path", None)
+    params = {}
+    for name, value in request.query_params.multi_items():
+        if name in _LOG_PARAMETERS:
+            params.setdefault(name, []).append(value)
+    params.update({key: [str(value)] for key, value in request.path_params.items() if key in _LOG_PARAMETERS})
+    actual = exc.__cause__ if isinstance(exc, RequestTimeout) and exc.__cause__ else exc
+    message = str(actual) if actual is not None else ""
+    for forbidden in [getattr(request.app.state, "graph_password", ""), *request.query_params.getlist("q")]:
+        if forbidden:
+            pattern = re.compile(re.escape(forbidden), re.IGNORECASE)
+            message = pattern.sub("[redacted]", message)
+            params = {name: [pattern.sub("[redacted]", value) for value in items] for name, items in params.items()}
+    if budget.last_query_text:
+        message = message.replace(budget.last_query_text, "[query redacted]")
+    message = " ".join("[query redacted]" if _CYPHER_LINE.search(line) else line for line in message.splitlines())
+    payload = dict(
+        request_id=budget.request_id, method=request.method, route=route,
+        params={key: values[0] if len(values) == 1 else values for key, values in params.items()},
+        status=status, kind=kind, exc_class=type(actual).__name__ if actual is not None else None,
+        neo4j_code=getattr(actual, "code", None), message=message[:300],
+        elapsed_ms=round((monotonic() - budget.started) * 1000, 2), limit_s=budget.limit_s,
+        query_count=budget.query_count,
+        last_query_ms=None if budget.last_query_ms is None else round(budget.last_query_ms, 2),
+    )
+    _LOG.warning("%s", json.dumps(payload, ensure_ascii=False))
+
+
+def create_app(settings: Settings | None = None, *, request_timeout_s: float | None = REQUEST_TIMEOUT_S) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         cfg = settings or get_settings()
         cfg.require("neo4j_uri", "neo4j_user", "neo4j_password")
+        password = cfg.neo4j_password.get_secret_value()
         with ExitStack() as stack:
             driver = stack.enter_context(GraphDatabase.driver(
-                cfg.neo4j_uri, auth=(cfg.neo4j_user, cfg.neo4j_password.get_secret_value()),
+                cfg.neo4j_uri, auth=(cfg.neo4j_user, password),
+                connection_timeout=_CONNECTION_TIMEOUT_S,
+                connection_acquisition_timeout=_CONNECTION_TIMEOUT_S,
             ))
+            app.state.graph_password = password
             app.state.driver = driver
             app.state.graph = GraphService(cfg, driver=driver)
             app.state.loader = GraphLoader(cfg, driver=driver)
@@ -165,6 +232,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         expose_headers=list(PATH_HEADERS),
     )
 
+    @app.middleware("http")
+    async def graph_request(request: Request, call_next):
+        path = request.scope["path"].rstrip("/")
+        if not path.startswith("/api/v1/"):
+            return await call_next(request)
+        limit = None if path in _EXEMPT_ROUTES else request_timeout_s
+        with request_deadline(limit) as budget:
+            response = await call_next(request)
+            if response.status_code == 200 and monotonic() - budget.started > REQUEST_TIMEOUT_S / 2:
+                _log_graph(request, response.status_code, "SLOW")
+            return response
+
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, exc: RequestValidationError):
         return error(422, "INVALID_ARG", "Invalid request parameters")
@@ -177,7 +256,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.exception_handler(DriverError)
     @app.exception_handler(Neo4jError)
+    @app.exception_handler(RequestTimeout)
     async def graph_error(request: Request, exc: Exception):
+        status, kind = _classify_db_error(exc)
+        _log_graph(request, status, kind, exc)
+        if status == 504:
+            budget = current_budget()
+            seconds = request_timeout_s if budget is None or budget.limit_s is None else budget.limit_s
+            if seconds is None:
+                return error(504, "TIMEOUT", "The graph query exceeded its transaction time limit.")
+            message = f"Request exceeded the {seconds:g} second limit."
+            route = getattr(request.scope.get("route"), "path", "")
+            if route.endswith(("/paths", "/exposure")):
+                message += " Reduce max_hops or narrow rel_types."
+            return error(504, "TIMEOUT", message)
+        if status == 500:
+            return error(500, "INTERNAL", "Internal server error")
         return error(503, "UPSTREAM", "Graph is unavailable")
 
     @app.exception_handler(Exception)
@@ -185,7 +279,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return error(500, "INTERNAL", "Internal server error")
 
     router = APIRouter(prefix="/api/v1", responses={
-        422: {"model": ErrorBody}, 503: {"model": ErrorBody}, 500: {"model": ErrorBody},
+        422: {"model": ErrorBody}, 503: {"model": ErrorBody}, 500: {"model": ErrorBody}, 504: {"model": ErrorBody},
     })
     missing = {404: {"model": ErrorBody}}
 

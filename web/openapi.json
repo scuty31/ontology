@@ -87,6 +87,16 @@
        }
       },
       "description": "Internal Server Error"
+     },
+     "504": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Gateway Timeout"
      }
     }
    }
@@ -146,6 +156,16 @@
        }
       },
       "description": "Internal Server Error"
+     },
+     "504": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Gateway Timeout"
      },
      "404": {
       "content": {
@@ -294,6 +314,16 @@
       },
       "description": "Internal Server Error"
      },
+     "504": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Gateway Timeout"
+     },
      "404": {
       "content": {
        "application/json": {
@@ -410,6 +440,16 @@
        }
       },
       "description": "Internal Server Error"
+     },
+     "504": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Gateway Timeout"
      },
      "404": {
       "content": {
@@ -608,6 +648,16 @@
        }
       },
       "description": "Internal Server Error"
+     },
+     "504": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Gateway Timeout"
      },
      "404": {
       "content": {
@@ -854,6 +904,16 @@
       },
       "description": "Internal Server Error"
      },
+     "504": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Gateway Timeout"
+     },
      "404": {
       "content": {
        "application/json": {
@@ -923,6 +983,16 @@
       },
       "description": "Internal Server Error"
      },
+     "504": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Gateway Timeout"
+     },
      "404": {
       "content": {
        "application/json": {
@@ -982,6 +1052,16 @@
         }
        }
       }
+     },
+     "504": {
+      "description": "Gateway Timeout",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
      }
     }
    }
@@ -1023,6 +1103,16 @@
      },
      "500": {
       "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "504": {
+      "description": "Gateway Timeout",
       "content": {
        "application/json": {
         "schema": {
@@ -1202,7 +1292,8 @@
        "NOT_FOUND",
        "INVALID_ARG",
        "UPSTREAM",
-       "INTERNAL"
+       "INTERNAL",
+       "TIMEOUT"
       ],
       "title": "Code"
      },
