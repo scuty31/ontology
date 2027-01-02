@@ -23,7 +23,7 @@ from kgraph.extract.llm import ExtractionResult
 from kgraph.extract.postprocess import load_policy
 from kgraph.extract.sections import Chunk
 
-RULES_VERSION = "rules-0.2.1"
+RULES_VERSION = "rules-0.3.0"
 _CONFIG_DIR = Path(__file__).resolve().parents[3] / "config"
 RULES_CONFIG = _CONFIG_DIR / "extract_rules.yaml"
 TABLE_CLASSES = ("READ", "AMBIGUOUS", "UNSUPPORTED_SHAPE", "IRRELEVANT")
@@ -629,43 +629,211 @@ def _is_zero(text: str) -> bool:
     return bool(re.fullmatch(r"(?:[A-Z]{3})?0+(?:\.0+)?%?", _plain(text).replace(" ", "")))
 
 
-def _unit_words(text: str) -> list[str]:
+@dataclass
+class _Units:
+    """Units written for one column. More than one means that the currency of the row has to decide."""
+
+    words: list[str] = field(default_factory=list)
+    scales: list[tuple[str, bool]] = field(default_factory=list)  # "천"/"백만" without a currency, for foreign only?
+    borrowed: bool = False  # from the unit table that ends the previous chunk
+    notes: list[str] = field(default_factory=list, compare=False)  # the texts they were read from
+
+    def __bool__(self) -> bool:
+        return bool(self.words or self.scales)
+
+    @property
+    def count(self) -> int:
+        return len(self.words) + len(self.scales)
+
+
+_UNIT_LABEL = re.compile(r"(?P<side>원화|외화)?단위(?P<colon>[:：]?)|(?P<foreign>외화)[:：]")
+_SCALE = re.compile(r"(천|백만)(?:단위)?")
+_SCALED_CODE = re.compile(rf"(천|백만)({'|'.join(_CURRENCIES)})")
+
+
+def _unit_words(text: str) -> _Units:
     """Monetary units of a "(단위 : …)" note. Percent, counts and tonnes are not units of an amount."""
-    words = []
-    for match in re.finditer(r"단위\s*[:：]?\s*([^)\]|]*)", nfkc(text)):
-        for part in re.split(r"[,、·]", match[1]):
-            part = re.sub(r"^.*단위[:：]?", "", "".join(part.split()))
-            if re.search(r"원|달러|외화|엔화?$|위안|유로|" + "|".join(_CURRENCIES), part):
-                words.append(part)
-    return words
+    found = _Units()
+    for match in re.finditer(r"(?:원화|외화)?\s*단위\s*[:：]?\s*([^)\]|]*)", nfkc(text)):
+        group = "".join(match[0].split())
+        labels = list(_UNIT_LABEL.finditer(group))
+        for label, end in zip(labels, [*(item.start() for item in labels[1:]), len(group)]):
+            parts = [part for part in re.split(r"[,、·]", group[label.end():end].rstrip("/")) if part]
+            if len(labels) == 1 and len(parts) == 2:  # "단위 : 천, USD" is one unit, 천USD
+                scale = [m[1] for part in parts if (m := _SCALE.fullmatch(part))]
+                code = [part for part in parts if part in _CURRENCIES]
+                if len(scale) == len(code) == 1:
+                    parts = [scale[0] + code[0]]
+            for part in parts:
+                if scale := _SCALE.fullmatch(part):
+                    if label["side"] != "원화" and (label["colon"] or label["foreign"]):
+                        found.scales.append((scale[1], bool(label["foreign"]) or label["side"] == "외화"))
+                elif re.search(r"원|달러|외화|엔화?$|위안|유로|" + "|".join(_CURRENCIES), part):
+                    found.words.append(part)
+    return found
 
 
-def _table_units(table: Table, header_rows: int, column: int) -> list[str]:
-    """Units in the order header cell, note right above the table. Several units mean unknown."""
+def _merged(notes: Iterable[str]) -> _Units:
+    found = [_unit_words(note) for note in notes]
+    return _Units(sorted({word for item in found for word in item.words}),
+                  sorted({scale for item in found for scale in item.scales}))
+
+
+def _last_unit_note(line: str) -> str:
+    """The bracket (or the tail) of a sentence that holds its last "단위"."""
+    line = nfkc(line)
+    last = line.rfind("단위")
+    start = max(line.rfind(mark, 0, last) for mark in "([<")
+    if start >= 0 and not re.search(r"[)\]>]", line[start:last]):
+        return line[start + 1:]
+    first = re.search(r"(?:(?:원화|외화)\s*)?단위\s*[:：]", line)
+    return line[first.start():] if first and not re.search(r"[)\]>]", line[first.start():last]) else line[last:]
+
+
+def _table_units(table: Table, header_rows: int, column: int, borrowed: Sequence[str] = ()) -> _Units:
+    """Units in the order header cell, note right above the table, unit table that ends the previous chunk."""
     known, by_row = _units()
     for _, row in table.rows[:header_rows]:
         if column >= len(row):
             continue
         for inner in re.findall(r"[(\[]([^()\[\]]*)[)\]]", nfkc(row[column])):
             word = "".join(re.sub(r"단위\s*[:：]?", "", inner).split())
-            if word in known or word in by_row:
-                return [word]
+            if word in known or word in by_row or _SCALED_CODE.fullmatch(word):
+                return _Units([word], notes=[inner])
             if found := _unit_words(inner):
+                found.notes = [inner]
                 return found
     notes = list(table.notes)
     notes += [cell for _, row in table.rows[:header_rows] for cell in row if "단위" in nfkc(cell)]
     if any("단위" in nfkc(note) for note in notes):
-        return sorted({word for note in notes for word in _unit_words(note)})
-    for line in reversed(table.before[-3:]):
-        if "단위" in nfkc(line):
-            tail = nfkc(line)
-            return _unit_words(tail[tail.rfind("단위"):])
-    return []
+        if found := _merged(notes):
+            found.notes = notes
+            return found
+    else:
+        for line in reversed(table.before[-3:]):
+            if "단위" in nfkc(line):
+                found = _unit_words(_last_unit_note(line))
+                found.notes = [_last_unit_note(line)]
+                return found
+    found = _merged(borrowed)
+    found.borrowed = bool(found)
+    found.notes = list(borrowed) if found else notes
+    return found
 
 
-def _amount(cell: str, units: list[str], currency_cell: str | None, unit_cell: str | None,
-            blanked: Counter) -> tuple[float | None, str | None, str | None]:
-    """(amount, unit, currency). Anything unclear leaves the amount empty; nothing is guessed."""
+# ----- unit rows further down a table (canvas 2.2 I). Only these compare whole words; _unit_words is looser.
+_MULTIPLE = r"(?:[십백천]?[만억조]|[십백천])"
+_MONEY = r"(?:US\$|[$₩€]|원|달러|엔|위안|유로|외화|" + "|".join(_CURRENCIES) + ")"
+_BEFORE_UNIT = r"(?:(?:금액|한화|미화|(?:원화|외화)(?:\s*단위)?)\s*)*"
+_AFTER_UNIT = r"(?:\s*(?:화|단위|임|입니다|이다|이며))*"
+_UNIT_MARK = re.compile(rf"(?<!\w)(?<!\d\s){_BEFORE_UNIT}(?:(?P<scale>{_MULTIPLE})\s*(?P<money>{_MONEY})|"
+                        rf"(?P<money2>{_MONEY})(?:\s*(?P<scale2>{_MULTIPLE}))?){_AFTER_UNIT}(?!\w)")
+_BARE_MULTIPLE = re.compile(rf"(?P<before>{_BEFORE_UNIT})(?P<scale>{_MULTIPLE}){_AFTER_UNIT}")
+_MARK_LABEL = re.compile(r"(?P<side>원화|외화)?\s*단위\s*[:;]")
+_MARK_PLAIN = re.compile(r"단위(?:는)?\s*")
+
+
+def _unit_marks(text: str) -> frozenset[tuple[str, str]]:
+    """(multiple, currency) of every whole-word money unit a text states after "단위". A bare multiple has "" or "외화 :"."""
+    text = re.sub(r"\s*/\s*", "/", nfkc(text))
+    found: set[tuple[str, str]] = set()
+
+    def mark(match: re.Match | None) -> bool:
+        if match is None:
+            return False
+        rest = match.string[match.end():]
+        if rest.startswith("/") and not rest.startswith("/부가세") and not _UNIT_MARK.match(match.string, match.end() + 1):
+            return False  # a price, e.g. 원/톤
+        money = match["money"] or match["money2"]
+        found.add((match["scale"] or match["scale2"] or "", _SIGNS.get(money, money)))
+        return True
+
+    labels = list(_MARK_LABEL.finditer(text))
+    for label, after in zip(labels, [*(item.start() for item in labels[1:]), len(text)]):
+        note = re.split(r"[)\]]", text[label.end():after])[0]
+        items = [item for part in re.split(r"[,、·]", note) if (item := part.strip(" /\t\n"))]
+        bare = [match[1] for item in items if (match := re.fullmatch(rf"({_MULTIPLE})(?:\s*단위)?", item))]
+        codes = [item for item in items if item in _CURRENCIES]
+        if len(items) == 2 and len(bare) == len(codes) == 1:  # "단위 : 천, USD" is one unit
+            items = [bare[0] + codes[0]]
+        for item in items:
+            side = re.match(r"(원화|외화)\s*:\s*", item)
+            value = item[side.end():] if side else item
+            if match := _BARE_MULTIPLE.fullmatch(value):
+                sides = {label["side"], side and side[1], *match["before"].split()}
+                found.add((match["scale"], "원" if sides & {"원화", "한화"} else "외화 :" if sides & {"외화", "미화"} else ""))
+            else:
+                for match in _UNIT_MARK.finditer(value):
+                    mark(match)
+    for label in _MARK_PLAIN.finditer(text):
+        mark(_UNIT_MARK.match(text[label.end():]))
+    return frozenset(found)
+
+
+def _head_marks(units: _Units) -> frozenset[tuple[str, str]]:
+    """The units of a head, written as _unit_marks writes those of a unit row."""
+    stated = frozenset().union(*map(_unit_marks, units.notes))
+    return stated or frozenset().union(*(_unit_marks(f"단위:{word}") for word in units.words))
+
+
+def _unit_note_before(chunks: Sequence[Chunk], chunk: Chunk, tables: Sequence[Table]) -> list[str]:
+    """Cells of a "(단위 : …)" table that ends the previous chunk of the section, for the first table of this one.
+
+    Only the unit is taken from there; direction, company and kind never are.
+    """
+    at = next((i for i, item in enumerate(chunks) if item.chunk_id == chunk.chunk_id), 0)
+    if not at or not tables or tables[0].before or chunks[at - 1].section_id != chunk.section_id:
+        return []
+    lines = [line for line in chunks[at - 1].text.splitlines() if line.strip()]
+    above = split_tables(chunks[at - 1].text)
+    if not above or not lines[-1].startswith("|") or len(above[-1].rows) > 2:
+        return []
+    cells = [cell for _, row in above[-1].rows for cell in row if cell]
+    return cells if any(re.search("단위|기준일", nfkc(cell)) for cell in cells) else []
+
+
+def _scaled(scale: str, currency: str) -> str | None:
+    """The unit of the policy for a scale and a currency. None: unknown to it, so the amount stays empty."""
+    known, by_row = _units()
+    if scale + currency in known:
+        return scale + currency
+    return scale + "외화" if currency in by_row.get(scale + "외화", ()) else None
+
+
+def _unit_for(units: _Units, currency: str) -> str | None:
+    """The one unit that fits the currency of the row. None if there is none, or more than one."""
+    known, by_row = _units()
+    fits: list[str | None] = []
+    for word in units.words:
+        if code := _SCALED_CODE.fullmatch(word):
+            if _SIGNS.get(code[2], code[2]) == currency:
+                fits.append(_scaled(code[1], currency))
+        elif known.get(word) == currency or currency in by_row.get(word, ()):
+            fits.append(word)
+    for scale, foreign in units.scales:
+        if currency != "KRW":
+            fits.append(_scaled(scale, currency))
+        elif not foreign:
+            fits.append(scale + "원")
+    return fits[0] if len(set(fits)) == 1 else None
+
+
+def _currency_code(cell: str | None) -> str | None:
+    """A currency cell as written, with signs and "원" turned into codes."""
+    stated = _plain(cell or "").upper().replace(" ", "") or None
+    stated = _SIGNS.get(stated, stated)
+    return "KRW" if stated == "원" else stated
+
+
+def _amount(cell: str, units: _Units, currency_cell: str | None, unit_cell: str | None,
+            blanked: Counter, row_currency: str | None = None,
+            changed: bool = False) -> tuple[float | None, str | None, str | None]:
+    """(amount, unit, currency). Anything unclear leaves the amount empty; nothing is guessed.
+
+    row_currency: the currency of the row, used only to choose among several units or to complete a bare scale.
+    changed: another unit was written further up the table, so only a unit of the row itself (in the amount cell or in
+    its unit cell) still holds.
+    """
     known, by_row = _units()
     match = _CELL_AMOUNT.fullmatch(_plain(cell))
     if match is None:
@@ -675,35 +843,64 @@ def _amount(cell: str, units: list[str], currency_cell: str | None, unit_cell: s
     number = float(match["num"].replace(",", ""))
     if number <= 0:
         return None, None, None
-    stated = _plain(currency_cell or "").upper().replace(" ", "") or None
-    stated = _SIGNS.get(stated, stated)
-    if stated == "원":
-        stated = "KRW"
+    stated = _currency_code(currency_cell)
     marks = [_SIGNS.get(mark, mark) for mark in (match["pre"], match["post"]) if mark]
     if len(marks) > 1:
         blanked["amount_unreadable"] += 1
         return None, None, None
-    unique = list(dict.fromkeys(units))
+    unique, scales = list(dict.fromkeys(units.words)), units.scales
+    own = False
+    if units.borrowed and not _is_dash(unit_cell or ""):
+        unique, scales = [], []  # the unit of the row itself comes first
     if marks and marks[0] not in _CURRENCIES:  # the cell carries its own unit, e.g. 180억원
-        unique = [marks[0]]
+        unique, scales, own = [marks[0]], [], True
     elif marks:
-        if stated is not None and stated != marks[0]:
+        said = {stated, row_currency} if scales or len(unique) > 1 else {stated}
+        if said - {None, marks[0]}:
             blanked["amount_currency_conflict"] += 1
             return None, None, None
-        stated = marks[0]
-        unique = unique or [stated]
+        stated = row_currency = marks[0]
+        unique = unique if unique or scales else [stated]
+    if scales or len(unique) > 1:
+        if row_currency is not None and not changed:
+            unit = _unit_for(_Units(unique, scales), row_currency)
+            if unit is None:
+                blanked["amount_unit_unknown" if len(unique) + len(scales) == 1 else "amount_unit_several"] += 1
+                return None, None, None
+            return number, unit, row_currency
+        if row_currency is not None:
+            blanked["amount_unit_changed"] += 1
+            return None, None, None
+        if units.borrowed and units.count > 1:
+            blanked["amount_unit_several"] += 1
+            return None, None, None
+        stated = None  # whatever a currency column says, it is not certain to belong to this amount
     if not unique:
         word = "".join(_plain(unit_cell or "").split())
-        unique = [word] if word in known else [stated] if stated in known else []
+        own = word in known or bool(_SCALED_CODE.fullmatch(word))
+        unique = [word] if own else [stated] if stated in known else []
+    if changed and not own:
+        blanked["amount_unit_changed"] += 1
+        return None, None, None
     if len(unique) != 1:
         blanked["amount_unit_missing" if not unique else "amount_unit_several"] += 1
         return None, None, None
     unit = unique[0]
+    if unit not in known and (code := _SCALED_CODE.fullmatch(unit)):  # 천MYR is 천외화 with MYR in the policy
+        currency = _SIGNS.get(code[2], code[2])
+        if stated is not None and stated != currency:
+            blanked["amount_currency_conflict"] += 1
+        elif unit := _scaled(code[1], currency):
+            return number, unit, currency
+        else:
+            blanked["amount_unit_unknown"] += 1
+        return None, None, None
     if unit in known:
         if stated is not None and stated != known[unit]:
             blanked["amount_currency_conflict"] += 1
             return None, None, None
         return number, unit, known[unit]
+    stated = stated or row_currency
     if stated is not None and stated in by_row.get(unit, ()):
         return number, unit, stated
     blanked["amount_unit_unknown"] += 1
@@ -711,6 +908,9 @@ def _amount(cell: str, units: list[str], currency_cell: str | None, unit_cell: s
 
 
 _DATE = re.compile(r"(?<!\d)((?:19|20)?\d{2})\s*(?:[-./]|년)\s*(\d{1,2})\s*(?:[-./]|월)\s*(\d{1,2})(?!\d)\s*(?:일|\.)?")
+
+
+_DATE_PAIR = re.compile(r"(?P<start>{0})-(?P<end>{0})".format(re.sub(r"\((?!\?)", "(?:", _DATE.pattern)))
 
 
 def _dates(text: str) -> list[date | None]:
@@ -726,6 +926,10 @@ def _dates(text: str) -> list[date | None]:
 def _period(text: str, which: str) -> date | None:
     """One end of "start ~ end". A single date without a tilde does not say which end it is."""
     parts = re.split(r"[~∼〜～]|(?<=\d)\s+[-–]\s+(?=\d)|(?<=\d\.)\s+[-–]\s+(?=\d)", nfkc(text), maxsplit=1)
+    if len(parts) != 2 and (whole := _DATE_PAIR.search(nfkc(text))):  # "2023.01.01-2024.12.31"
+        parts = [nfkc(text)[:whole.end("start")], nfkc(text)[whole.start("end"):]]
+        if not all(len(found := _dates(part)) == 1 and found[0] for part in parts):
+            return None
     if len(parts) != 2:
         return None
     side = _dates(parts[0 if which == "start_date" else 1])
@@ -818,6 +1022,18 @@ def _bare_name(name: str) -> str:
     _, foreign, korean = _name_patterns()
     text = foreign.sub("", korean.sub("", nfkc(name).replace("(주)", "㈜")))
     return re.sub(r"[\W_]", "", text).casefold()
+
+
+_ROLES = frozenset({"종속기업", "종속회사", "관계기업", "관계회사", "계열회사", "계열사", "자회사", "손자회사", "공동기업",
+                    "지배기업", "지배회사", "모회사"})
+
+
+def _without_role(name: str) -> str:
+    """"가나 Ltd.(종속기업)" without the bracket that tells how the company is related to the filer."""
+    match = re.fullmatch(r"(.*?)\s*[(（]([^()（）]*)[)）]\s*", name, re.DOTALL)
+    if match is None or "".join(nfkc(match[2]).split()) not in _ROLES or not _bare_name(match[1]):
+        return name
+    return match[1]
 
 
 # --------------------------------------------------------------------------- the other side (canvas 2.8 1)
@@ -1003,8 +1219,10 @@ def _without_headings(line: str) -> str:
 # ----- companies named in a sentence (canvas 2.9 1)
 _WORD = r"(?:[\w&.\-·']|\([^()]{1,30}\))+"
 _PARTICLE = r"(?:에서는|에서도|에게는|에게|에서|으로부터|로부터|으로|에는|에|이|가|은|는|의|을|를|과|와|및|도)"
-_SUBJECT = re.compile(r"(?:\s*\([^()]*\))?\s?(?:이|가|은|는|에서는?)(?![\w(])")
-_SUBJECT_END = re.compile(r"(?:에서는?|(?<!에게)(?<!에)(?<!으로)[은는]|[이가])$")
+_FOOTNOTE = r"(?:\(\s*(?:\*|※|주)\s*\d*\s*\)|주\s*\d+\)|\*+\d*\)?)"  # "㈜가나는(*1)", "㈜가나는주1)"
+_SUBJECT = re.compile(rf"(?:\s*\([^()]*\))?\s?(?:이|가|은|는|도|에서[는도]?)(?:{_FOOTNOTE}|(?![\w(]))")
+_SUBJECT_END = re.compile(r"(?:에서[는도]?|(?<!에게)(?<!에)(?<!으로)[은는도]|[이가])$")
+_TRAILING_NOTE = re.compile(rf"(?<=[은는이가도서]){_FOOTNOTE}+$")
 
 
 def _spelled(name: str) -> str:
@@ -1047,7 +1265,9 @@ def _company_mentions(text: str, same: Sequence[str]) -> list[tuple[int, int, st
                 found.append((match.start(), end, match[0] + exact[0], True, bool(_SUBJECT.match(text[end:]))))
                 continue
             word, end = right[1], match.end() + right.end()
-            subject = bool(_SUBJECT_END.search(word) or _SUBJECT.match(text[end:]))
+            closed = word + ")" if tail[right.end():right.end() + 1] == ")" else word  # "가나는주1" + ")"
+            subject = bool(_SUBJECT_END.search(word) or _SUBJECT_END.search(_TRAILING_NOTE.sub("", closed))
+                           or _SUBJECT.match(text[end:]))
             name = re.sub(rf"(?<=\w\w|\w\)){_PARTICLE}$", "", word).strip(".-'") or word
             gap = " " if tail[:1].isspace() else ""
             found.append((match.start(), end, match[0] + gap + name, False, subject))
@@ -1098,7 +1318,8 @@ class _RowReader:
     "당사" in a cell becomes the filer only if the owner is the filer.
     """
 
-    def __init__(self, table: Table, chunk: Chunk, reading: ColumnReading, filer_name: str, owner: str | None):
+    def __init__(self, table: Table, chunk: Chunk, reading: ColumnReading, filer_name: str, owner: str | None,
+                 borrowed: Sequence[str] = ()):
         self.table, self.chunk, self.reading, self.filer = table, chunk, reading, filer_name
         self.owner = owner
         self.owned_by_filer = owner is not None and _bare_name(owner) == _bare_name(filer_name)
@@ -1107,6 +1328,7 @@ class _RowReader:
         self.book = self.view.book
         self.blanked: Counter = Counter()
         self.skipped: list[tuple[int, str]] = []
+        self.later_units: frozenset[tuple[str, str]] | None = None  # from a "(단위 : …)" row further down the table
         columns = [reading.counterparty_col, *reading.attr_cols.values()]
         columns += [] if reading.other_party_col is None else [reading.other_party_col]
         if any(not 0 <= column < self.view.width for column in columns):
@@ -1118,9 +1340,10 @@ class _RowReader:
         self.section = _section_kind(chunk)
         self.targets = set(chunk.target_rel_types)
         self.header_rows = max(len(self.view.header), 1)
-        self.units = {column: _table_units(table, self.header_rows, column)
+        self.units = {column: _table_units(table, self.header_rows, column, borrowed)
                       for column in range(self.view.width)}
         self.amounts = self._amount_columns()
+        self.currencies = {column: self._currency_column(column) for column in range(self.view.width)}
         self.completion = next((c for c in range(self.view.width)
                                 if any(entry.completion for entry in self.view.attributes(c))), None)
         # columns that tell what a disclosure is about: description, title, contract name
@@ -1128,7 +1351,62 @@ class _RowReader:
                           if entry.field in {"description", "product"}}
         self.described |= {reading.attr_cols["product"]} if "product" in reading.attr_cols else set()
         self.closing = [c for c in range(self.view.width) if not self.supply
-                        and {"기말", "당기말", "기말잔액", "기말금액"} & set(self.view.names[c])]
+                        and _CLOSING & set(self.view.names[c])]
+        self.history = self._history_column()
+
+    def _heads(self, column: int) -> tuple[str, ...]:
+        """The header cells above the last header row."""
+        return tuple(header_name(row[column]) if column < len(row) else "" for row in self.view.header[:-1])
+
+    def _currency_column(self, column: int) -> int | None:
+        """The currency column that belongs to an amount column. None if that is not certain."""
+        found = [c for c in range(self.view.width) if (entry := self.book.attributes.get(self.view.last(c)))
+                 and entry.field == "currency"]
+        beside = [c for c in found if self._heads(c) == self._heads(column)]
+        if len(beside) == 1:
+            return beside[0]
+        rows = [row for _, _, row in self.view.data]
+        if len(found) > 1 and any(len({row[c] if c < len(row) else "" for c in found}) > 1 for row in rows):
+            return None
+        return self.reading.attr_cols.get("currency")
+
+    def _history_column(self) -> int | None:
+        """The closing column of a guarantee's 거래내역, if no column holds a guarantee amount."""
+        names = self.view.names
+        found = [c for c in range(self.view.width) if "거래내역" in names[c] and self.view.last(c) in _CLOSING]
+        stated = any("보증" in name and re.search("금액|한도|잔액", name)
+                     for c in range(self.view.width) if c not in found for name in names[c])
+        return found[0] if not self.supply and not self.amounts and len(found) == 1 and not stated else None
+
+    def _row_currency(self, row: list[str], column: int) -> str | None:
+        """Currency of a row by its currency column, else by a header that says won."""
+        source = self.currencies[column]
+        stated = None if source is None else _currency_code(row[source])
+        return stated or ("KRW" if {"원화", "원화금액"} & set(self.view.names[column]) else None)
+
+    def _foreign(self, row: list[str], column: int) -> tuple[int, str | None] | None:
+        """Column and currency code of the foreign amount that a won column repeats, if currency and unit are certain."""
+        beside = self._foreign_columns(column)
+        codes = {code for c in beside if (code := _currency_code(row[c])) in _CURRENCIES}
+        filled = [c for c in beside if not _ended(row[c]) and _currency_code(row[c]) not in _CURRENCIES]
+        if len(filled) != 1 or len(codes) > 1 or not self.units[filled[0]]:
+            return None
+        code = next(iter(codes), None)
+        amount, _, currency = _amount(row[filled[0]], self.units[filled[0]], code, self._attr(row, "amount_unit_raw"),
+                                      Counter(), code)
+        marked = code or (match := _CELL_AMOUNT.fullmatch(_plain(row[filled[0]]))) and (match["pre"] or match["post"])
+        return (filled[0], code) if amount is not None and marked and currency != "KRW" else None
+
+    def _unit_changed(self, column: int) -> bool:
+        """Whether the nearest "(단위 : …)" row above says something else than the head of an amount column."""
+        return self.later_units is not None and self.later_units != _head_marks(self.units[column])
+
+    def _foreign_columns(self, column: int) -> list[int]:
+        """외화 columns under the same head as a 원화 column."""
+        if self.view.last(column) not in {"원화", "원화금액"}:
+            return []
+        return [c for c in range(self.view.width)
+                if self.view.last(c) == "외화" and self._heads(c) == self._heads(column)]
 
     def _amount_columns(self) -> list[tuple[int, str]]:
         column = self.reading.attr_cols.get("amount")
@@ -1154,6 +1432,9 @@ class _RowReader:
         for index, line, row in [(i, line, cells) for i, (line, cells) in enumerate(self.table.rows)
                                  if i >= self.header_rows]:
             row = row + [""] * (self.view.width - len(row))
+            filled = {" ".join(nfkc(cell).split()) for cell in row} - {""}
+            if len(filled) == 1 and (units := _unit_marks(*filled)):
+                self.later_units = units
             try:
                 relations += self._row(line, row)
             except _Skip as reason:
@@ -1175,6 +1456,13 @@ class _RowReader:
             raise _Skip("SELF_NAME_UNCLEAR")
         return self.filer
 
+    def _named(self, name: str) -> str:
+        """The name without a bracket such as "(종속기업)". "당사(지배기업)" is the filer if the table is about it."""
+        short = _without_role(name)
+        if short != name and "".join(_plain(short).split()) in _self_names():
+            return self.filer if self.owned_by_filer else name
+        return short
+
     def _row(self, line: str, row: list[str]) -> list[dict]:
         self._check_row(row)
         cell = row[self.reading.counterparty_col]
@@ -1186,6 +1474,7 @@ class _RowReader:
         if _is_dash(cell):
             raise _Skip("BLANK_PARTY")
         names, combined = _split_names(cell, every_comma=self.supply and self.section == "SALES")
+        names = [self._named(name) for name in names]
         if not names:
             raise _Skip("UNIDENTIFIED_NAME")
         anonymous = [_check_name(name, self.book) for name in names]
@@ -1197,7 +1486,8 @@ class _RowReader:
             others, grouped = _split_names(other, every_comma=False)
             if len(others) != 1:
                 raise _Skip("MULTI_NAME_UNSPLIT")
-            other, other_anonymous = others[0], _check_name(others[0], self.book)
+            other = self._named(others[0])
+            other_anonymous = _check_name(other, self.book)
             combined |= grouped
         if {_bare_name(other), *map(_bare_name, names)} == {_bare_name(self.filer)}:
             raise _Skip("SELF_PAIR")
@@ -1305,14 +1595,23 @@ class _RowReader:
             if (closing and all(map(_ended, closing))) or (
                     any(_ended(cell) and not _blank(cell) for cell in shown) and all(map(_ended, shown))):
                 raise _Skip("TERMINATED")
+        if self.history is not None:
+            columns = [*columns, (self.history, "UNSPECIFIED")]
         for column, column_basis in columns:
-            if _ended(row[column]):
+            foreign = self._foreign(row, column)
+            if _ended(row[column]) and foreign is None:
                 continue
             if combined:
                 self.blanked["amount_combined"] += 1
                 break
-            amount, unit, currency = _amount(row[column], self.units[column], self._attr(row, "currency"),
-                                             self._attr(row, "amount_unit_raw"), self.blanked)
+            paired = bool(self._foreign_columns(column))
+            row_currency = "KRW" if paired else self._row_currency(row, column)
+            stated = "KRW" if paired else row_currency if column == self.history else self._attr(row, "currency")
+            if foreign is not None:
+                column, stated = foreign
+                row_currency = stated
+            amount, unit, currency = _amount(row[column], self.units[column], stated, self._attr(row, "amount_unit_raw"),
+                                             self.blanked, row_currency, self._unit_changed(column))
             basis = column_basis if amount is not None else None
             break
         ratio = None
@@ -1361,6 +1660,9 @@ class _RowReader:
         return found
 
 
+_CLOSING = frozenset({"기말", "당기말", "기말잔액", "기말금액"})
+
+
 def _blank(cell: str) -> bool:
     return not _plain(cell)
 
@@ -1370,25 +1672,34 @@ def _ended(cell: str) -> bool:
 
 
 def read_rows(chunk: Chunk, table_index: int, reading: ColumnReading, *, filer_name: str,
-              other_party_name: str | None = None) -> list[dict]:
+              other_party_name: str | None = None, section_chunks: Sequence[Chunk] | None = None) -> list[dict]:
     """Relations of one table, given its column meanings (from the rules or, in T-121, from the LLM).
 
     other_party_name: the company the table is about. None means the filer.
+    section_chunks: as in extract_rules, to find a unit written at the end of the previous chunk.
     """
     tables = split_tables(chunk.text)
     if not 0 <= table_index < len(tables):
         raise ValueError("table index outside the chunk")
-    return _RowReader(tables[table_index], chunk, reading, filer_name, other_party_name or filer_name).read()
+    borrowed = [] if table_index or section_chunks is None else _unit_note_before(
+        _section_of(chunk, section_chunks), chunk, tables)
+    return _RowReader(tables[table_index], chunk, reading, filer_name, other_party_name or filer_name, borrowed).read()
+
+
+def _section_of(chunk: Chunk, section_chunks: Sequence[Chunk]) -> list[Chunk]:
+    around = list(section_chunks)
+    if chunk.chunk_id not in {item.chunk_id for item in around} or any(
+            (item.rcept_no, item.section_id) != (chunk.rcept_no, chunk.section_id) for item in around):
+        raise ValueError("section_chunks must be the chunks of this section, this one included")
+    return around
 
 
 def extract_rules(chunk: Chunk, *, filer_name: str, section_chunks: Sequence[Chunk] | None = None) -> RuleOutput:
     """section_chunks: all chunks of this section of this filing in document order, this one included."""
-    around = [chunk] if section_chunks is None else list(section_chunks)
-    if chunk.chunk_id not in {item.chunk_id for item in around} or any(
-            (item.rcept_no, item.section_id) != (chunk.rcept_no, chunk.section_id) for item in around):
-        raise ValueError("section_chunks must be the chunks of this section, this one included")
+    around = [chunk] if section_chunks is None else _section_of(chunk, section_chunks)
     section = _Section(around, filer_name)
     tables = split_tables(chunk.text)
+    borrowed = _unit_note_before(around, chunk, tables)
     counts = dict.fromkeys(TABLE_CLASSES, 0)
     relations, pending, skipped, blanked, owners, unstated = [], [], [], Counter(), [], 0
     for index, table in enumerate(tables):
@@ -1402,7 +1713,7 @@ def extract_rules(chunk: Chunk, *, filer_name: str, section_chunks: Sequence[Chu
                     kind, note = "AMBIGUOUS", owner.note
         counts[kind] += 1
         if kind == "READ":
-            reader = _RowReader(table, chunk, reading, filer_name, owner.name)
+            reader = _RowReader(table, chunk, reading, filer_name, owner.name, [] if index else borrowed)
             relations += reader.read()
             blanked += reader.blanked
             unstated += reader.unstated

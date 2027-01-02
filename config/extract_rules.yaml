@@ -1,7 +1,7 @@
 # F-33 표 규칙 사전 (T-119). 규칙이나 사전을 바꾸면 rules_version과 rules.py의 RULES_VERSION을 함께 올린다.
 # 이름은 NFKC 뒤 공백, 괄호와 그 안의 글, *, ※를 지운 것이다. 완전히 같을 때만 맞는 것으로 본다.
 # 근거와 문서 수는 docs/reports/t119_header_names.csv에 있고 eval/extraction/header_names.py --check가 둘을 견준다.
-rules_version: rules-0.2.1
+rules_version: rules-0.3.0
 
 # types: G=GUARANTEES, CE=CREDIT_ENHANCEMENT, S=SUPPLIES_TO
 # exclusive: 그 유형(G와 CE는 한 묶음)에서만 쓰는 이름. 표의 유형은 이런 이름이 있어야 정해진다.
