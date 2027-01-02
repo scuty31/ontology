@@ -20,7 +20,7 @@ def test_exposure_pagination_headers_and_cors(monkeypatch, open_client):
     assert result.headers["X-KGraph-Result-Total"] == "7"
     assert result.headers["X-KGraph-Result-Limit"] == "3"
     assert result.headers["Access-Control-Allow-Origin"] == origin
-    assert set(result.headers["Access-Control-Expose-Headers"].split(", ")) == set(main.PATH_HEADERS)
+    assert set(result.headers["Access-Control-Expose-Headers"].split(", ")) == set(main.PATH_HEADERS) | {"X-KGraph-Missing"}
     assert finder.exposure.call_args.kwargs == {
         "limit": 3, "offset": 2, "sides": ["UPSTREAM"], "min_share_ratio": 5,
     }

@@ -26,8 +26,11 @@ def test_openapi_header_types_and_rel_types_docs():
         assert "404" in op["responses"]
     rel = next(p for p in paths[P + "/entities/{id}/relations"]["get"]["parameters"] if p["name"] == "rel_types")
     assert rel.get("description")
-    # relations endpoint has no path headers
-    assert "headers" not in paths[P + "/entities/{id}/relations"]["get"]["responses"]["200"]
+    # relations endpoint documents its own five headers, without the Cypher row count
+    relation_headers = paths[P + "/entities/{id}/relations"]["get"]["responses"]["200"]["headers"]
+    assert set(relation_headers) == {"X-KGraph-Result-Total", "X-KGraph-Result-Limit", "X-KGraph-Result-Limited",
+                                     "X-KGraph-Truncated", "X-KGraph-Missing"}
+    assert "X-KGraph-Rows" not in relation_headers
 
 
 @pytest.mark.neo4j

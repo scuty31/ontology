@@ -7,7 +7,7 @@ import re
 from contextlib import asynccontextmanager, ExitStack
 from datetime import date
 from time import monotonic
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 
 from fastapi import APIRouter, FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -57,6 +57,52 @@ PATH_HEADERS = {
     "X-KGraph-Result-Total": {"description": "필터 적용 후 페이지 분할 전 후보 수입니다. X-KGraph-Truncated=true이면 이 값은 하한입니다.",
                               "schema": {"type": "integer"}},
 }
+
+RELATIONS_LIMIT = 200
+# 적재 범위. 새로 적재하는 작업은 이 표도 고친다.
+RELATIONS_LOADED_FROM = {"HOLDS_SHARES": date(2021, 5, 10), "MEMBER_OF_GROUP": date(2021, 5, 1)}
+FINANCIALS_LOADED_FROM = date(2021, 6, 10)
+FINANCIAL_LOADED_YEARS = range(2021, 2026)
+
+_MISSING_DOC = "빠진 자료와 이유입니다. 키=이유를 쉼표로 이은 ASCII 문자열이며 빠진 것이 없으면 none입니다. "
+RELATION_HEADERS = {
+    "X-KGraph-Result-Total": {"description": (
+        "요청 조건(rel_types, direction, as_of, min_confidence)에 맞는 관계 수입니다. 200건으로 자르기 전의 수입니다."),
+        "schema": {"type": "integer"}},
+    "X-KGraph-Result-Limit": {"description": "반환 상한이며 200입니다.", "schema": {"type": "integer"}},
+    "X-KGraph-Result-Limited": {"description": "전체가 200건보다 많으면 true입니다. 정확히 200건이면 false입니다.",
+                                "schema": {"type": "boolean"}},
+    "X-KGraph-Truncated": {"description": "X-KGraph-Result-Total이 하한이면 true입니다.",
+                           "schema": {"type": "boolean"}},
+    "X-KGraph-Missing": {"description": _MISSING_DOC + "키는 관계 유형이며 이유 OUT_OF_RANGE는 적재하지 않음을 뜻합니다.",
+                         "schema": {"type": "string"}},
+}
+FINANCIALS_HEADERS = {
+    "X-KGraph-Missing": {"description": _MISSING_DOC + (
+        "키는 사업연도입니다. OUT_OF_RANGE는 적재하지 않음, NO_DATA는 자료 없음(이유는 모르며 공시가 없다는 뜻이 아님)입니다."),
+        "schema": {"type": "string"}},
+}
+EXPOSED_HEADERS = [*PATH_HEADERS, "X-KGraph-Missing"]
+
+
+def _missing_header(items: list[tuple[object, str]]) -> str:
+    return ",".join(f"{key}={reason}" for key, reason in items) or "none"
+
+
+def missing_relations(rel_types: list[str] | None, as_of: date) -> str:
+    wanted = set(rel_types or RELATIONS_LOADED_FROM)
+    return _missing_header([
+        (rel_type, "OUT_OF_RANGE") for rel_type in get_args(RelType)
+        if rel_type in wanted and (rel_type not in RELATIONS_LOADED_FROM or as_of < RELATIONS_LOADED_FROM[rel_type])
+    ])
+
+
+def missing_financials(facts: list[FinancialFact], years: list[int] | None, as_of: date) -> str:
+    present = {fact.fiscal_year for fact in facts}
+    return _missing_header([
+        (year, "OUT_OF_RANGE" if as_of < FINANCIALS_LOADED_FROM or year not in FINANCIAL_LOADED_YEARS else "NO_DATA")
+        for year in sorted(set(years or FINANCIAL_LOADED_YEARS)) if year not in present
+    ])
 
 
 def set_path_headers(response: Response, finder: PathFinder, limit: int, returned_count: int = 0) -> None:
@@ -120,10 +166,16 @@ FINANCIALS_DESCRIPTION = (
     "(2) (사업연도, 계정)마다 1건이며 연결재무제표(CFS)가 있으면 연결, 없으면 별도(OFS)를 쓰고 응답 fs_div로 구분합니다. "
     "(3) 계정은 REVENUE·OPERATING_INCOME·NET_INCOME·TOTAL_ASSETS·TOTAL_LIABILITIES·TOTAL_EQUITY 6개이며 "
     "값 value_krw는 원 단위입니다. "
-    "(4) 빈 목록은 그 조건에서 공개된 자료 없음을 뜻하며 0이 아닙니다(404도 아님). 없는 기업만 404입니다."
+    "(4) 빈 목록이나 빠진 연도는 이 시스템에 자료 없음을 뜻합니다. 0이 아니며, 공시가 없다는 뜻도 아닙니다(404도 아님). "
+    "연도별 이유는 X-KGraph-Missing에 표시합니다. 없는 기업만 404입니다."
+)
+RELATIONS_DESCRIPTION = (
+    "한 기업의 관계를 관계 유형 이름순으로 최대 200건 반환합니다. 조건에 맞는 전체 건수는 X-KGraph-Result-Total이며, "
+    "X-KGraph-Truncated가 true이면 하한입니다. X-KGraph-Result-Limited가 true이면 200건에서 잘린 것이므로 "
+    "rel_types와 direction으로 나눠 조회하세요. 적재 범위 밖의 관계 유형은 X-KGraph-Missing에 표시합니다."
 )
 RESULT_COMPLETENESS = (
-    " 결과가 완전하려면 X-KGraph-Result-Limited와 X-KGraph-Truncated가 모두 false여야 합니다. "
+    " 결과가 완전하려면 offset이 0이고 X-KGraph-Result-Limited와 X-KGraph-Truncated가 모두 false여야 합니다. "
     "후보 수는 X-KGraph-Result-Total(행 상한 도달 시 하한)로 주며, 행 상한과 무관한 정확한 전체 건수는 제공하지 않습니다."
 )
 EXPOSURE_FILTERS = (
@@ -229,7 +281,7 @@ def create_app(settings: Settings | None = None, *, request_timeout_s: float | N
         allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
         allow_methods=["GET"],
         allow_credentials=False,
-        expose_headers=list(PATH_HEADERS),
+        expose_headers=EXPOSED_HEADERS,
     )
 
     @app.middleware("http")
@@ -295,24 +347,35 @@ def create_app(settings: Settings | None = None, *, request_timeout_s: float | N
     def entity(request: Request, id: str) -> Entity:
         return get_entity_or_404(request.app.state.graph, id)
 
-    @router.get("/entities/{id}/relations", responses=missing)
-    def relations(request: Request, id: str, rel_types: RelTypes = None,
+    relation_responses = {**missing, 200: {"headers": RELATION_HEADERS}}
+    @router.get("/entities/{id}/relations", responses=relation_responses, description=RELATIONS_DESCRIPTION)
+    def relations(request: Request, response: Response, id: str, rel_types: RelTypes = None,
                   direction: Literal["OUT", "IN", "BOTH"] = "BOTH", as_of: AsOfQuery = None,
                   min_confidence: Confidence = 0) -> list[PathEdge]:
         graph = request.app.state.graph
         get_entity_or_404(graph, id)
-        return graph.get_relations(id, rel_types, direction, as_of, min_confidence)
+        page = graph.get_relations_page(id, rel_types, direction, as_of, min_confidence, limit=RELATIONS_LIMIT)
+        limited = page.total_is_lower_bound or page.total > RELATIONS_LIMIT
+        response.headers["X-KGraph-Result-Total"] = str(page.total)
+        response.headers["X-KGraph-Result-Limit"] = str(RELATIONS_LIMIT)
+        response.headers["X-KGraph-Result-Limited"] = str(limited).lower()
+        response.headers["X-KGraph-Truncated"] = str(page.total_is_lower_bound).lower()
+        response.headers["X-KGraph-Missing"] = missing_relations(rel_types, as_of or date.today())
+        return page.items
 
-    @router.get("/entities/{id}/financials", responses=missing, description=FINANCIALS_DESCRIPTION)
-    def financials(request: Request, id: str, years: FinYears = None,
+    financial_responses = {**missing, 200: {"headers": FINANCIALS_HEADERS}}
+    @router.get("/entities/{id}/financials", responses=financial_responses, description=FINANCIALS_DESCRIPTION)
+    def financials(request: Request, response: Response, id: str, years: FinYears = None,
                    as_of: FinAsOfQuery = None) -> list[FinancialFact]:
         graph = request.app.state.graph
         get_entity_or_404(graph, id)
-        return graph.get_financials(id, years, as_of)
+        facts = graph.get_financials(id, years, as_of)
+        response.headers["X-KGraph-Missing"] = missing_financials(facts, years, as_of or date.today())
+        return facts
 
     path_responses = {**missing, 200: {"headers": PATH_HEADERS}}
     @router.get("/paths", responses=path_responses, description=(
-        "두 기업 사이의 경로를 방향과 무관하게 최대 10개 반환합니다. 홉 수 오름차순, "
+        "두 기업 사이의 경로를 방향과 무관하게 기본 10개(limit으로 최대 50개) 반환합니다. 홉 수 오름차순, "
         "score(대표 엣지 confidence의 곱) 내림차순, 노드열 순으로 정렬합니다." + RESULT_COMPLETENESS
     ))
     def paths(request: Request, response: Response, src: str, dst: str, max_hops: Hops = 4,
@@ -328,7 +391,7 @@ def create_app(settings: Settings | None = None, *, request_timeout_s: float | N
         return result
 
     @router.get("/entities/{id}/exposure", responses=path_responses, description=(
-        "max_hops 이내의 기업을 최대 100개 반환합니다. 최소 홉 수 오름차순, 같은 홉에서 경로(노드열) 수 "
+        "max_hops 이내의 기업을 기본 100개(limit으로 최대 500개) 반환합니다. 최소 홉 수 오름차순, 같은 홉에서 경로(노드열) 수 "
         "내림차순, entity_id 순으로 정렬합니다. 기업마다 대표 경로는 최대 3개입니다." + RESULT_COMPLETENESS + EXPOSURE_FILTERS
     ))
     def exposure(request: Request, response: Response, id: str, max_hops: Hops = 3, rel_types: PathRelTypes = None,

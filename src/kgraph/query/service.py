@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import re
+from dataclasses import dataclass
 from datetime import date, datetime
 from time import monotonic
 from typing import Any, Literal, get_args
@@ -71,6 +72,13 @@ _EDGE_RETURN = (
 _FINANCIAL_PREFERENCE = (
     "CASE f.fs_div WHEN 'CFS' THEN 0 ELSE 1 END, f.disclosed_at DESC, f.fact_id ASC"
 )
+
+
+@dataclass(frozen=True)
+class RelationPage:
+    items: list[PathEdge]
+    total: int               # 자르기 전 건수
+    total_is_lower_bound: bool = False
 
 
 def _py(v: Any) -> Any:
@@ -258,17 +266,32 @@ class GraphService:
     def get_relations(self, entity_id: str, rel_types: list[RelType] | None = None,
                       direction: Literal["OUT", "IN", "BOTH"] = "BOTH", as_of: date | None = None,
                       min_confidence: float = 0.0, limit: int = 200) -> list[PathEdge]:
+        return self.get_relations_page(entity_id, rel_types, direction, as_of, min_confidence, limit).items
+
+    def get_relations_page(self, entity_id: str, rel_types: list[RelType] | None = None,
+                           direction: Literal["OUT", "IN", "BOTH"] = "BOTH", as_of: date | None = None,
+                           min_confidence: float = 0.0, limit: int = 200) -> RelationPage:
+        """목록(앞에서 limit건)과 자르기 전 건수를 질의 한 번으로 얻는다(F-22)."""
+        if int(limit) < 0:
+            raise ValueError(f"limit must be 0 or more: {limit!r}")
         if direction not in ("OUT", "IN", "BOTH"):
             raise ValueError(f"direction must be OUT/IN/BOTH: {direction!r}")
         types = self._check_rel_types(rel_types)
         pat = {"OUT": f"(a)-[r:{types}]->(b)", "IN": f"(a)<-[r:{types}]-(b)", "BOTH": f"(a)-[r:{types}]-(b)"}[direction]
         match = f"MATCH (a:Entity {{entity_id: $id}}) MATCH {pat} WHERE b:Entity AND {_VISIBLE} "
-        selection = (f"{_SNAPSHOT}{_EDGE_RETURN}" if types == "HOLDS_SHARES"
-                     else f"{_MIXED_SNAPSHOT}{_EDGE_RETURN}")
-        rows = self._run(
-            f"{match}{selection} LIMIT $limit",
+        selection = f"{_SNAPSHOT}" if types == "HOLDS_SHARES" else f"{_MIXED_SNAPSHOT}"
+        # 정렬은 _EDGE_RETURN 과 같다. 건수를 세려면 자르기 전에 모아야 하므로 LIMIT 대신 목록을 자른다.
+        result = self._run(
+            f"{match}{selection}"
+            "WITH t, s, e, sc, r ORDER BY t, s.entity_id, e.entity_id, sc, r.relation_id "
+            "WITH collect({t: t, s: s, e: e, r: r}) AS matched "
+            "RETURN size(matched) AS total, [m IN matched[..$limit] | "
+            "{rel_type: m.t, src_id: m.s.entity_id, dst_id: m.e.entity_id, props: properties(m.r)}] AS rows",
             id=entity_id, as_of=_as_date(as_of), min_confidence=float(min_confidence), limit=int(limit))
-        return [self._edge(r, "FORWARD" if r["src_id"] == entity_id else "BACKWARD") for r in rows]
+        if not result:
+            return RelationPage(items=[], total=0)
+        items = [self._edge(r, "FORWARD" if r["src_id"] == entity_id else "BACKWARD") for r in result[0]["rows"]]
+        return RelationPage(items=items, total=result[0]["total"])
 
     def get_relation(self, relation_id: str) -> PathEdge | None:
         """[CQ-06, 인터페이스 확장] relation_id 로 단건 조회. as_of 없음: 종료된 스냅샷도 조회(valid_to가 props에 표시)."""

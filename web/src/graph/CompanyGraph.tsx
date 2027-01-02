@@ -8,8 +8,8 @@ function neighborIds(id: string, edges: Edge[]) {
   return [...new Set(edges.map(edge => edge.src_id === id ? edge.dst_id : edge.src_id))].filter(other => other !== id);
 }
 
-export default function CompanyGraph({ company, edges, date, selected, onSelect, getEntity, getEvidence }: {
-  company: Entity; edges: Edge[]; date: string; selected?: string;
+export default function CompanyGraph({ company, edges, limited, date, selected, onSelect, getEntity, getEvidence }: {
+  company: Entity; edges: Edge[]; limited?: boolean; date: string; selected?: string;
   onSelect: (id: string) => void; getEntity: typeof entity; getEvidence: typeof evidence;
 }) {
   const initialIds = neighborIds(company.entity_id, edges);
@@ -59,7 +59,7 @@ export default function CompanyGraph({ company, edges, date, selected, onSelect,
     busy.current = true;
     setStatus('이웃 조회 중…');
     try {
-      const nextEdges = await relations(id, date);
+      const { edges: nextEdges, limited: nextLimited } = await relations(id, date);
       const known = new Set(visibleNodes.map(node => node.entity_id));
       const candidates = neighborIds(id, nextEdges).filter(other => !known.has(other));
       const ids = candidates.slice(0, 30);
@@ -74,7 +74,7 @@ export default function CompanyGraph({ company, edges, date, selected, onSelect,
       if (nodes.length === ids.length) expanded.current.add(id);
       const omitted = candidates.length - ids.length;
       setStatus(nodes.length < ids.length ? '일부 이웃 정보를 불러오지 못했습니다.'
-        : omitted ? '확장 한도에 도달했습니다. 외 ' + omitted + '개'
+        : omitted ? '확장 한도에 도달했습니다. 외 ' + omitted + '개' + (nextLimited ? ' 이상' : '')
         : nodes.length ? '이웃 ' + nodes.length + '개 추가' : '새 이웃이 없습니다.');
     } catch (error) {
       if (mounted.current) setStatus(String(error));
@@ -88,7 +88,7 @@ export default function CompanyGraph({ company, edges, date, selected, onSelect,
   return <>
     <GraphView nodes={visibleNodes} edges={graph.edges} highlight={highlight}
       onSelectNode={expand} onSelectEdge={onSelect}/>
-    {omittedNeighbors > 0 && !loading && <p>외 {omittedNeighbors}개</p>}
+    {omittedNeighbors > 0 && !loading && <p>외 {omittedNeighbors}개{limited ? ' 이상' : ''}</p>}
     <p role="status">{loading ? '이웃 조회 중…' : status}</p>
     {selectedEdge && <EvidencePanel evidenceIds={selectedEdge.evidence_ids} edge={selectedEdge} getEvidence={getEvidence}/>}
   </>;

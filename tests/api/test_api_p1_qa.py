@@ -77,7 +77,7 @@ def test_cors_allowed_both_origins_and_denied(monkeypatch, open_client):
         assert "Access-Control-Allow-Credentials" not in r.headers
         exp = {x.strip() for x in r.headers["Access-Control-Expose-Headers"].split(",")}
         assert exp == {"X-KGraph-Truncated", "X-KGraph-Rows", "X-KGraph-Result-Limited",
-                       "X-KGraph-Result-Limit", "X-KGraph-Result-Total"}
+                       "X-KGraph-Result-Limit", "X-KGraph-Result-Total", "X-KGraph-Missing"}
     for o in ("http://evil.example", "http://localhost:3000"):
         assert "Access-Control-Allow-Origin" not in c.get(URL, headers={"Origin": o}).headers
     pre = c.options(URL, headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "POST"})

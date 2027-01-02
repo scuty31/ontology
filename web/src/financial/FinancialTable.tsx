@@ -1,10 +1,11 @@
-import type { FinancialFact } from '../api/client';
+import type { FinancialFact, Missing } from '../api/client';
 
 export const ACCOUNTS: [FinancialFact['account'], string][] = [
   ['REVENUE', '매출액'], ['OPERATING_INCOME', '영업이익'], ['NET_INCOME', '당기순이익'],
   ['TOTAL_ASSETS', '자산총계'], ['TOTAL_LIABILITIES', '부채총계'], ['TOTAL_EQUITY', '자본총계'],
 ];
 export const NO_DATA = '자료 없음';
+export const NOT_LOADED = '적재 안 함';
 
 /** 기준 연도 Y = (기준 시점 또는 오늘)의 연도 - 1. 열은 Y-2, Y-1, Y. */
 export function financialYears(date: string, today = new Date()): number[] {
@@ -16,7 +17,9 @@ export function formatKrw(value: number) {
   return Math.round(value).toLocaleString('en-US', { maximumFractionDigits: 0 }).replace(/^-0$/, '0');
 }
 
-export default function FinancialTable({ facts, years }: { facts: FinancialFact[]; years: number[] }) {
+export default function FinancialTable({ facts, years, missing = {} }: {
+  facts: FinancialFact[]; years: number[]; missing?: Missing;
+}) {
   const byKey = new Map(facts.map(f => [f.fiscal_year + ':' + f.account, f]));
   const divLabel = (year: number) => {
     const divs = new Set(facts.filter(f => f.fiscal_year === year).map(f => f.fs_div));
@@ -28,8 +31,10 @@ export default function FinancialTable({ facts, years }: { facts: FinancialFact[
     <tbody>{ACCOUNTS.map(([account, label]) => <tr key={account}><th scope="row">{label}</th>
       {years.map(y => {
         const fact = byKey.get(y + ':' + account);
-        return <td key={y} className={fact ? 'num' : 'nodata'}>{fact ? formatKrw(fact.value_krw) : NO_DATA}</td>;
+        return <td key={y} className={fact ? 'num' : 'nodata'}>
+          {fact ? formatKrw(fact.value_krw) : missing[y] === 'OUT_OF_RANGE' ? NOT_LOADED : NO_DATA}</td>;
       })}</tr>)}</tbody></table></div>
-    {facts.length === 0 && <p>기준 시점까지 공개된 주요 재무 자료가 없습니다</p>}
+    {years.filter(y => !facts.some(f => f.fiscal_year === y)).map(y => <p key={y}>FY{y}: {missing[y] === 'OUT_OF_RANGE'
+      ? '이 시스템의 적재 범위 밖입니다.' : '이 시스템에 자료가 없습니다. 공시가 없다는 뜻은 아닙니다.'}</p>)}
   </>;
 }

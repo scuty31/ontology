@@ -45,7 +45,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Relations */
+        /**
+         * Relations
+         * @description 한 기업의 관계를 관계 유형 이름순으로 최대 200건 반환합니다. 조건에 맞는 전체 건수는 X-KGraph-Result-Total이며, X-KGraph-Truncated가 true이면 하한입니다. X-KGraph-Result-Limited가 true이면 200건에서 잘린 것이므로 rel_types와 direction으로 나눠 조회하세요. 적재 범위 밖의 관계 유형은 X-KGraph-Missing에 표시합니다.
+         */
         get: operations["relations_api_v1_entities__id__relations_get"];
         put?: never;
         post?: never;
@@ -64,7 +67,7 @@ export interface paths {
         };
         /**
          * Financials
-         * @description 기업의 연도·계정별 재무 사실을 사업연도, 계정 순으로 반환합니다. (1) disclosed_at ≤ as_of 인 사실만 포함하고, disclosed_at이 없는 사실은 제외합니다. (2) (사업연도, 계정)마다 1건이며 연결재무제표(CFS)가 있으면 연결, 없으면 별도(OFS)를 쓰고 응답 fs_div로 구분합니다. (3) 계정은 REVENUE·OPERATING_INCOME·NET_INCOME·TOTAL_ASSETS·TOTAL_LIABILITIES·TOTAL_EQUITY 6개이며 값 value_krw는 원 단위입니다. (4) 빈 목록은 그 조건에서 공개된 자료 없음을 뜻하며 0이 아닙니다(404도 아님). 없는 기업만 404입니다.
+         * @description 기업의 연도·계정별 재무 사실을 사업연도, 계정 순으로 반환합니다. (1) disclosed_at ≤ as_of 인 사실만 포함하고, disclosed_at이 없는 사실은 제외합니다. (2) (사업연도, 계정)마다 1건이며 연결재무제표(CFS)가 있으면 연결, 없으면 별도(OFS)를 쓰고 응답 fs_div로 구분합니다. (3) 계정은 REVENUE·OPERATING_INCOME·NET_INCOME·TOTAL_ASSETS·TOTAL_LIABILITIES·TOTAL_EQUITY 6개이며 값 value_krw는 원 단위입니다. (4) 빈 목록이나 빠진 연도는 이 시스템에 자료 없음을 뜻합니다. 0이 아니며, 공시가 없다는 뜻도 아닙니다(404도 아님). 연도별 이유는 X-KGraph-Missing에 표시합니다. 없는 기업만 404입니다.
          */
         get: operations["financials_api_v1_entities__id__financials_get"];
         put?: never;
@@ -84,7 +87,7 @@ export interface paths {
         };
         /**
          * Paths
-         * @description 두 기업 사이의 경로를 방향과 무관하게 최대 10개 반환합니다. 홉 수 오름차순, score(대표 엣지 confidence의 곱) 내림차순, 노드열 순으로 정렬합니다. 결과가 완전하려면 X-KGraph-Result-Limited와 X-KGraph-Truncated가 모두 false여야 합니다. 후보 수는 X-KGraph-Result-Total(행 상한 도달 시 하한)로 주며, 행 상한과 무관한 정확한 전체 건수는 제공하지 않습니다.
+         * @description 두 기업 사이의 경로를 방향과 무관하게 기본 10개(limit으로 최대 50개) 반환합니다. 홉 수 오름차순, score(대표 엣지 confidence의 곱) 내림차순, 노드열 순으로 정렬합니다. 결과가 완전하려면 offset이 0이고 X-KGraph-Result-Limited와 X-KGraph-Truncated가 모두 false여야 합니다. 후보 수는 X-KGraph-Result-Total(행 상한 도달 시 하한)로 주며, 행 상한과 무관한 정확한 전체 건수는 제공하지 않습니다.
          */
         get: operations["paths_api_v1_paths_get"];
         put?: never;
@@ -104,7 +107,7 @@ export interface paths {
         };
         /**
          * Exposure
-         * @description max_hops 이내의 기업을 최대 100개 반환합니다. 최소 홉 수 오름차순, 같은 홉에서 경로(노드열) 수 내림차순, entity_id 순으로 정렬합니다. 기업마다 대표 경로는 최대 3개입니다. 결과가 완전하려면 X-KGraph-Result-Limited와 X-KGraph-Truncated가 모두 false여야 합니다. 후보 수는 X-KGraph-Result-Total(행 상한 도달 시 하한)로 주며, 행 상한과 무관한 정확한 전체 건수는 제공하지 않습니다.
+         * @description max_hops 이내의 기업을 기본 100개(limit으로 최대 500개) 반환합니다. 최소 홉 수 오름차순, 같은 홉에서 경로(노드열) 수 내림차순, entity_id 순으로 정렬합니다. 기업마다 대표 경로는 최대 3개입니다. 결과가 완전하려면 offset이 0이고 X-KGraph-Result-Limited와 X-KGraph-Truncated가 모두 false여야 합니다. 후보 수는 X-KGraph-Result-Total(행 상한 도달 시 하한)로 주며, 행 상한과 무관한 정확한 전체 건수는 제공하지 않습니다.
          *     sides나 min_share_ratio를 주면 조건을 만족하는 경로만으로 hops, side, paths, 정렬과 건수를 계산합니다. 두 헤더가 모두 false이고 offset이 0이면 적재된 공시와 요청 범위 안에서 조건을 만족하는 기업이 모두 들어 있습니다. 두 회사 사이에 관계가 여러 개면 paths에는 노드열마다 하나만 보이고, 그 값이 가장 큰 지분이라는 보장은 없습니다. 나머지는 props.alt_relation_ids에 있습니다.
          */
         get: operations["exposure_api_v1_entities__id__exposure_get"];
@@ -522,6 +525,16 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description 요청 조건(rel_types, direction, as_of, min_confidence)에 맞는 관계 수입니다. 200건으로 자르기 전의 수입니다. */
+                    "X-KGraph-Result-Total"?: number;
+                    /** @description 반환 상한이며 200입니다. */
+                    "X-KGraph-Result-Limit"?: number;
+                    /** @description 전체가 200건보다 많으면 true입니다. 정확히 200건이면 false입니다. */
+                    "X-KGraph-Result-Limited"?: boolean;
+                    /** @description X-KGraph-Result-Total이 하한이면 true입니다. */
+                    "X-KGraph-Truncated"?: boolean;
+                    /** @description 빠진 자료와 이유입니다. 키=이유를 쉼표로 이은 ASCII 문자열이며 빠진 것이 없으면 none입니다. 키는 관계 유형이며 이유 OUT_OF_RANGE는 적재하지 않음을 뜻합니다. */
+                    "X-KGraph-Missing"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -594,6 +607,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description 빠진 자료와 이유입니다. 키=이유를 쉼표로 이은 ASCII 문자열이며 빠진 것이 없으면 none입니다. 키는 사업연도입니다. OUT_OF_RANGE는 적재하지 않음, NO_DATA는 자료 없음(이유는 모르며 공시가 없다는 뜻이 아님)입니다. */
+                    "X-KGraph-Missing"?: string;
                     [name: string]: unknown;
                 };
                 content: {

@@ -82,7 +82,7 @@ describe('기업 관계 탐색', () => {
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '태영건설' } });
     fireEvent.click(await screen.findByRole('button', { name: /태영건설/ }));
     expect(await screen.findByRole('heading', { name: '재무 정보' })).toBeTruthy();
-    expect(await screen.findByText(/공개된 주요 재무 자료가 없습니다/)).toBeTruthy();
+    expect(await screen.findAllByText(/이 시스템에 자료가 없습니다\. 공시가 없다는 뜻은 아닙니다\./)).toHaveLength(3);
     const previous = await screen.findByRole<HTMLButtonElement>('button', { name: '이전' });
     const next = screen.getByRole<HTMLButtonElement>('button', { name: '다음' });
     expect(previous.disabled).toBe(true);
@@ -126,7 +126,7 @@ describe('기업 관계 탐색', () => {
       setup();
       await open();
       expect(await screen.findAllByText('자료 없음')).toHaveLength(18);
-      expect(screen.getByText('기준 시점까지 공개된 주요 재무 자료가 없습니다')).toBeTruthy();
+      expect(screen.getAllByText(/^FY\d{4}: 이 시스템에 자료가 없습니다\. 공시가 없다는 뜻은 아닙니다\.$/)).toHaveLength(3);
       expect(screen.queryByText('0')).toBeNull();
       for (const label of ['매출액', '영업이익', '당기순이익', '자산총계', '부채총계', '자본총계']) expect(screen.getByText(label)).toBeTruthy();
     });
