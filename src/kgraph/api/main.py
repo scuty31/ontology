@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from collections.abc import Mapping
 from contextlib import asynccontextmanager, ExitStack
 from datetime import date
 from time import monotonic
@@ -24,6 +25,7 @@ from starlette.exceptions import HTTPException
 from kgraph.common.config import Settings, get_settings
 from kgraph.common.models import Entity, Evidence, ExposureItem, FinancialFact, Path, PathEdge, RelType
 from kgraph.query.deadline import RequestTimeout, current_budget, is_database_timeout, request_deadline
+from kgraph.query.foreign_currency import load_foreign_currency_years
 from kgraph.query.paths import (
     DEFAULT_EXPOSURE_LIMIT, DEFAULT_PATH_LIMIT, MAX_EXPOSURE_LIMIT, MAX_PATH_LIMIT,
     MAX_PATH_ROWS, PathFinder, Side,
@@ -79,7 +81,8 @@ RELATION_HEADERS = {
 }
 FINANCIALS_HEADERS = {
     "X-KGraph-Missing": {"description": _MISSING_DOC + (
-        "키는 사업연도입니다. OUT_OF_RANGE는 적재하지 않음, NO_DATA는 자료 없음(이유는 모르며 공시가 없다는 뜻이 아님)입니다."),
+        "키는 사업연도입니다. OUT_OF_RANGE는 적재하지 않음, FOREIGN_CURRENCY는 외화로 공시한 연도라 싣지 않음(환산한 값도 없음), "
+        "NO_DATA는 자료 없음(이유는 모르며 공시가 없다는 뜻이 아님)입니다."),
         "schema": {"type": "string"}},
 }
 EXPOSED_HEADERS = [*PATH_HEADERS, "X-KGraph-Missing"]
@@ -97,11 +100,17 @@ def missing_relations(rel_types: list[str] | None, as_of: date) -> str:
     ])
 
 
-def missing_financials(facts: list[FinancialFact], years: list[int] | None, as_of: date) -> str:
+def missing_financials(facts: list[FinancialFact], years: list[int] | None, as_of: date,
+                       foreign: Mapping[int, date] = {}) -> str:
+    """foreign: 외화 공시 연도 → 접수일. 접수일 전에는 외화 공시를 알 수 없으므로 NO_DATA다."""
+    def reason(year: int) -> str:
+        if as_of < FINANCIALS_LOADED_FROM or year not in FINANCIAL_LOADED_YEARS:
+            return "OUT_OF_RANGE"
+        return "FOREIGN_CURRENCY" if year in foreign and foreign[year] <= as_of else "NO_DATA"
+
     present = {fact.fiscal_year for fact in facts}
     return _missing_header([
-        (year, "OUT_OF_RANGE" if as_of < FINANCIALS_LOADED_FROM or year not in FINANCIAL_LOADED_YEARS else "NO_DATA")
-        for year in sorted(set(years or FINANCIAL_LOADED_YEARS)) if year not in present
+        (year, reason(year)) for year in sorted(set(years or FINANCIAL_LOADED_YEARS)) if year not in present
     ])
 
 
@@ -167,7 +176,8 @@ FINANCIALS_DESCRIPTION = (
     "(3) 계정은 REVENUE·OPERATING_INCOME·NET_INCOME·TOTAL_ASSETS·TOTAL_LIABILITIES·TOTAL_EQUITY 6개이며 "
     "값 value_krw는 원 단위입니다. "
     "(4) 빈 목록이나 빠진 연도는 이 시스템에 자료 없음을 뜻합니다. 0이 아니며, 공시가 없다는 뜻도 아닙니다(404도 아님). "
-    "연도별 이유는 X-KGraph-Missing에 표시합니다. 없는 기업만 404입니다."
+    "연도별 이유는 X-KGraph-Missing에 표시합니다. 없는 기업만 404입니다. "
+    "(5) 원화로 공시한 값만 싣습니다. 외화로 공시한 연도는 환산하지 않고 빼며 이유는 FOREIGN_CURRENCY입니다."
 )
 RELATIONS_DESCRIPTION = (
     "한 기업의 관계를 관계 유형 이름순으로 최대 200건 반환합니다. 조건에 맞는 전체 건수는 X-KGraph-Result-Total이며, "
@@ -273,9 +283,12 @@ def create_app(settings: Settings | None = None, *, request_timeout_s: float | N
             app.state.driver = driver
             app.state.graph = GraphService(cfg, driver=driver)
             app.state.loader = GraphLoader(cfg, driver=driver)
+            app.state.foreign_currency_years = load_foreign_currency_years(
+                cfg.data_dir / "normalized" / "manifests", FINANCIAL_LOADED_YEARS)
             yield
 
     app = FastAPI(title="kgraph API", version="1", lifespan=lifespan)
+    app.state.foreign_currency_years = {}
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -370,7 +383,8 @@ def create_app(settings: Settings | None = None, *, request_timeout_s: float | N
         graph = request.app.state.graph
         get_entity_or_404(graph, id)
         facts = graph.get_financials(id, years, as_of)
-        response.headers["X-KGraph-Missing"] = missing_financials(facts, years, as_of or date.today())
+        response.headers["X-KGraph-Missing"] = missing_financials(
+            facts, years, as_of or date.today(), request.app.state.foreign_currency_years.get(id, {}))
         return facts
 
     path_responses = {**missing, 200: {"headers": PATH_HEADERS}}

@@ -5,7 +5,7 @@ export type Edge = components['schemas']['PathEdge'];
 export type Evidence = components['schemas']['Evidence'];
 export type FinancialFact = components['schemas']['FinancialFact'];
 type Coverage = operations['coverage_api_v1_meta_coverage_get']['responses'][200]['content']['application/json'];
-export type MissingReason = 'OUT_OF_RANGE' | 'NO_DATA';
+export type MissingReason = 'OUT_OF_RANGE' | 'FOREIGN_CURRENCY' | 'NO_DATA';
 export type Missing = Record<string, MissingReason>;
 export type RelationList = { edges: Edge[]; total?: number; limited: boolean; truncated: boolean; missing: Missing };
 export type FinancialList = { facts: FinancialFact[]; missing: Missing };
@@ -31,7 +31,7 @@ function parseMissing(headers: Headers): Missing {
   if (!value || value === 'none') return {};
   return Object.fromEntries(value.split(',').map(item => {
     const [key, reason] = item.split('=').map(part => part.trim());
-    return [key, reason === 'OUT_OF_RANGE' ? 'OUT_OF_RANGE' : 'NO_DATA'];
+    return [key, reason === 'OUT_OF_RANGE' || reason === 'FOREIGN_CURRENCY' ? reason : 'NO_DATA'];
   }));
 }
 

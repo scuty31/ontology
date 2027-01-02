@@ -46,7 +46,7 @@ async function open({ id = 'A', relations = { body: [share('A', 'B')], headers: 
   render(<App/>);
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: '회사' } });
   fireEvent.click(await screen.findByRole('button', { name: /^회사/ }));
-  await screen.findByRole('heading', { name: '재무 정보' });
+  await screen.findByRole('heading', { name: id.startsWith('GRP:') ? '관계' : '재무 정보' });
   return fetcher;
 }
 
@@ -114,8 +114,7 @@ describe('소속 집단', () => {
   });
   it('기업집단이면 줄도 요청도 없다', async () => {
     const fetcher = await open({ id: 'GRP:9', names: ['B'], relations: { body: [], headers: counts(0) },
-      extra: { '/entities/GRP%3A9': { body: company('GRP:9') }, '/entities/GRP%3A9/relations': { body: [], headers: counts(0) },
-        '/entities/GRP%3A9/financials': { body: [] } } });
+      extra: { '/entities/GRP%3A9': { body: company('GRP:9') }, '/entities/GRP%3A9/relations': { body: [], headers: counts(0) } } });
     expect(await screen.findByText('이 시스템에 표시할 관계가 없습니다.')).toBeTruthy();
     expect(screen.queryByText('소속 집단')).toBeNull();
     expect(groupRequest(fetcher)).toBeUndefined();
@@ -149,7 +148,7 @@ describe('적재 범위와 빠진 자료', () => {
     const date = new Date().getFullYear();
     const [first, second, third] = [date - 3, date - 2, date - 1];
     await open({ financials: { body: [], headers: {
-      'X-KGraph-Missing': `${first}=OUT_OF_RANGE,${second}=NO_DATA,${third}=FOREIGN_CURRENCY` } } });
+      'X-KGraph-Missing': `${first}=OUT_OF_RANGE,${second}=NO_DATA,${third}=SOMETHING_ELSE` } } });
     expect(await screen.findByText(`FY${first}: 이 시스템의 적재 범위 밖입니다.`)).toBeTruthy();
     for (const year of [second, third]) {
       expect(screen.getByText(`FY${year}: 이 시스템에 자료가 없습니다. 공시가 없다는 뜻은 아닙니다.`)).toBeTruthy();

@@ -75,6 +75,8 @@ export default function CompanyGraph({ company, edges, limited, date, selected, 
       const omitted = candidates.length - ids.length;
       setStatus(nodes.length < ids.length ? '일부 이웃 정보를 불러오지 못했습니다.'
         : omitted ? '확장 한도에 도달했습니다. 외 ' + omitted + '개' + (nextLimited ? ' 이상' : '')
+        : nextLimited ? (nodes.length ? '이웃 ' + nodes.length + '개 추가. 관계 목록이 잘려 이웃이 더 있을 수 있습니다.'
+          : '받은 관계 목록에는 새 이웃이 없습니다. 목록이 잘려 이웃이 더 있을 수 있습니다.')
         : nodes.length ? '이웃 ' + nodes.length + '개 추가' : '새 이웃이 없습니다.');
     } catch (error) {
       if (mounted.current) setStatus(String(error));

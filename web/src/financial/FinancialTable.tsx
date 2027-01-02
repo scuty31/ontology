@@ -6,6 +6,14 @@ export const ACCOUNTS: [FinancialFact['account'], string][] = [
 ];
 export const NO_DATA = '자료 없음';
 export const NOT_LOADED = '적재 안 함';
+export const FOREIGN = '외화 공시';
+
+const CELL_TEXT = { OUT_OF_RANGE: NOT_LOADED, FOREIGN_CURRENCY: FOREIGN, NO_DATA };
+const YEAR_TEXT = {
+  OUT_OF_RANGE: '이 시스템의 적재 범위 밖입니다.',
+  FOREIGN_CURRENCY: '외화로 공시해 이 시스템에 싣지 않았습니다. 원화로 환산한 값도 없습니다.',
+  NO_DATA: '이 시스템에 자료가 없습니다. 공시가 없다는 뜻은 아닙니다.',
+};
 
 /** 기준 연도 Y = (기준 시점 또는 오늘)의 연도 - 1. 열은 Y-2, Y-1, Y. */
 export function financialYears(date: string, today = new Date()): number[] {
@@ -32,9 +40,9 @@ export default function FinancialTable({ facts, years, missing = {} }: {
       {years.map(y => {
         const fact = byKey.get(y + ':' + account);
         return <td key={y} className={fact ? 'num' : 'nodata'}>
-          {fact ? formatKrw(fact.value_krw) : missing[y] === 'OUT_OF_RANGE' ? NOT_LOADED : NO_DATA}</td>;
+          {fact ? formatKrw(fact.value_krw) : CELL_TEXT[missing[y] ?? 'NO_DATA']}</td>;
       })}</tr>)}</tbody></table></div>
-    {years.filter(y => !facts.some(f => f.fiscal_year === y)).map(y => <p key={y}>FY{y}: {missing[y] === 'OUT_OF_RANGE'
-      ? '이 시스템의 적재 범위 밖입니다.' : '이 시스템에 자료가 없습니다. 공시가 없다는 뜻은 아닙니다.'}</p>)}
+    {years.filter(y => !facts.some(f => f.fiscal_year === y)).map(y =>
+      <p key={y}>FY{y}: {YEAR_TEXT[missing[y] ?? 'NO_DATA']}</p>)}
   </>;
 }

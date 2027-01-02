@@ -126,7 +126,7 @@ export default function App() {
   const groupKey = id && !id.startsWith('GRP:') ? graphKey : '';
   const groups = useLoad(groupKey, () => relations(id, date, 'OUT', 'MEMBER_OF_GROUP'));
   const finYears = financialYears(date);
-  const fin = useLoad(graphKey, () => financials(id, finYears, date));
+  const fin = useLoad(groupKey, () => financials(id, finYears, date));
   const meta = useLoad('coverage', coverage);
   const coverageRelations = meta.value?.relations;
   const byYear = coverageRelations && typeof coverageRelations === 'object' && 'by_year' in coverageRelations
@@ -151,5 +151,5 @@ export default function App() {
       {Object.entries({'영문명':co.name_en,'종목코드':co.stock_code,'시장':co.market,'업종코드':co.induty_code,'해소 여부':co.is_resolved ? '해소' : '미해소'}).map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{v || '—'}</dd></div>)}
       {groupKey && <div><dt>소속 집단</dt><dd><GroupLine key={groupKey} result={groups} getEntity={getEntity}/></dd></div>}</dl></> : <p>기업 정보 조회 중…</p>}
     <h3>관계</h3>{edges.error ? <Problem error={edges.error}/> : edges.value ? <RelationTable key={graphKey} id={id} list={edges.value} getEntity={getEntity} getEvidence={getEvidence} onSelect={selectEdge} selected={selected}/> : <p>관계 조회 중…</p>}
-    <h3>재무 정보</h3>{fin.error ? <Problem error={fin.error}/> : fin.value ? <FinancialTable facts={fin.value.facts} missing={fin.value.missing} years={finYears}/> : <p>재무 조회 중…</p>}</>}</section></main></>;
+    {groupKey && <><h3>재무 정보</h3>{fin.error ? <Problem error={fin.error}/> : fin.value ? <FinancialTable facts={fin.value.facts} missing={fin.value.missing} years={finYears}/> : <p>재무 조회 중…</p>}</>}</>}</section></main></>;
 }

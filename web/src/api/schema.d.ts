@@ -67,7 +67,7 @@ export interface paths {
         };
         /**
          * Financials
-         * @description 기업의 연도·계정별 재무 사실을 사업연도, 계정 순으로 반환합니다. (1) disclosed_at ≤ as_of 인 사실만 포함하고, disclosed_at이 없는 사실은 제외합니다. (2) (사업연도, 계정)마다 1건이며 연결재무제표(CFS)가 있으면 연결, 없으면 별도(OFS)를 쓰고 응답 fs_div로 구분합니다. (3) 계정은 REVENUE·OPERATING_INCOME·NET_INCOME·TOTAL_ASSETS·TOTAL_LIABILITIES·TOTAL_EQUITY 6개이며 값 value_krw는 원 단위입니다. (4) 빈 목록이나 빠진 연도는 이 시스템에 자료 없음을 뜻합니다. 0이 아니며, 공시가 없다는 뜻도 아닙니다(404도 아님). 연도별 이유는 X-KGraph-Missing에 표시합니다. 없는 기업만 404입니다.
+         * @description 기업의 연도·계정별 재무 사실을 사업연도, 계정 순으로 반환합니다. (1) disclosed_at ≤ as_of 인 사실만 포함하고, disclosed_at이 없는 사실은 제외합니다. (2) (사업연도, 계정)마다 1건이며 연결재무제표(CFS)가 있으면 연결, 없으면 별도(OFS)를 쓰고 응답 fs_div로 구분합니다. (3) 계정은 REVENUE·OPERATING_INCOME·NET_INCOME·TOTAL_ASSETS·TOTAL_LIABILITIES·TOTAL_EQUITY 6개이며 값 value_krw는 원 단위입니다. (4) 빈 목록이나 빠진 연도는 이 시스템에 자료 없음을 뜻합니다. 0이 아니며, 공시가 없다는 뜻도 아닙니다(404도 아님). 연도별 이유는 X-KGraph-Missing에 표시합니다. 없는 기업만 404입니다. (5) 원화로 공시한 값만 싣습니다. 외화로 공시한 연도는 환산하지 않고 빼며 이유는 FOREIGN_CURRENCY입니다.
          */
         get: operations["financials_api_v1_entities__id__financials_get"];
         put?: never;
@@ -607,7 +607,7 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
-                    /** @description 빠진 자료와 이유입니다. 키=이유를 쉼표로 이은 ASCII 문자열이며 빠진 것이 없으면 none입니다. 키는 사업연도입니다. OUT_OF_RANGE는 적재하지 않음, NO_DATA는 자료 없음(이유는 모르며 공시가 없다는 뜻이 아님)입니다. */
+                    /** @description 빠진 자료와 이유입니다. 키=이유를 쉼표로 이은 ASCII 문자열이며 빠진 것이 없으면 none입니다. 키는 사업연도입니다. OUT_OF_RANGE는 적재하지 않음, FOREIGN_CURRENCY는 외화로 공시한 연도라 싣지 않음(환산한 값도 없음), NO_DATA는 자료 없음(이유는 모르며 공시가 없다는 뜻이 아님)입니다. */
                     "X-KGraph-Missing"?: string;
                     [name: string]: unknown;
                 };

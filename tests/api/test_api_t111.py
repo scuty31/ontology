@@ -149,7 +149,8 @@ def test_openapi_headers_and_descriptions():
     for route in ("/paths", "/entities/{id}/exposure"):
         assert ("결과가 완전하려면 offset이 0이고 X-KGraph-Result-Limited와 X-KGraph-Truncated가 모두 false여야 합니다."
                 in operation(route)["description"])
-    assert "FOREIGN_CURRENCY" not in str(paths)
+    for path, item in paths.items():
+        assert ("FOREIGN_CURRENCY" in str(item)) == (path == P + financials), path
 
 
 @pytest.mark.neo4j
